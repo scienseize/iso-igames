@@ -125,12 +125,12 @@ export function BoxScoreTable({
                     </td>
                     <td
                       style={{
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color:
                           (l?.plus_minus ?? 0) > 0
-                            ? 'var(--p-accent)'
+                            ? 'var(--sig-good-ink)'
                             : (l?.plus_minus ?? 0) < 0
-                              ? 'var(--sig-live)'
+                              ? 'var(--sig-live-ink)'
                               : 'var(--p-muted)',
                       }}
                     >

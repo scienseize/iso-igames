@@ -155,12 +155,12 @@ export function PlayersPage() {
                     <td>{p.career.blk ?? 0}</td>
                     <td
                       style={{
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color:
                           (p.career.plus_minus ?? 0) > 0
-                            ? 'var(--p-accent)'
+                            ? 'var(--sig-good-ink)'
                             : (p.career.plus_minus ?? 0) < 0
-                              ? 'var(--sig-live)'
+                              ? 'var(--sig-live-ink)'
                               : 'var(--p-muted)',
                       }}
                     >

@@ -366,7 +366,7 @@ export function ConsolePage() {
                     minHeight: 36,
                     padding: '0 8px',
                     fontSize: 'var(--t-small)',
-                    background: '#050505',
+                    background: 'var(--p-well)',
                     borderColor: 'var(--p-inv-line-strong)',
                     color: 'var(--p-inv-ink)',
                   }}

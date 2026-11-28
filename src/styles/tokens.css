@@ -1,89 +1,104 @@
 /* ============================================================================
-   DESIGN TOKENS — iGames (iAcademy Annual Intramurals, organized by ISO)
-   Harmonized to the ISO Game Changer emblem: off-white #f8f8f8, ink #0a0a0a,
-   iAcademy Game Changer Blue #0066b8.
-   Typography: Schibsted Grotesk + JetBrains Mono | Radius scale: sharp (4/6/8)
+   DESIGN TOKENS — Broadcast Scoreboard System (iGames · iAcademy · ISO)
+   Dials: VISUAL_DENSITY 8 (high) | DESIGN_VARIANCE 6 | MOTION_INTENSITY 4
+   Base: Deep charcoal-slate (#0f1217 / #161b22 / #1e2530 — zero pure #000)
+   Borders: Crisp 1px hairlines | Geometry: Razor 2px/3px | Shadows: None
    ============================================================================ */
 :root {
-  /* Palette Tokens */
-  --p-bg: #f8f8f8;
-  --p-surface: #eeeeee;
-  --p-paper: #ffffff;
-  --p-ink: #0a0a0a;
-  --p-muted: #5c5c5c;
-  --p-line: rgba(10, 10, 10, 0.13);
-  --p-line-strong: rgba(10, 10, 10, 0.28);
+  color-scheme: dark;
 
-  --p-accent: #0066b8;
-  --p-accent-hover: #004e8f;
-  --p-accent-soft: #e6f2fc;
-  --p-accent-ink: #ffffff;
-  --p-action: #0066b8;
-  --p-action-ink: #ffffff;
+  /* Deep Charcoal / Slate Broadcast Base (no pure #000) */
+  --p-well: #0b0e13;
+  --p-bg: #0f1217;
+  --p-surface: #161b22;
+  --p-paper: #161b22;
+  --p-raised: #1e2530;
+  --p-hover: #242c39;
 
-  /* Inverse Arena Ground (Console, Scoreboard, Scorer) */
-  --p-inv-bg: #0a0a0a;
-  --p-inv-surface: #141414;
-  --p-inv-raised: #1e1e1e;
-  --p-inv-ink: #f8f8f8;
-  --p-inv-secondary: #d4d4d4;
-  --p-inv-muted: #939393;
-  --p-inv-line: rgba(248, 248, 248, 0.14);
-  --p-inv-line-strong: rgba(248, 248, 248, 0.28);
+  /* High-Contrast Broadcast Ink */
+  --p-ink: #f1f5f9;
+  --p-secondary: #cbd5e1;
+  --p-muted: #8b99ae;
 
-  /* Operational Telemetry Signals */
-  --sig-live: #c81e1e;
-  --sig-live-soft: #fde8e8;
-  --sig-good: #15803d;
+  /* Crisp 1px Hairlines */
+  --p-line: rgba(241, 245, 249, 0.12);
+  --p-line-strong: rgba(241, 245, 249, 0.24);
+
+  /* Brand Accent — iAcademy Game Changer Broadcast Blue */
+  --p-accent: #0b6bcb;
+  --p-accent-hover: #0959aa;
+  --p-accent-text: #5cb0ff;
+  --p-accent-soft: rgba(11, 107, 203, 0.22);
+  --p-accent-ink: #f8fafc;
+  --p-action: #0b6bcb;
+  --p-action-ink: #f8fafc;
+
+  /* Unified Inverse / Arena Aliases (same charcoal-slate system everywhere) */
+  --p-inv-bg: #0f1217;
+  --p-inv-surface: #161b22;
+  --p-inv-raised: #1e2530;
+  --p-inv-ink: #f1f5f9;
+  --p-inv-secondary: #cbd5e1;
+  --p-inv-muted: #8b99ae;
+  --p-inv-line: rgba(241, 245, 249, 0.12);
+  --p-inv-line-strong: rgba(241, 245, 249, 0.24);
+
+  /* Broadcast Telemetry Signals (WCAG AA+ on charcoal-slate) */
+  --sig-live: #f43f5e;
+  --sig-live-ink: #fda4af;
+  --sig-live-soft: rgba(244, 63, 94, 0.16);
+  --sig-good: #16a34a;
   --sig-good-bright: #22c55e;
-  --sig-good-soft: #e6f4ea;
-  --sig-warn: #b45309;
-  --sig-warn-soft: #fef3c7;
-  --sig-clock: #f5b727;
-  --sig-shot: #ef4444;
+  --sig-good-ink: #86efac;
+  --sig-good-soft: rgba(34, 197, 94, 0.16);
+  --sig-warn: #d97706;
+  --sig-warn-ink: #fde68a;
+  --sig-warn-soft: rgba(245, 158, 11, 0.16);
+  --sig-clock: #fbbf24;
+  --sig-shot: #ff4d4f;
 
   /* Typography */
   --font-display: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-text: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --display-weight: 400;
-  --display-tracking: -0.032em;
-  --display-tracking-xl: -0.042em;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.038em;
 
-  /* Type Scale (nothing under 13px; h1 strictly largest at every viewport) */
-  --t-h1: clamp(2.35rem, 4.1vw, 3.65rem);
-  --t-h2: clamp(1.45rem, 2.1vw, 1.9rem);
-  --t-h3: 1.15rem;
-  --t-lead: 1.0625rem;
-  --t-body: 0.96875rem;
-  --t-small: 0.875rem;
-  --t-label: 0.8125rem;
+  /* Compact High-Density Broadcast Type Scale */
+  --t-h1: clamp(1.85rem, 3vw, 2.75rem);
+  --t-h2: clamp(1.2rem, 1.6vw, 1.5rem);
+  --t-h3: 1rem;
+  --t-lead: 0.96875rem;
+  --t-body: 0.90625rem;
+  --t-small: 0.84375rem;
+  --t-label: 0.78125rem;
 
-  /* Spacing & Layout Rhythm (4, 8, 12, 16, 24, 32, 48, 64) */
+  /* High-Density Rhythm Scale (VISUAL_DENSITY: 8) */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
   --s-4: 16px;
-  --s-5: 24px;
-  --s-6: 32px;
-  --s-7: 48px;
-  --s-8: 64px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 44px;
 
-  --nav-h: 72px;
-  --wrap-max: 1280px;
-  --gut: clamp(20px, 4vw, 64px);
+  --nav-h: 56px;
+  --wrap-max: 1360px;
+  --gut: clamp(16px, 3vw, 40px);
 
-  /* Sharp Radius Scale (4 / 6 / 8) */
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 8px;
-  --r-btn: 4px;
+  /* Crisp Broadcast Corners (zero heavy rounded SaaS cards) */
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 3px;
+  --r-btn: 2px;
 
-  /* Motion Tokens (motion.md) */
-  --m-in: 150ms;
-  --m-out: 120ms;
-  --m-press: 90ms;
+  /* Restrained Motion Tokens (MOTION_INTENSITY: 4) */
+  --m-in: 140ms;
+  --m-out: 110ms;
+  --m-press: 80ms;
   --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }
