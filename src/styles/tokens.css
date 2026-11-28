@@ -58,6 +58,7 @@
   --sig-shot: #ff4d4f;
 
   /* Typography */
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --font-display: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-text: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
