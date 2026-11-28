@@ -1,3 +1,4 @@
+import { generateFibaShotCoords, isFieldGoalType } from './courtSvg'
 import { DEFAULT_FIBA_RULES } from './rules'
 import type { EventType, GameEventRow, GamePlayerRow, GameRow, PlayerRow, Side, TeamRow } from './types'
 
@@ -193,8 +194,10 @@ export function createSeedData(): {
     baseOffsetMs: number,
     voided = false,
   ) => {
+    const id = `20000000-0000-0000-0000-${String(seq).padStart(12, '0')}`
+    const shot = isFieldGoalType(type) ? generateFibaShotCoords(id, type) : null
     events.push({
-      id: `20000000-0000-0000-0000-${String(seq).padStart(12, '0')}`,
+      id,
       game_id: gameId,
       side,
       player_id: playerId,
@@ -203,8 +206,8 @@ export function createSeedData(): {
       clock_ms: clockMs,
       on_court_home: onHome.map((p) => p.id),
       on_court_away: onAway.map((p) => p.id),
-      shot_x: null,
-      shot_y: null,
+      shot_x: shot ? shot.x : null,
+      shot_y: shot ? shot.y : null,
       voided,
       created_at: iso(baseOffsetMs + seq * 15_000),
     })

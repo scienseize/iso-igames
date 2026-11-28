@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { BoxScoreTable } from '../components/BoxScoreTable'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
 import { EventFeed } from '../components/EventFeed'
+import { QuarterShotCourtSvg } from '../components/GameStoryVisuals'
 import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
+import { isFieldGoalType } from '../data/courtSvg'
 import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
+import type { Side } from '../data/types'
 import { formatGameClock, formatShotClock } from '../lib/clock'
 import { useBoardClock, useGame } from '../state/hooks'
 
@@ -38,8 +41,25 @@ export function GameDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { game, roster, events, box, teamTotals, onCourtHome, onCourtAway, loading, error } = useGame(id)
   const clock = useBoardClock(id, game)
-  const [activeTab, setActiveTab] = useState<'box' | 'pbp'>('box')
-  const [teamView, setTeamView] = useState<'both' | 'home' | 'away'>('both')
+  const [activeTab, setActiveTab] = useState<'box' | 'shots' | 'pbp'>('box')
+  const [teamView, setTeamView] = useState<'both' | Side>('both')
+  const [shotPeriod, setShotPeriod] = useState<'all' | number>('all')
+
+  const shotEvents = useMemo(
+    () =>
+      events.filter(
+        (e) =>
+          !e.voided &&
+          (isFieldGoalType(e.type) || e.type === 'ft_made' || e.type === 'ft_miss') &&
+          (shotPeriod === 'all' ? true : e.period === shotPeriod),
+      ),
+    [events, shotPeriod],
+  )
+
+  const shotPeriods = useMemo(() => {
+    const set = new Set<number>(events.filter((e) => !e.voided).map((e) => e.period))
+    return Array.from(set).sort((a, b) => a - b)
+  }, [events])
 
   if (loading) {
     return (
@@ -204,6 +224,15 @@ export function GameDetailPage() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === 'shots'}
+                className={`tab-btn${activeTab === 'shots' ? ' active' : ''}`}
+                onClick={() => setActiveTab('shots')}
+              >
+                Shot chart ({events.filter((e) => !e.voided && isFieldGoalType(e.type)).length})
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === 'pbp'}
                 className={`tab-btn${activeTab === 'pbp' ? ' active' : ''}`}
                 onClick={() => setActiveTab('pbp')}
@@ -274,6 +303,44 @@ export function GameDetailPage() {
               />
             )}
           </>
+        ) : activeTab === 'shots' ? (
+          <section className="panel detail-shot-panel">
+            <div className="detail-shot-bar">
+              <span className="section-meta mono">FIBA 15m × 14m half-court · Exact shot_x / shot_y telemetry</span>
+              <div className="tabs" role="tablist" aria-label="Filter shot chart by period">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={shotPeriod === 'all'}
+                  className={`tab-btn${shotPeriod === 'all' ? ' active' : ''}`}
+                  onClick={() => setShotPeriod('all')}
+                >
+                  All periods
+                </button>
+                {shotPeriods.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    role="tab"
+                    aria-selected={shotPeriod === p}
+                    className={`tab-btn${shotPeriod === p ? ' active' : ''}`}
+                    onClick={() => setShotPeriod(p)}
+                  >
+                    {formatPeriod(p, game.rules.periods)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="detail-shot-court-wrap">
+              <QuarterShotCourtSvg
+                game={game}
+                roster={roster}
+                shotEvents={shotEvents}
+                sideFilter={teamView}
+                onSideFilter={setTeamView}
+              />
+            </div>
+          </section>
         ) : (
           <EventFeed game={game} roster={roster} events={events} />
         )}

@@ -871,13 +871,21 @@ export function useScorerSession(
   )
 
   const submitStat = useCallback(
-    async (type: EventType, playerId: string | null, period: number, clockMs: number) => {
+    async (
+      type: EventType,
+      playerId: string | null,
+      period: number,
+      clockMs: number,
+      shot?: { x: number; y: number },
+    ) => {
       if (!gameId || !pin) return null
       setSubmitting(true)
       setLastError(null)
       try {
         const onCourtHome = side === 'home' ? onCourtSide : defaultOnCourtHome
         const onCourtAway = side === 'away' ? onCourtSide : defaultOnCourtAway
+        const isFieldGoal =
+          type === 'fg2_made' || type === 'fg2_miss' || type === 'fg3_made' || type === 'fg3_miss'
         const eventId = await ds.recordEvent(gameId, side, pin, {
           type,
           player_id: playerId,
@@ -885,6 +893,7 @@ export function useScorerSession(
           clock_ms: Math.round(clockMs),
           on_court_home: onCourtHome,
           on_court_away: onCourtAway,
+          ...(isFieldGoal && shot ? { shot_x: shot.x, shot_y: shot.y } : {}),
         })
         if (!eventId) {
           setPinVerified(false)

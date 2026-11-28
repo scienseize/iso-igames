@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
+import { ShotLocationPicker } from '../components/FibaHalfCourt'
+import { type CourtPoint, isFieldGoalType } from '../data/courtSvg'
 import { EVENT_LABELS, formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
 import type { EventType, RosterPlayer, Side } from '../data/types'
 import { formatGameClock, formatShotClock } from '../lib/clock'
+import { isThree, shotDistance } from '../lib/court'
 import { useBoardClock, useDataSource, useGame, useScorerSession } from '../state/hooks'
 
 function shortLastName(name: string): string {
@@ -34,6 +37,8 @@ export function ScorerPage() {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
   const [subMode, setSubMode] = useState(false)
   const [subOutId, setSubOutId] = useState<string | null>(null)
+  const [armedShot, setArmedShot] = useState<CourtPoint | null>(null)
+  const [pendingFgType, setPendingFgType] = useState<'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' | null>(null)
   const [flash, setFlash] = useState<FlashFeedback | null>(null)
   const flashTimerRef = useRef<number | null>(null)
   const flashSeqRef = useRef(0)
@@ -99,6 +104,27 @@ export function ScorerPage() {
     }, 900)
   }, [])
 
+  const commitFieldGoal = useCallback(
+    async (
+      type: 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss',
+      pt: CourtPoint,
+    ) => {
+      if (!gameIsLive || scorer.submitting || !effectiveSelectedPlayerId) return
+      const pl = playerMap.get(effectiveSelectedPlayerId)
+      const id = await scorer.submitStat(type, effectiveSelectedPlayerId, clock.period, clock.gameMs, pt)
+      if (id) {
+        setArmedShot(null)
+        setPendingFgType(null)
+        const dist = shotDistance(pt.x, pt.y).toFixed(1)
+        triggerFlash(
+          type,
+          `${pl ? `#${pl.jersey_number ?? '—'} ${shortLastName(pl.name)}` : teamName} (${dist}m)`,
+        )
+      }
+    },
+    [gameIsLive, scorer, clock.period, clock.gameMs, effectiveSelectedPlayerId, playerMap, teamName, triggerFlash],
+  )
+
   const handleStatTap = useCallback(
     async (type: EventType) => {
       if (!gameIsLive || scorer.submitting) return
@@ -108,13 +134,79 @@ export function ScorerPage() {
         return
       }
       if (!effectiveSelectedPlayerId) return
+
+      // Field goals require shot_x/shot_y per DB RPC: use armed spot or prompt court tap
+      if (isFieldGoalType(type)) {
+        if (armedShot) {
+          const made = type === 'fg2_made' || type === 'fg3_made'
+          const actualType: 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' = isThree(armedShot.x, armedShot.y)
+            ? made
+              ? 'fg3_made'
+              : 'fg3_miss'
+            : made
+              ? 'fg2_made'
+              : 'fg2_miss'
+          await commitFieldGoal(actualType, armedShot)
+        } else {
+          setPendingFgType((prev) => (prev === type ? null : type))
+        }
+        return
+      }
+
+      setPendingFgType(null)
       const pl = playerMap.get(effectiveSelectedPlayerId)
       const id = await scorer.submitStat(type, effectiveSelectedPlayerId, clock.period, clock.gameMs)
       if (id) {
         triggerFlash(type, pl ? `#${pl.jersey_number ?? '—'} ${shortLastName(pl.name)}` : teamName)
       }
     },
-    [gameIsLive, scorer, clock.period, clock.gameMs, effectiveSelectedPlayerId, playerMap, teamName, triggerFlash],
+    [
+      gameIsLive,
+      scorer,
+      clock.period,
+      clock.gameMs,
+      effectiveSelectedPlayerId,
+      armedShot,
+      commitFieldGoal,
+      playerMap,
+      teamName,
+      triggerFlash,
+    ],
+  )
+
+  const handleCourtPick = useCallback(
+    (pt: CourtPoint) => {
+      if (!gameIsLive || scorer.submitting || !effectiveSelectedPlayerId) return
+      if (pendingFgType) {
+        const made = pendingFgType === 'fg2_made' || pendingFgType === 'fg3_made'
+        const classified: 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' = isThree(pt.x, pt.y)
+          ? made
+            ? 'fg3_made'
+            : 'fg3_miss'
+          : made
+            ? 'fg2_made'
+            : 'fg2_miss'
+        void commitFieldGoal(classified, pt)
+      } else {
+        setArmedShot(pt)
+      }
+    },
+    [gameIsLive, scorer.submitting, effectiveSelectedPlayerId, pendingFgType, commitFieldGoal],
+  )
+
+  const handleCourtCommitOutcome = useCallback(
+    (made: boolean) => {
+      if (!armedShot) return
+      const type: 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' = isThree(armedShot.x, armedShot.y)
+        ? made
+          ? 'fg3_made'
+          : 'fg3_miss'
+        : made
+          ? 'fg2_made'
+          : 'fg2_miss'
+      void commitFieldGoal(type, armedShot)
+    },
+    [armedShot, commitFieldGoal],
   )
 
   // Courtside keyboard shortcuts when PIN is unlocked on tablet/laptop
@@ -501,75 +593,106 @@ export function ScorerPage() {
                 )}
               </div>
 
-              {/* Zone 1: +1 / +2 / +3 Scoring Bank (Paired Make / Miss Columns) */}
+              {/* Zone 1: +1 / +2 / +3 Scoring Bank + Interactive FIBA Shot Location Picker */}
               <section className="deck-zone" aria-label="Scoring action zone">
                 <div className="deck-zone-head">
-                  <span className="deck-zone-title">2. Scoring (+1 / +2 / +3)</span>
-                  <span className="deck-zone-sub">Make on top · Miss below</span>
+                  <span className="deck-zone-title">2. Scoring (+1 / +2 / +3) & Shot Location</span>
+                  <span className="deck-zone-sub">
+                    {pendingFgType
+                      ? 'Tap shot spot on court to submit'
+                      : armedShot
+                        ? `${isThree(armedShot.x, armedShot.y) ? '3PT' : '2PT'} spot armed (${shotDistance(armedShot.x, armedShot.y).toFixed(1)}m)`
+                        : 'Tap court spot or press +2 / +3'}
+                  </span>
                 </div>
 
-                <div className="scoring-columns">
-                  <div className="scoring-col">
-                    <button
-                      type="button"
-                      className={`console-key key-score${keyFiredClass('ft_made')}`}
-                      disabled={statDisabled}
-                      onClick={() => void handleStatTap('ft_made')}
-                    >
-                      <span className="key-kbd">1</span>
-                      <span className="key-big mono">+1</span>
-                      <span className="key-sub">FT Make</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`console-key key-miss${keyFiredClass('ft_miss')}`}
-                      disabled={statDisabled}
-                      onClick={() => void handleStatTap('ft_miss')}
-                    >
-                      <span className="key-sub">FT Miss</span>
-                    </button>
-                  </div>
+                <div className="scoring-bank-layout">
+                  <ShotLocationPicker
+                    armedPoint={armedShot}
+                    pendingType={pendingFgType}
+                    recentShots={scorer.teamEvents.filter(
+                      (e) => !e.voided && e.period === clock.period && isFieldGoalType(e.type),
+                    )}
+                    disabled={statDisabled}
+                    onPickPoint={handleCourtPick}
+                    onClearPoint={() => {
+                      setArmedShot(null)
+                      setPendingFgType(null)
+                    }}
+                    onCommitOutcome={handleCourtCommitOutcome}
+                  />
 
-                  <div className="scoring-col">
-                    <button
-                      type="button"
-                      className={`console-key key-score${keyFiredClass('fg2_made')}`}
-                      disabled={statDisabled}
-                      onClick={() => void handleStatTap('fg2_made')}
-                    >
-                      <span className="key-kbd">2</span>
-                      <span className="key-big mono">+2</span>
-                      <span className="key-sub">2PT Make</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`console-key key-miss${keyFiredClass('fg2_miss')}`}
-                      disabled={statDisabled}
-                      onClick={() => void handleStatTap('fg2_miss')}
-                    >
-                      <span className="key-sub">2PT Miss</span>
-                    </button>
-                  </div>
+                  <div className="scoring-columns">
+                    <div className="scoring-col">
+                      <button
+                        type="button"
+                        className={`console-key key-score${keyFiredClass('ft_made')}`}
+                        disabled={statDisabled}
+                        onClick={() => void handleStatTap('ft_made')}
+                      >
+                        <span className="key-kbd">1</span>
+                        <span className="key-big mono">+1</span>
+                        <span className="key-sub">FT Make</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`console-key key-miss${keyFiredClass('ft_miss')}`}
+                        disabled={statDisabled}
+                        onClick={() => void handleStatTap('ft_miss')}
+                      >
+                        <span className="key-sub">FT Miss</span>
+                      </button>
+                    </div>
 
-                  <div className="scoring-col">
-                    <button
-                      type="button"
-                      className={`console-key key-score${keyFiredClass('fg3_made')}`}
-                      disabled={statDisabled}
-                      onClick={() => void handleStatTap('fg3_made')}
-                    >
-                      <span className="key-kbd">3</span>
-                      <span className="key-big mono">+3</span>
-                      <span className="key-sub">3PT Make</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`console-key key-miss${keyFiredClass('fg3_miss')}`}
-                      disabled={statDisabled}
-                      onClick={() => void handleStatTap('fg3_miss')}
-                    >
-                      <span className="key-sub">3PT Miss</span>
-                    </button>
+                    <div className="scoring-col">
+                      <button
+                        type="button"
+                        className={`console-key key-score${keyFiredClass('fg2_made')}${pendingFgType === 'fg2_made' ? ' key-pending' : ''}`}
+                        disabled={statDisabled}
+                        onClick={() => void handleStatTap('fg2_made')}
+                      >
+                        <span className="key-kbd">2</span>
+                        <span className="key-big mono">+2</span>
+                        <span className="key-sub">
+                          {pendingFgType === 'fg2_made' ? 'Tap court…' : '2PT Make'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`console-key key-miss${keyFiredClass('fg2_miss')}${pendingFgType === 'fg2_miss' ? ' key-pending' : ''}`}
+                        disabled={statDisabled}
+                        onClick={() => void handleStatTap('fg2_miss')}
+                      >
+                        <span className="key-sub">
+                          {pendingFgType === 'fg2_miss' ? 'Tap court…' : '2PT Miss'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="scoring-col">
+                      <button
+                        type="button"
+                        className={`console-key key-score${keyFiredClass('fg3_made')}${pendingFgType === 'fg3_made' ? ' key-pending' : ''}`}
+                        disabled={statDisabled}
+                        onClick={() => void handleStatTap('fg3_made')}
+                      >
+                        <span className="key-kbd">3</span>
+                        <span className="key-big mono">+3</span>
+                        <span className="key-sub">
+                          {pendingFgType === 'fg3_made' ? 'Tap court…' : '3PT Make'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`console-key key-miss${keyFiredClass('fg3_miss')}${pendingFgType === 'fg3_miss' ? ' key-pending' : ''}`}
+                        disabled={statDisabled}
+                        onClick={() => void handleStatTap('fg3_miss')}
+                      >
+                        <span className="key-sub">
+                          {pendingFgType === 'fg3_miss' ? 'Tap court…' : '3PT Miss'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -740,6 +863,11 @@ export function ScorerPage() {
                           <div className="scorer-tape-desc">
                             <span className={`event-tag ${meta.category}`}>{meta.short}</span>
                             <strong>{pl ? `#${pl.jersey_number ?? '—'} ${shortLastName(pl.name)}` : team.name}</strong>
+                            {ev.shot_x !== null && ev.shot_y !== null && (
+                              <span className="scorer-tape-dist mono">
+                                {shotDistance(ev.shot_x, ev.shot_y).toFixed(1)}m
+                              </span>
+                            )}
                           </div>
                           {!ev.voided ? (
                             <button
