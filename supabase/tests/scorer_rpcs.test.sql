@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(14);
+select plan(24);
 
 \set g '\'00000000-0000-0000-0000-000000000001\''
 
@@ -39,12 +39,38 @@ select throws_ok(
   'shot location required', 'field goal without a location rejected');
 select throws_ok(
   format('select record_event(%L, ''home'', ''1234'', %L)', :g,
+    jsonb_build_object('type', 'fg2_miss', 'player_id', (select home5[1] from t)) || location),
+  'P0001', 'shot location required', description)
+from (values
+  ('{"shot_x":0}'::jsonb, 'field goal with only x is rejected'),
+  ('{"shot_y":0}', 'field goal with only y is rejected'),
+  ('{"shot_x":null,"shot_y":0}', 'field goal with an explicit null coordinate is rejected')
+) as cases(location, description);
+select throws_ok(
+  format('select record_event(%L, ''home'', ''1234'', %L)', :g,
     jsonb_build_object('type', 'foul', 'player_id', (select home5[1] from t), 'shot_x', 0, 'shot_y', 3)),
   '23514', null, 'location on a non-shot event rejected');
 select throws_ok(
   format('select record_event(%L, ''home'', ''1234'', %L)', :g,
-    jsonb_build_object('type', 'fg2_made', 'player_id', (select home5[1] from t), 'shot_x', 9, 'shot_y', 3)),
-  '23514', null, 'out-of-bounds location rejected');
+    jsonb_build_object('type', 'fg3_made', 'player_id', (select home5[1] from t)) || location),
+  '23514', null, description)
+from (values
+  ('{"shot_x":-7.625,"shot_y":3}'::jsonb, 'location beyond the left sideline is rejected'),
+  ('{"shot_x":7.625,"shot_y":3}', 'location beyond the right sideline is rejected'),
+  ('{"shot_x":0,"shot_y":-0.125}', 'location beyond the baseline is rejected'),
+  ('{"shot_x":0,"shot_y":14.125}', 'location beyond half court is rejected'),
+  ('{"shot_x":"NaN","shot_y":3}', 'NaN coordinate is rejected'),
+  ('{"shot_x":0,"shot_y":"Infinity"}', 'infinite coordinate is rejected')
+) as cases(location, description);
+select is(
+  (select count(record_event(:g, 'home', '1234',
+    jsonb_build_object('type', 'fg3_miss', 'player_id', (select home5[1] from t), 'shot_x', x, 'shot_y', y)))
+   from (values (-7.5, 0), (7.5, 14)) as edges(x, y)),
+  2::bigint, 'both half-court coordinate limits are inclusive');
+select results_eq(
+  format('select shot_x, shot_y from game_events where game_id = %L and type = ''fg3_miss'' order by shot_x', :g),
+  'values (-7.5::real, 0::real), (7.5::real, 14::real)',
+  'boundary coordinates are stored exactly and rejected shots leave no rows');
 
 reset role;
 select is((select failed_attempts from game_scorer_pins where game_id = :g and side = 'home')::int, 3,

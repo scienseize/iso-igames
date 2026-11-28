@@ -68,10 +68,13 @@ describe('MockGameStore schema invariants', () => {
       clock_ms: 120_000,
       on_court_home: [homePlayer.id],
       on_court_away: [awayPlayer.id],
+      shot_x: 0,
+      shot_y: 9,
     })
     expect(evId).toBeTruthy()
     const afterAdd = (await store.getGameBundle(SEED_IDS.games.live))!
     expect(afterAdd.game.home_points).toBe(beforePts + 3)
+    expect(afterAdd.events.find((event) => event.id === evId)).toMatchObject({ shot_x: 0, shot_y: 9 })
 
     // Wrong roster rejected
     await expect(
@@ -95,6 +98,7 @@ describe('MockGameStore schema invariants', () => {
     expect(voided).toBe(true)
     const afterVoid = (await store.getGameBundle(SEED_IDS.games.live))!
     expect(afterVoid.game.home_points).toBe(beforePts)
+    expect(afterVoid.events.find((event) => event.id === evId)).toMatchObject({ shot_x: 0, shot_y: 9, voided: true })
 
     // 10 wrong PIN attempts lock out the scorer until regenerated
     const wrongPin = pin === '0000' ? '9999' : '0000'
@@ -122,6 +126,26 @@ describe('MockGameStore schema invariants', () => {
       player_id: null,
     })
     expect(okAfterRegen).toBeTruthy()
+  })
+
+  test('organizer events preserve a boundary location and leave timeouts unlocated', async () => {
+    const store = new MockGameStore({ enableBroadcastChannel: false })
+    const gameId = SEED_IDS.games.live
+    const bundle = (await store.getGameBundle(gameId))!
+    const player = bundle.roster.find((entry) => entry.side === 'home')!
+
+    const shot = await store.recordOrganizerEvent(gameId, 'home', {
+      type: 'fg3_miss',
+      player_id: player.id,
+      shot_x: -7.5,
+      shot_y: 0,
+    })
+    const timeout = await store.recordOrganizerEvent(gameId, 'home', { type: 'timeout' })
+
+    expect((await store.getGameBundle(gameId))?.events).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: shot.id, shot_x: -7.5, shot_y: 0 }),
+      expect.objectContaining({ id: timeout.id, shot_x: null, shot_y: null }),
+    ]))
   })
 
   test('organizer auth gates write operations', async () => {
