@@ -1,0 +1,57 @@
+# ballgame-tracker
+
+Official basketball game operations: game clock, shot clock, buzzer, scoreboard for the big screen, live stat entry from two phones (one scorer per team), and public player stats and game history.
+
+## Architecture
+
+- **Supabase:** Postgres, realtime, and auth. There is no app server.
+- **React + Vite + TypeScript:** a static single-page app, deployed on Vercel.
+- **Stats are an event log.** Each stat is one row in `game_events`, and an undo sets `voided`. Box scores come from SQL views (`player_game_stats`, `player_career_stats`, `team_period_stats`, `game_score`). `src/lib/stats.ts` does the same calculation on the client for instant updates.
+- **The laptop console owns the clocks.** It runs both clocks locally without drift (`src/lib/clock.ts`), broadcasts them on the realtime channel `game:<id>` about every 250 ms, and saves them to `games` on each pause or period change.
+- **Scorers need no accounts.** For each game, the console generates a 4-digit PIN per team (`set_scorer_pin`) and shows it with a QR code. Phones write only through `record_event` and `void_event`, which check the PIN and the roster. After 10 wrong PINs the team is locked out until the PIN is regenerated, and PINs expire after 6 hours.
+- **Access:** everyone can read. Only users listed in `organizers` can write.
+
+| Route | Who | What |
+|---|---|---|
+| `/` | public | Games list |
+| `/games/:id` | public | Live score and box score |
+| `/players`, `/players/:id` | public | Player stats and history |
+| `/admin` | organizer | Teams, players, games |
+| `/console/:gameId` | organizer (laptop) | Clocks, buzzer, possession, timeouts, scorer QR and PIN |
+| `/board/:gameId` | laptop → big screen | Fullscreen scoreboard |
+| `/score/:gameId/:side` | scorer phone | Stat entry |
+
+## Local development
+
+Needs Node 22+ and Docker.
+
+```bash
+npm install
+npm run db:start        # local Supabase; prints the API URL and anon key
+cp .env.example .env.local   # paste the anon key
+npm run dev             # http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `npm run db:reset` | Reapply migrations and `supabase/seed.sql` |
+| `npm run db:types` | Regenerate `src/lib/database.types.ts` after a schema change |
+| `npm run typecheck && npm run lint && npm test` | Checks |
+
+Local Supabase Studio runs at http://127.0.0.1:54323. Magic-link emails go to Mailpit at http://127.0.0.1:54324.
+
+To make yourself an organizer, sign in once, then run this in Studio's SQL editor:
+
+```sql
+insert into organizers (user_id) select id from auth.users where email = 'you@example.com';
+```
+
+## Deploying
+
+1. **Create a Supabase project.** Then link it and push the schema:
+   ```bash
+   npx supabase link --project-ref <ref>
+   npx supabase db push
+   ```
+2. **Set the auth URLs.** In the Supabase dashboard, go to Auth → URL Configuration and set the Site URL to your Vercel URL.
+3. **Deploy on Vercel.** Import the repo with the Vite preset, then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. `vercel.json` already rewrites every path to `/index.html`, so deep links work.

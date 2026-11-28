@@ -1,0 +1,8 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  background: Canvas;
+  color: CanvasText;
+}
+body { margin: 0; }
+main { padding: 16px; }
