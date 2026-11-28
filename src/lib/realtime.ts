@@ -1,28 +1,56 @@
 // One realtime channel per game: `game:<id>`.
 //  - postgres_changes on game_events: new stats and voids (UPDATE), for everyone.
+//  - postgres_changes on games (UPDATE): status, saved clock, lineups.
 //  - broadcast "clock": the console's clock state ~every 250ms (not persisted).
+// supabase.channel() returns the *same* channel for a repeated topic, and callbacks can't be
+// added after subscribe(), so several components on one page share one channel here.
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import type { ClockSnapshot } from './clock'
 import type { Database } from './database.types'
 import type { Side } from './stats'
 import { supabase } from './supabase'
 
 export type EventRow = Database['public']['Tables']['game_events']['Row']
+type GameRow = Database['public']['Tables']['games']['Row']
 export type ClockBroadcast = { game: ClockSnapshot; shot: ClockSnapshot; period: number; possession: Side | null }
+export type GameHandlers = {
+  onEvent?: (e: EventRow) => void
+  onGame?: (g: GameRow) => void
+  onClock?: (c: ClockBroadcast) => void
+}
+
+const channels = new Map<string, { ch: RealtimeChannel; subs: Set<GameHandlers> }>()
 
 /** Join a game's channel. Upsert events by id (voids arrive as updates). The console uses sendClock. */
-export function joinGame(
-  gameId: string,
-  handlers: { onEvent?: (e: EventRow) => void; onClock?: (c: ClockBroadcast) => void } = {},
-) {
-  const ch = supabase
-    .channel(`game:${gameId}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'game_events', filter: `game_id=eq.${gameId}` }, (p) => {
-      if (p.new && 'id' in p.new) handlers.onEvent?.(p.new as EventRow)
-    })
-    .on('broadcast', { event: 'clock' }, ({ payload }) => handlers.onClock?.(payload as ClockBroadcast))
-    .subscribe()
+export function joinGame(gameId: string, handlers: GameHandlers = {}) {
+  let entry = channels.get(gameId)
+  if (!entry) {
+    const subs = new Set<GameHandlers>()
+    const ch = supabase
+      .channel(`game:${gameId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_events', filter: `game_id=eq.${gameId}` }, (p) => {
+        if (p.new && 'id' in p.new) for (const h of subs) h.onEvent?.(p.new as EventRow)
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` }, (p) => {
+        for (const h of subs) h.onGame?.(p.new as GameRow)
+      })
+      .on('broadcast', { event: 'clock' }, ({ payload }) => {
+        for (const h of subs) h.onClock?.(payload as ClockBroadcast)
+      })
+      .subscribe()
+    entry = { ch, subs }
+    channels.set(gameId, entry)
+  }
+  const { ch, subs } = entry
+  subs.add(handlers)
   return {
     sendClock: (c: ClockBroadcast) => void ch.send({ type: 'broadcast', event: 'clock', payload: c }),
-    leave: () => void supabase.removeChannel(ch),
+    leave: () => {
+      subs.delete(handlers)
+      if (subs.size === 0) {
+        channels.delete(gameId)
+        void supabase.removeChannel(ch)
+      }
+    },
   }
 }
