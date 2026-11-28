@@ -15,6 +15,18 @@ export function PlayersPage() {
   const [query, setQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortKey>('ppg')
 
+  const leaders = useMemo(() => {
+    const active = players.filter((p) => (p.career.games ?? 0) > 0)
+    const topOf = (key: 'ppg' | 'rpg' | 'apg' | 'plus_minus') =>
+      active.slice().sort((a, b) => (b.career[key] ?? -999) - (a.career[key] ?? -999))[0] ?? null
+    return {
+      ppg: topOf('ppg'),
+      rpg: topOf('rpg'),
+      apg: topOf('apg'),
+      pm: topOf('plus_minus'),
+    }
+  }, [players])
+
   const sorted = useMemo(() => {
     const q = query.trim().toLowerCase()
     return players
@@ -52,20 +64,53 @@ export function PlayersPage() {
         <div>
           <h1 className="page-title">Player career statistics</h1>
           <p className="page-subtitle">
-            {players.length} registered players across {teams.length} teams, aggregated from live and completed game logs.
+            {players.length} registered players across {teams.length} teams, aggregated from live and completed iGames event logs.
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="alert alert-error" style={{ marginBottom: 20 }}>
+        <div className="alert alert-error" style={{ marginBottom: 16 }}>
           {error}
         </div>
       )}
 
+      {/* Broadcast Tournament Leaders Strip */}
+      {!loading && leaders.ppg && (
+        <section className="leaders-strip" aria-label="Tournament statistical leaders">
+          {[
+            { label: 'Scoring leader (PPG)', player: leaders.ppg, val: (leaders.ppg.career.ppg ?? 0).toFixed(1) },
+            { label: 'Rebounding leader (RPG)', player: leaders.rpg, val: (leaders.rpg?.career.rpg ?? 0).toFixed(1) },
+            { label: 'Assists leader (APG)', player: leaders.apg, val: (leaders.apg?.career.apg ?? 0).toFixed(1) },
+            { label: 'Plus/minus leader (+/-)', player: leaders.pm, val: formatPlusMinus(leaders.pm?.career.plus_minus ?? 0) },
+          ].map(({ label, player, val }) =>
+            player ? (
+              <Link
+                key={label}
+                to={`/players/${player.id}`}
+                className="leader-cell"
+                style={{ '--team-color': player.team?.color ?? '#0b6bcb' } as React.CSSProperties}
+              >
+                <div className="leader-label">{label}</div>
+                <div className="leader-main">
+                  <div className="leader-player">
+                    <JerseyBadge number={player.jersey_number} color={player.team?.color ?? '#334155'} />
+                    <div>
+                      <div className="leader-name">{player.name}</div>
+                      <div className="leader-team">{player.team?.name ?? 'Unassigned'}</div>
+                    </div>
+                  </div>
+                  <div className="leader-val mono">{val}</div>
+                </div>
+              </Link>
+            ) : null,
+          )}
+        </section>
+      )}
+
       <div className="games-toolbar">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
-          <div className="search-field" style={{ minWidth: 240 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-end', flex: '1 1 480px' }}>
+          <div className="search-field" style={{ flex: '0 1 260px' }}>
             <label htmlFor="player-search">Find player</label>
             <input
               id="player-search"
@@ -77,7 +122,7 @@ export function PlayersPage() {
             />
           </div>
 
-          <div className="search-field" style={{ minWidth: 190, flex: '0 1 220px' }}>
+          <div className="search-field" style={{ flex: '0 1 210px', minWidth: 180 }}>
             <label htmlFor="team-filter">Team</label>
             <select
               id="team-filter"
@@ -110,52 +155,52 @@ export function PlayersPage() {
       ) : (
         <section className="panel">
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table box-table">
               <thead>
                 <tr>
-                  <th>Player</th>
+                  <th className="box-player-col">Player</th>
                   <th style={{ textAlign: 'left' }}>Team</th>
-                  <th>{renderSortHeader('GP', 'games')}</th>
-                  <th>{renderSortHeader('PPG', 'ppg')}</th>
-                  <th>{renderSortHeader('RPG', 'rpg')}</th>
-                  <th>{renderSortHeader('APG', 'apg')}</th>
-                  <th>{renderSortHeader('Pts', 'points')}</th>
-                  <th>{renderSortHeader('FG%', 'fg_pct')}</th>
-                  <th>{renderSortHeader('3P%', 'fg3_pct')}</th>
+                  <th className={sortBy === 'games' ? 'box-pts-col' : undefined}>{renderSortHeader('GP', 'games')}</th>
+                  <th className={sortBy === 'ppg' ? 'box-pts-col' : undefined}>{renderSortHeader('PPG', 'ppg')}</th>
+                  <th className={sortBy === 'rpg' ? 'box-pts-col' : undefined}>{renderSortHeader('RPG', 'rpg')}</th>
+                  <th className={sortBy === 'apg' ? 'box-pts-col' : undefined}>{renderSortHeader('APG', 'apg')}</th>
+                  <th className={sortBy === 'points' ? 'box-pts-col' : undefined}>{renderSortHeader('PTS', 'points')}</th>
+                  <th className={sortBy === 'fg_pct' ? 'box-pts-col' : undefined}>{renderSortHeader('FG%', 'fg_pct')}</th>
+                  <th className={sortBy === 'fg3_pct' ? 'box-pts-col' : undefined}>{renderSortHeader('3P%', 'fg3_pct')}</th>
                   <th>FT%</th>
-                  <th>Stl</th>
-                  <th>Blk</th>
-                  <th>{renderSortHeader('+/-', 'plus_minus')}</th>
+                  <th>STL</th>
+                  <th>BLK</th>
+                  <th className={sortBy === 'plus_minus' ? 'box-pts-col' : undefined}>{renderSortHeader('+/-', 'plus_minus')}</th>
                 </tr>
               </thead>
               <tbody>
                 {sorted.map((p) => (
                   <tr key={p.id}>
-                    <td>
+                    <td className="box-player-cell">
                       <Link
                         to={`/players/${p.id}`}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontWeight: 500 }}
+                        className="box-player-wrap"
                       >
                         <JerseyBadge number={p.jersey_number} color={p.team?.color ?? '#262626'} />
-                        <span>{p.name}</span>
+                        <span className="box-player-link">{p.name}</span>
                       </Link>
                     </td>
-                    <td style={{ textAlign: 'left' }}>
+                    <td style={{ textAlign: 'left', fontFamily: 'var(--font-text)' }}>
                       {p.team ? <TeamBadge team={p.team} /> : <span style={{ color: 'var(--p-muted)' }}>Unassigned</span>}
                     </td>
-                    <td>{p.career.games ?? 0}</td>
-                    <td style={{ fontWeight: 600 }}>{(p.career.ppg ?? 0).toFixed(1)}</td>
-                    <td>{(p.career.rpg ?? 0).toFixed(1)}</td>
-                    <td>{(p.career.apg ?? 0).toFixed(1)}</td>
-                    <td>{p.career.points ?? 0}</td>
-                    <td>{formatPct(p.career.fg_pct)}</td>
-                    <td>{formatPct(p.career.fg3_pct)}</td>
-                    <td>{formatPct(p.career.ft_pct)}</td>
+                    <td className={sortBy === 'games' ? 'box-pts-cell' : undefined}>{p.career.games ?? 0}</td>
+                    <td className={sortBy === 'ppg' ? 'box-pts-cell' : 'box-key-cell'}>{(p.career.ppg ?? 0).toFixed(1)}</td>
+                    <td className={sortBy === 'rpg' ? 'box-pts-cell' : undefined}>{(p.career.rpg ?? 0).toFixed(1)}</td>
+                    <td className={sortBy === 'apg' ? 'box-pts-cell' : undefined}>{(p.career.apg ?? 0).toFixed(1)}</td>
+                    <td className={sortBy === 'points' ? 'box-pts-cell' : undefined}>{p.career.points ?? 0}</td>
+                    <td className={sortBy === 'fg_pct' ? 'box-pts-cell' : 'box-pct-cell'}>{formatPct(p.career.fg_pct)}</td>
+                    <td className={sortBy === 'fg3_pct' ? 'box-pts-cell' : 'box-pct-cell'}>{formatPct(p.career.fg3_pct)}</td>
+                    <td className="box-pct-cell">{formatPct(p.career.ft_pct)}</td>
                     <td>{p.career.stl ?? 0}</td>
                     <td>{p.career.blk ?? 0}</td>
                     <td
+                      className={sortBy === 'plus_minus' ? 'box-pts-cell' : 'box-pm-cell'}
                       style={{
-                        fontWeight: 600,
                         color:
                           (p.career.plus_minus ?? 0) > 0
                             ? 'var(--sig-good-ink)'

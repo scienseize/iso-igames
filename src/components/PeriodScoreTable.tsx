@@ -5,12 +5,63 @@ import { TeamBadge } from './TeamBadge'
 export function PeriodScoreTable({
   game,
   events,
+  activePeriod,
+  embedded = false,
 }: {
   game: GameWithTeams
   events: GameEventRow[]
+  activePeriod?: number
+  embedded?: boolean
 }) {
-  const maxPeriod = Math.max(game.rules.periods, game.period)
+  const maxPeriod = Math.max(game.rules.periods, activePeriod ?? game.period)
   const { home, away, periods } = periodPointsMatrix(events, maxPeriod)
+  const currentP = activePeriod ?? game.period
+
+  const table = (
+    <div className="table-wrap">
+      <table className="data-table period-table">
+        <thead>
+          <tr>
+            <th>Line score</th>
+            {periods.map((p) => (
+              <th key={p} className={game.status === 'live' && p === currentP ? 'period-col-live' : undefined}>
+                {formatPeriod(p, game.rules.periods)}
+              </th>
+            ))}
+            <th className="box-pts-col">T</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <TeamBadge team={game.home_team} sideLabel="Home" />
+            </td>
+            {periods.map((p) => (
+              <td key={p} className={game.status === 'live' && p === currentP ? 'period-col-live' : undefined}>
+                {home[p] ?? 0}
+              </td>
+            ))}
+            <td className="box-pts-cell">{game.home_points}</td>
+          </tr>
+          <tr>
+            <td>
+              <TeamBadge team={game.away_team} sideLabel="Away" />
+            </td>
+            {periods.map((p) => (
+              <td key={p} className={game.status === 'live' && p === currentP ? 'period-col-live' : undefined}>
+                {away[p] ?? 0}
+              </td>
+            ))}
+            <td className="box-pts-cell">{game.away_points}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  )
+
+  if (embedded) {
+    return <div className="scorebug-linescore">{table}</div>
+  }
 
   return (
     <section className="panel">
@@ -20,39 +71,7 @@ export function PeriodScoreTable({
           {game.rules.periods}×{Math.round(game.rules.period_ms / 60_000)}m · {Math.round(game.rules.shot_ms / 1000)}s shot clock
         </span>
       </div>
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Team</th>
-              {periods.map((p) => (
-                <th key={p}>{formatPeriod(p, game.rules.periods)}</th>
-              ))}
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <TeamBadge team={game.home_team} sideLabel="Home" />
-              </td>
-              {periods.map((p) => (
-                <td key={p}>{home[p] ?? 0}</td>
-              ))}
-              <td style={{ fontWeight: 600, fontSize: '0.96875rem' }}>{game.home_points}</td>
-            </tr>
-            <tr>
-              <td>
-                <TeamBadge team={game.away_team} sideLabel="Away" />
-              </td>
-              {periods.map((p) => (
-                <td key={p}>{away[p] ?? 0}</td>
-              ))}
-              <td style={{ fontWeight: 600, fontSize: '0.96875rem' }}>{game.away_points}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      {table}
     </section>
   )
 }

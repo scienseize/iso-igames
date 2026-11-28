@@ -38,13 +38,17 @@ export function PlayerDetailPage() {
 
   return (
     <AppShell>
-      <div style={{ marginBottom: 20 }}>
+      <div style={{ marginBottom: 14 }}>
         <Link to="/players" className="link">
           ← All players
         </Link>
       </div>
 
-      <section className="player-profile-hero stage-enter">
+      {/* Broadcast Lower-Third Identity Header */}
+      <section
+        className="player-profile-hero stage-enter"
+        style={{ borderLeft: `5px solid ${player.team?.color ?? '#0b6bcb'}`, paddingLeft: 18 }}
+      >
         <div className="player-identity">
           <div
             className="player-jersey-lg"
@@ -54,7 +58,7 @@ export function PlayerDetailPage() {
           </div>
           <div>
             <h1 className="page-title">{player.name}</h1>
-            <div style={{ marginTop: 8 }}>
+            <div style={{ marginTop: 6 }}>
               {player.team ? (
                 <TeamBadge team={player.team} />
               ) : (
@@ -64,24 +68,18 @@ export function PlayerDetailPage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap' }}>
-          <div>
-            <div className="stat-cell-label">Field goals</div>
-            <div className="mono" style={{ fontWeight: 500, fontSize: '1.15rem', marginTop: 2 }}>
-              {c.fgm ?? 0}-{c.fga ?? 0}
-            </div>
+        <div className="player-splits mono">
+          <div className="player-split-item">
+            <span className="stat-cell-label">FG</span>
+            <strong>{c.fgm ?? 0}-{c.fga ?? 0}</strong>
           </div>
-          <div>
-            <div className="stat-cell-label">Three-pointers</div>
-            <div className="mono" style={{ fontWeight: 500, fontSize: '1.15rem', marginTop: 2 }}>
-              {c.fg3m ?? 0}-{c.fg3a ?? 0}
-            </div>
+          <div className="player-split-item">
+            <span className="stat-cell-label">3PT</span>
+            <strong>{c.fg3m ?? 0}-{c.fg3a ?? 0}</strong>
           </div>
-          <div>
-            <div className="stat-cell-label">Free throws</div>
-            <div className="mono" style={{ fontWeight: 500, fontSize: '1.15rem', marginTop: 2 }}>
-              {c.ftm ?? 0}-{c.fta ?? 0}
-            </div>
+          <div className="player-split-item">
+            <span className="stat-cell-label">FT</span>
+            <strong>{c.ftm ?? 0}-{c.fta ?? 0}</strong>
           </div>
         </div>
       </section>
@@ -91,7 +89,7 @@ export function PlayerDetailPage() {
           <div className="stat-cell-label">Games</div>
           <div className="stat-cell-val">{c.games ?? 0}</div>
         </div>
-        <div className="stat-cell">
+        <div className="stat-cell stat-cell-key">
           <div className="stat-cell-label">PPG</div>
           <div className="stat-cell-val">{(c.ppg ?? 0).toFixed(1)}</div>
         </div>
@@ -117,7 +115,19 @@ export function PlayerDetailPage() {
         </div>
         <div className="stat-cell">
           <div className="stat-cell-label">Career +/-</div>
-          <div className="stat-cell-val">{formatPlusMinus(c.plus_minus ?? 0)}</div>
+          <div
+            className="stat-cell-val"
+            style={{
+              color:
+                (c.plus_minus ?? 0) > 0
+                  ? 'var(--sig-good-ink)'
+                  : (c.plus_minus ?? 0) < 0
+                    ? 'var(--sig-live-ink)'
+                    : 'var(--p-ink)',
+            }}
+          >
+            {formatPlusMinus(c.plus_minus ?? 0)}
+          </div>
         </div>
       </section>
 
@@ -130,25 +140,25 @@ export function PlayerDetailPage() {
         </div>
 
         {gameLog.length === 0 ? (
-          <div style={{ padding: 28, textAlign: 'center', color: 'var(--p-muted)' }}>
+          <div style={{ padding: 24, textAlign: 'center', color: 'var(--p-muted)' }}>
             No live or completed games recorded for this player yet.
           </div>
         ) : (
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table box-table">
               <thead>
                 <tr>
-                  <th>Matchup</th>
+                  <th className="box-player-col">Matchup</th>
                   <th style={{ textAlign: 'left' }}>Status</th>
-                  <th>Pts</th>
+                  <th className="box-pts-col">PTS</th>
                   <th>FG</th>
                   <th>3PT</th>
                   <th>FT</th>
-                  <th>Reb</th>
-                  <th>Ast</th>
-                  <th>Stl</th>
-                  <th>Blk</th>
-                  <th>Tov</th>
+                  <th>REB</th>
+                  <th>AST</th>
+                  <th>STL</th>
+                  <th>BLK</th>
+                  <th>TOV</th>
                   <th>PF</th>
                   <th>+/-</th>
                 </tr>
@@ -158,30 +168,52 @@ export function PlayerDetailPage() {
                   const opp = side === 'home' ? game.away_team : game.home_team
                   const myScore = side === 'home' ? game.home_points : game.away_points
                   const oppScore = side === 'home' ? game.away_points : game.home_points
+                  const pm = stats.plus_minus ?? 0
+                  const outcome =
+                    game.status === 'final' ? (myScore > oppScore ? 'W' : myScore < oppScore ? 'L' : 'T') : null
                   return (
                     <tr key={game.id}>
-                      <td>
-                        <Link to={`/games/${game.id}`} style={{ fontWeight: 500 }}>
-                          {side === 'home' ? 'vs' : '@'} {opp.name}{' '}
-                          <span className="mono" style={{ color: 'var(--p-muted)', marginLeft: 8 }}>
+                      <td className="box-player-cell">
+                        <Link to={`/games/${game.id}`} className="box-player-wrap">
+                          {outcome && (
+                            <span className={`outcome-tag outcome-${outcome.toLowerCase()}`}>
+                              {outcome}
+                            </span>
+                          )}
+                          <span className="box-player-link">
+                            {side === 'home' ? 'vs' : '@'} {opp.name}
+                          </span>
+                          <span className="mono" style={{ color: 'var(--p-muted)', marginLeft: 4 }}>
                             {myScore}–{oppScore}
                           </span>
                         </Link>
                       </td>
-                      <td style={{ textAlign: 'left' }}>
+                      <td style={{ textAlign: 'left', fontFamily: 'var(--font-text)' }}>
                         <StatusBadge status={game.status} />
                       </td>
-                      <td style={{ fontWeight: 600 }}>{stats.points ?? 0}</td>
+                      <td className="box-pts-cell">{stats.points ?? 0}</td>
                       <td>{`${stats.fgm ?? 0}-${stats.fga ?? 0}`}</td>
                       <td>{`${stats.fg3m ?? 0}-${stats.fg3a ?? 0}`}</td>
                       <td>{`${stats.ftm ?? 0}-${stats.fta ?? 0}`}</td>
-                      <td>{stats.reb ?? 0}</td>
-                      <td>{stats.ast ?? 0}</td>
+                      <td className="box-key-cell">{stats.reb ?? 0}</td>
+                      <td className="box-key-cell">{stats.ast ?? 0}</td>
                       <td>{stats.stl ?? 0}</td>
                       <td>{stats.blk ?? 0}</td>
-                      <td>{stats.tov ?? 0}</td>
+                      <td className="box-sub-cell">{stats.tov ?? 0}</td>
                       <td>{stats.pf ?? 0}</td>
-                      <td style={{ fontWeight: 500 }}>{formatPlusMinus(stats.plus_minus ?? 0)}</td>
+                      <td
+                        className="box-pm-cell"
+                        style={{
+                          color:
+                            pm > 0
+                              ? 'var(--sig-good-ink)'
+                              : pm < 0
+                                ? 'var(--sig-live-ink)'
+                                : 'var(--p-muted)',
+                        }}
+                      >
+                        {formatPlusMinus(pm)}
+                      </td>
                     </tr>
                   )
                 })}

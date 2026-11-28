@@ -6,15 +6,40 @@ import { EmptyState, LoadingBlocks } from '../components/EmptyState'
 import { EventFeed } from '../components/EventFeed'
 import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
-import { formatPeriod, isTeamInBonus, timeoutsRemaining } from '../data/rules'
+import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
 import { formatGameClock, formatShotClock } from '../lib/clock'
 import { useBoardClock, useGame } from '../state/hooks'
+
+function FoulMeter({ fouls, bonusAt }: { fouls: number; bonusAt: number }) {
+  const slots = Math.max(bonusAt, 4)
+  return (
+    <span className="foul-meter" aria-label={`${fouls} team fouls, bonus at ${bonusAt}`}>
+      {Array.from({ length: slots }, (_, i) => (
+        <span
+          key={i}
+          className={`foul-meter-pip${i < fouls ? (fouls >= bonusAt ? ' bonus' : ' filled') : ''}`}
+        />
+      ))}
+    </span>
+  )
+}
+
+function TimeoutMeter({ remaining, total }: { remaining: number; total: number }) {
+  return (
+    <span className="to-meter" aria-label={`${remaining} of ${total} timeouts remaining`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={`to-meter-pip${i < remaining ? ' avail' : ''}`} />
+      ))}
+    </span>
+  )
+}
 
 export function GameDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { game, roster, events, box, teamTotals, onCourtHome, onCourtAway, loading, error } = useGame(id)
   const clock = useBoardClock(id, game)
   const [activeTab, setActiveTab] = useState<'box' | 'pbp'>('box')
+  const [teamView, setTeamView] = useState<'both' | 'home' | 'away'>('both')
 
   if (loading) {
     return (
@@ -45,27 +70,23 @@ export function GameDetailPage() {
   const awayFouls = teamTotals.away.fouls[currentPeriod] ?? 0
   const homeBonus = isTeamInBonus(homeFouls, game.rules)
   const awayBonus = isTeamInBonus(awayFouls, game.rules)
+  const maxTo = timeoutsAllowance(currentPeriod, game.rules)
   const homeToLeft = timeoutsRemaining(teamTotals.home.timeouts, currentPeriod, game.rules)
   const awayToLeft = timeoutsRemaining(teamTotals.away.timeouts, currentPeriod, game.rules)
+  const shotHidden = clock.gameMs < clock.shotMs && clock.gameMs > 0
+  const clockUrgent = game.status === 'live' && clock.gameMs <= 10_000
+  const homeLeading = game.home_points > game.away_points
+  const awayLeading = game.away_points > game.home_points
 
   return (
     <AppShell>
-      <div
-        style={{
-          marginBottom: 20,
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 16,
-        }}
-      >
+      <div className="detail-utility-bar">
         <Link to="/" className="link">
           ← All games
         </Link>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
+        <div className="detail-ops-links">
           <Link to={`/console/${game.id}`} className="link">
-            Operator console
+            Open console
           </Link>
           <Link to={`/board/${game.id}`} className="link">
             Big-screen board
@@ -79,116 +100,179 @@ export function GameDetailPage() {
         </div>
       </div>
 
-      <section className="game-hero stage-enter">
-        <div className="game-hero-top">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <StatusBadge status={game.status} />
-            {clock.hasBroadcast && (
-              <span style={{ color: '#86efac', fontWeight: 500 }}>Console clock synced</span>
-            )}
+      {/* Dominant 3-Zone Broadcast Scorebug */}
+      <section className="scorebug stage-enter" aria-label="Live game scoreboard">
+        <div className="scorebug-main">
+          {/* Home Side */}
+          <div
+            className={`scorebug-team scorebug-team--home${homeLeading ? ' leading' : ''}`}
+            style={{ '--team-color': game.home_team.color } as React.CSSProperties}
+          >
+            <div className="scorebug-team-top">
+              <div className="scorebug-team-id">
+                <h1 className="scorebug-team-name">{game.home_team.name}</h1>
+                <span className="scorebug-side-tag">
+                  Home {clock.possession === 'home' && <span className="scorebug-poss-chip">● POSS</span>}
+                </span>
+              </div>
+              <div className="scorebug-score mono">{game.home_points}</div>
+            </div>
+
+            <div className="scorebug-telemetry">
+              <div className="scorebug-stat-group">
+                <span className="scorebug-stat-label">Fouls</span>
+                <span className="scorebug-foul-val mono">{homeFouls}</span>
+                <FoulMeter fouls={homeFouls} bonusAt={game.rules.team_foul_bonus} />
+                {homeBonus && <span className="bonus-tag">BONUS</span>}
+              </div>
+              <div className="scorebug-stat-group">
+                <span className="scorebug-stat-label">TO</span>
+                <TimeoutMeter remaining={homeToLeft} total={maxTo} />
+              </div>
+            </div>
           </div>
-          <span>
-            Foul-out at {game.rules.foul_out} · Team bonus at {game.rules.team_foul_bonus} fouls
-          </span>
+
+          {/* Center Timing Command Well: Period + Game Clock + Shot Clock */}
+          <div className="scorebug-clock-well">
+            <div className="scorebug-clock-meta">
+              <span className="scorebug-period-pill mono">
+                {formatPeriod(currentPeriod, game.rules.periods)}
+              </span>
+              <StatusBadge status={game.status} />
+            </div>
+
+            <div className={`scorebug-game-clock mono${clockUrgent ? ' urgent' : ''}`}>
+              {formatGameClock(clock.gameMs)}
+            </div>
+
+            <div className="scorebug-shot-row">
+              <span className="scorebug-shot-label">Shot</span>
+              <span className="scorebug-shot-clock mono">
+                {shotHidden ? '—' : formatShotClock(clock.shotMs)}
+              </span>
+              {clock.hasBroadcast && <span className="scorebug-sync-tag">Synced</span>}
+            </div>
+          </div>
+
+          {/* Away Side */}
+          <div
+            className={`scorebug-team scorebug-team--away${awayLeading ? ' leading' : ''}`}
+            style={{ '--team-color': game.away_team.color } as React.CSSProperties}
+          >
+            <div className="scorebug-team-top">
+              <div className="scorebug-score mono">{game.away_points}</div>
+              <div className="scorebug-team-id scorebug-team-id--away">
+                <div className="scorebug-team-name">{game.away_team.name}</div>
+                <span className="scorebug-side-tag">
+                  {clock.possession === 'away' && <span className="scorebug-poss-chip">POSS ●</span>} Away
+                </span>
+              </div>
+            </div>
+
+            <div className="scorebug-telemetry scorebug-telemetry--away">
+              <div className="scorebug-stat-group">
+                <span className="scorebug-stat-label">TO</span>
+                <TimeoutMeter remaining={awayToLeft} total={maxTo} />
+              </div>
+              <div className="scorebug-stat-group">
+                {awayBonus && <span className="bonus-tag">BONUS</span>}
+                <FoulMeter fouls={awayFouls} bonusAt={game.rules.team_foul_bonus} />
+                <span className="scorebug-foul-val mono">{awayFouls}</span>
+                <span className="scorebug-stat-label">Fouls</span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="game-hero-grid">
-          <div className="hero-side">
-            <div className="hero-side-title">
-              <span className="team-swatch" style={{ backgroundColor: game.home_team.color }} />
-              <span>{game.home_team.name}</span>
-            </div>
-            <div className="hero-side-score">{game.home_points}</div>
-            <div className="hero-side-meta">
-              <span>Fouls {homeFouls}</span>
-              <span>Timeouts left {homeToLeft}</span>
-              {homeBonus && <span className="bonus-tag">Bonus</span>}
-            </div>
-          </div>
-
-          <div className="hero-clock-center">
-            <div className="hero-period">{formatPeriod(currentPeriod, game.rules.periods)}</div>
-            <div className="hero-clock-time">{formatGameClock(clock.gameMs)}</div>
-            <div className="hero-shot-time">Shot {formatShotClock(clock.shotMs)}</div>
-            <div className="hero-poss">
-              {clock.possession === 'home'
-                ? `◀ ${game.home_team.name}`
-                : clock.possession === 'away'
-                  ? `${game.away_team.name} ▶`
-                  : 'Possession unset'}
-            </div>
-          </div>
-
-          <div className="hero-side away">
-            <div className="hero-side-title">
-              <span>{game.away_team.name}</span>
-              <span className="team-swatch" style={{ backgroundColor: game.away_team.color }} />
-            </div>
-            <div className="hero-side-score">{game.away_points}</div>
-            <div className="hero-side-meta">
-              {awayBonus && <span className="bonus-tag">Bonus</span>}
-              <span>Timeouts left {awayToLeft}</span>
-              <span>Fouls {awayFouls}</span>
-            </div>
-          </div>
-        </div>
+        {/* Embedded Compact Quarter-by-Quarter Line Score */}
+        <PeriodScoreTable game={game} events={events} activePeriod={currentPeriod} embedded />
       </section>
 
       <div className="game-detail-stack">
-        <PeriodScoreTable game={game} events={events} />
+        <div className="box-controls-bar">
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+            <div className="tabs" role="tablist" aria-label="Game data view">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'box'}
+                className={`tab-btn${activeTab === 'box' ? ' active' : ''}`}
+                onClick={() => setActiveTab('box')}
+              >
+                Box score
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'pbp'}
+                className={`tab-btn${activeTab === 'pbp' ? ' active' : ''}`}
+                onClick={() => setActiveTab('pbp')}
+              >
+                Play-by-play ({events.filter((e) => !e.voided).length})
+              </button>
+            </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
-          <div className="tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'box'}
-              className={`tab-btn${activeTab === 'box' ? ' active' : ''}`}
-              onClick={() => setActiveTab('box')}
-            >
-              Box score
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'pbp'}
-              className={`tab-btn${activeTab === 'pbp' ? ' active' : ''}`}
-              onClick={() => setActiveTab('pbp')}
-            >
-              Play-by-play ({events.filter((e) => !e.voided).length})
-            </button>
+            {activeTab === 'box' && (
+              <div className="tabs" role="tablist" aria-label="Filter box score by team">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={teamView === 'both'}
+                  className={`tab-btn${teamView === 'both' ? ' active' : ''}`}
+                  onClick={() => setTeamView('both')}
+                >
+                  Both teams
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={teamView === 'home'}
+                  className={`tab-btn${teamView === 'home' ? ' active' : ''}`}
+                  onClick={() => setTeamView('home')}
+                >
+                  {game.home_team.name}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={teamView === 'away'}
+                  className={`tab-btn${teamView === 'away' ? ' active' : ''}`}
+                  onClick={() => setTeamView('away')}
+                >
+                  {game.away_team.name}
+                </button>
+              </div>
+            )}
           </div>
+
           <span className="section-meta">
-            Green marker indicates active five on court for +/- calculation.
+            <span className="on-court-dot" aria-hidden="true" />
+            Active five pinned at top · Foul-out at {game.rules.foul_out} PF
           </span>
         </div>
 
         {activeTab === 'box' ? (
           <>
-            <BoxScoreTable
-              team={game.home_team}
-              side="home"
-              roster={roster}
-              box={box}
-              onCourtIds={onCourtHome}
-              foulOutLimit={game.rules.foul_out}
-            />
-            <BoxScoreTable
-              team={game.away_team}
-              side="away"
-              roster={roster}
-              box={box}
-              onCourtIds={onCourtAway}
-              foulOutLimit={game.rules.foul_out}
-            />
+            {(teamView === 'both' || teamView === 'home') && (
+              <BoxScoreTable
+                team={game.home_team}
+                side="home"
+                roster={roster}
+                box={box}
+                onCourtIds={onCourtHome}
+                foulOutLimit={game.rules.foul_out}
+              />
+            )}
+            {(teamView === 'both' || teamView === 'away') && (
+              <BoxScoreTable
+                team={game.away_team}
+                side="away"
+                roster={roster}
+                box={box}
+                onCourtIds={onCourtAway}
+                foulOutLimit={game.rules.foul_out}
+              />
+            )}
           </>
         ) : (
           <EventFeed game={game} roster={roster} events={events} />

@@ -16,10 +16,12 @@ function OnCourtStrip({
   players,
   box,
   foulOutLimit,
+  teamColor,
 }: {
   players: RosterPlayer[]
   box: Map<string, Line>
   foulOutLimit: number
+  teamColor: string
 }) {
   return (
     <div className="board-lineup-row">
@@ -28,7 +30,11 @@ function OnCourtStrip({
         const pf = l?.pf ?? 0
         const fouledOut = pf >= foulOutLimit
         return (
-          <div key={p.id} className={`board-player-pill${fouledOut ? ' foul-out' : ''}`}>
+          <div
+            key={p.id}
+            className={`board-player-pill${fouledOut ? ' foul-out' : ''}`}
+            style={{ borderLeft: `3px solid ${fouledOut ? 'var(--sig-shot)' : teamColor}` }}
+          >
             <div className="board-player-top">
               <span>#{p.jersey_number ?? '—'}</span>
               <span style={{ color: 'var(--sig-clock)' }}>{l?.points ?? 0}</span>
@@ -45,6 +51,20 @@ function OnCourtStrip({
           </div>
         )
       })}
+    </div>
+  )
+}
+
+function BoardFoulPips({ fouls, bonusAt }: { fouls: number; bonusAt: number }) {
+  const slots = Math.max(bonusAt, 4)
+  return (
+    <div className="board-foul-pips" aria-hidden="true">
+      {Array.from({ length: slots }, (_, i) => (
+        <span
+          key={i}
+          className={`board-foul-pip${i < fouls ? (fouls >= bonusAt ? ' bonus' : ' on') : ''}`}
+        />
+      ))}
     </div>
   )
 }
@@ -124,6 +144,7 @@ export function BoardPage() {
         </Link>
       </div>
 
+      {/* Dominant Timing Header: Period | Giant Game Clock | High-Contrast Shot Clock */}
       <header className="board-top-strip">
         <div className="board-period-box">
           <div className="board-meta-label">Period</div>
@@ -140,6 +161,7 @@ export function BoardPage() {
         </div>
       </header>
 
+      {/* Dominant Team Score Panels + Foul Meters + Bonus Lamps + Possession */}
       <main className="board-teams-grid">
         <section
           className="board-team-panel"
@@ -156,11 +178,12 @@ export function BoardPage() {
             <div className="board-metric">
               <span className="board-meta-label">Fouls</span>
               <span className="board-foul-num">{homeFouls}</span>
-              <span className={`board-bonus-lamp${homeBonus ? ' lit' : ''}`}>Bonus</span>
+              <BoardFoulPips fouls={homeFouls} bonusAt={game.rules.team_foul_bonus} />
+              <span className={`board-bonus-lamp${homeBonus ? ' lit' : ''}`}>BONUS</span>
             </div>
 
             <div className="board-metric">
-              <span className="board-meta-label">Timeouts</span>
+              <span className="board-meta-label">TO</span>
               <div className="timeout-pips" aria-label={`${homeToLeft} timeouts left`}>
                 {Array.from({ length: maxTo }, (_, i) => (
                   <span key={i} className={`timeout-pip${i < homeToLeft ? ' avail' : ''}`} />
@@ -197,7 +220,7 @@ export function BoardPage() {
 
           <div className="board-indicators">
             <div className="board-metric">
-              <span className="board-meta-label">Timeouts</span>
+              <span className="board-meta-label">TO</span>
               <div className="timeout-pips" aria-label={`${awayToLeft} timeouts left`}>
                 {Array.from({ length: maxTo }, (_, i) => (
                   <span key={i} className={`timeout-pip${i < awayToLeft ? ' avail' : ''}`} />
@@ -206,7 +229,8 @@ export function BoardPage() {
             </div>
 
             <div className="board-metric">
-              <span className={`board-bonus-lamp${awayBonus ? ' lit' : ''}`}>Bonus</span>
+              <span className={`board-bonus-lamp${awayBonus ? ' lit' : ''}`}>BONUS</span>
+              <BoardFoulPips fouls={awayFouls} bonusAt={game.rules.team_foul_bonus} />
               <span className="board-foul-num">{awayFouls}</span>
               <span className="board-meta-label">Fouls</span>
             </div>
@@ -215,8 +239,18 @@ export function BoardPage() {
       </main>
 
       <footer className="board-lineups-strip" aria-label="Players on court">
-        <OnCourtStrip players={homeFive} box={box} foulOutLimit={game.rules.foul_out} />
-        <OnCourtStrip players={awayFive} box={box} foulOutLimit={game.rules.foul_out} />
+        <OnCourtStrip
+          players={homeFive}
+          box={box}
+          foulOutLimit={game.rules.foul_out}
+          teamColor={game.home_team.color}
+        />
+        <OnCourtStrip
+          players={awayFive}
+          box={box}
+          foulOutLimit={game.rules.foul_out}
+          teamColor={game.away_team.color}
+        />
       </footer>
     </div>
   )
