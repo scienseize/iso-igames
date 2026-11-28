@@ -1,0 +1,152 @@
+import { describe, expect, test } from 'vitest'
+import { boxScore, teamStats } from '../lib/stats'
+import { MockGameStore } from './mockStore'
+import { DEFAULT_FIBA_RULES, formatPeriod, isTeamInBonus, periodPointsMatrix, timeoutsRemaining } from './rules'
+import { SEED_IDS } from './seed'
+
+describe('rules helpers', () => {
+  test('formats regulation and overtime periods', () => {
+    expect(formatPeriod(1, 4)).toBe('Q1')
+    expect(formatPeriod(4, 4)).toBe('Q4')
+    expect(formatPeriod(5, 4)).toBe('OT')
+    expect(formatPeriod(6, 4)).toBe('OT2')
+  })
+
+  test('computes timeouts remaining per half and OT', () => {
+    // FIBA: 2 first half (Q1-Q2), 3 second half (Q3-Q4), 1 per OT
+    expect(timeoutsRemaining({ 1: 1, 2: 0 }, 2, DEFAULT_FIBA_RULES)).toBe(1)
+    expect(timeoutsRemaining({ 1: 2 }, 3, DEFAULT_FIBA_RULES)).toBe(3)
+    expect(timeoutsRemaining({ 3: 1, 4: 1 }, 4, DEFAULT_FIBA_RULES)).toBe(1)
+    expect(timeoutsRemaining({ 5: 1 }, 5, DEFAULT_FIBA_RULES)).toBe(0)
+    expect(timeoutsRemaining({ 5: 1 }, 6, DEFAULT_FIBA_RULES)).toBe(1)
+  })
+
+  test('computes team bonus threshold', () => {
+    expect(isTeamInBonus(3, DEFAULT_FIBA_RULES)).toBe(false)
+    expect(isTeamInBonus(4, DEFAULT_FIBA_RULES)).toBe(true)
+  })
+})
+
+describe('MockGameStore schema invariants', () => {
+  test('seed bundle scores agree with stats.ts teamStats and boxScore', async () => {
+    const store = new MockGameStore({ enableBroadcastChannel: false })
+    const bundle = await store.getGameBundle(SEED_IDS.games.live)
+    expect(bundle).not.toBeNull()
+    const { game, roster, events } = bundle!
+
+    const totals = teamStats(events)
+    expect(game.home_points).toBe(totals.home.points)
+    expect(game.away_points).toBe(totals.away.points)
+
+    const box = boxScore(events, roster.map((r) => ({ player_id: r.id, side: r.side })))
+    let sumHome = 0
+    for (const line of box.values()) {
+      if (line.side === 'home') sumHome += line.points
+    }
+    expect(sumHome).toBe(game.home_points)
+
+    const matrix = periodPointsMatrix(events, game.rules.periods)
+    const matrixHomeTotal = matrix.periods.reduce((s, p) => s + (matrix.home[p] ?? 0), 0)
+    expect(matrixHomeTotal).toBe(game.home_points)
+  })
+
+  test('recordEvent and voidEvent enforce PIN, live status, roster membership, and 10-failure lockout', async () => {
+    const store = new MockGameStore({ enableBroadcastChannel: false })
+    const liveBundle = (await store.getGameBundle(SEED_IDS.games.live))!
+    const homePlayer = liveBundle.roster.find((r) => r.side === 'home')!
+    const awayPlayer = liveBundle.roster.find((r) => r.side === 'away')!
+
+    const pin = await store.setScorerPin(SEED_IDS.games.live, 'home')
+    expect(pin).toMatch(/^\d{4}$/)
+
+    // Valid event recorded and increments score
+    const beforePts = liveBundle.game.home_points
+    const evId = await store.recordEvent(SEED_IDS.games.live, 'home', pin, {
+      type: 'fg3_made',
+      player_id: homePlayer.id,
+      period: 3,
+      clock_ms: 120_000,
+      on_court_home: [homePlayer.id],
+      on_court_away: [awayPlayer.id],
+    })
+    expect(evId).toBeTruthy()
+    const afterAdd = (await store.getGameBundle(SEED_IDS.games.live))!
+    expect(afterAdd.game.home_points).toBe(beforePts + 3)
+
+    // Wrong roster rejected
+    await expect(
+      store.recordEvent(SEED_IDS.games.live, 'home', pin, {
+        type: 'fg2_made',
+        player_id: awayPlayer.id,
+      }),
+    ).rejects.toThrow(/roster/)
+
+    // Scheduled game rejected
+    const schedPin = await store.setScorerPin(SEED_IDS.games.scheduled, 'home')
+    await expect(
+      store.recordEvent(SEED_IDS.games.scheduled, 'home', schedPin, {
+        type: 'timeout',
+        player_id: null,
+      }),
+    ).rejects.toThrow(/not live/)
+
+    // Void event restores previous score
+    const voided = await store.voidEvent(evId!, pin)
+    expect(voided).toBe(true)
+    const afterVoid = (await store.getGameBundle(SEED_IDS.games.live))!
+    expect(afterVoid.game.home_points).toBe(beforePts)
+
+    // 10 wrong PIN attempts lock out the scorer until regenerated
+    const wrongPin = pin === '0000' ? '9999' : '0000'
+    for (let i = 0; i < 10; i++) {
+      const res = await store.recordEvent(SEED_IDS.games.live, 'home', wrongPin, {
+        type: 'timeout',
+        player_id: null,
+      })
+      expect(res).toBeNull()
+    }
+    const status = await store.getScorerPinStatus(SEED_IDS.games.live, 'home')
+    expect(status.locked).toBe(true)
+
+    // Even the old valid PIN is rejected while locked
+    const rejectedWhileLocked = await store.recordEvent(SEED_IDS.games.live, 'home', pin, {
+      type: 'timeout',
+      player_id: null,
+    })
+    expect(rejectedWhileLocked).toBeNull()
+
+    // Regenerating clears lockout
+    const freshPin = await store.setScorerPin(SEED_IDS.games.live, 'home')
+    const okAfterRegen = await store.recordEvent(SEED_IDS.games.live, 'home', freshPin, {
+      type: 'timeout',
+      player_id: null,
+    })
+    expect(okAfterRegen).toBeTruthy()
+  })
+
+  test('organizer auth gates write operations', async () => {
+    const store = new MockGameStore({ enableBroadcastChannel: false })
+    await store.signOutOrganizer()
+    expect(store.getOrganizerUser()).toBeNull()
+    await expect(store.createTeam({ name: 'Unauthorized FC', color: '#111111' })).rejects.toThrow(/Organizer/)
+
+    await store.signInOrganizer('coach@league.org')
+    const team = await store.createTeam({ name: 'Metro Comets', color: '#0369a1' })
+    expect(team.name).toBe('Metro Comets')
+  })
+
+  test('career stats exclude scheduled games and match game logs', async () => {
+    const store = new MockGameStore({ enableBroadcastChannel: false })
+    const players = await store.listPlayersWithCareer()
+    // Wolves only appear in the scheduled game so career games must be 0
+    const wolf = players.find((p) => p.team_id === SEED_IDS.teams.wolves)!
+    expect(wolf.career.games).toBe(0)
+    expect(wolf.career.points).toBe(0)
+
+    // Ravens appear in both the live game and final game => 2 games
+    const raven = players.find((p) => p.team_id === SEED_IDS.teams.ravens)!
+    const detail = await store.getPlayerDetail(raven.id)
+    expect(detail?.player.career.games).toBe(2)
+    expect(detail?.gameLog).toHaveLength(2)
+  })
+})

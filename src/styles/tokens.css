@@ -1,0 +1,57 @@
+:root {
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Light Portal Palette (Public & Admin) */
+  --bg-page: #f3f5f8;
+  --bg-surface: #ffffff;
+  --bg-subtle: #ebeef3;
+  --bg-hover: #f8fafc;
+
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Single Primary Brand Accent: Court Orange */
+  --accent: #d94e07;
+  --accent-hover: #b84005;
+  --accent-soft: #fff1e8;
+  --accent-ink: #ffffff;
+
+  /* Semantic Status */
+  --live: #dc2626;
+  --live-soft: #fee2e2;
+  --success: #059669;
+  --success-soft: #d1fae5;
+  --warn: #d97706;
+  --warn-soft: #fef3c7;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+
+  /* Dark Arena Operations Palette (Console, Scoreboard, Scorer) */
+  --arena-bg: #080b11;
+  --arena-panel: #111622;
+  --arena-panel-2: #182032;
+  --arena-border: #253047;
+  --arena-border-strong: #374766;
+  --arena-ink: #f8fafc;
+  --arena-ink-secondary: #cbd5e1;
+  --arena-ink-muted: #8b9bb8;
+  --arena-clock: #fbbf24;
+  --arena-shot: #ff4d4f;
+  --arena-good: #10b981;
+  --arena-accent: #f97316;
+
+  /* Shape Consistency Lock */
+  --radius-panel: 12px;
+  --radius-control: 8px;
+  --radius-pill: 6px;
+
+  /* Elevation (tinted to slate, never harsh black) */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
