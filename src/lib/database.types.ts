@@ -115,14 +115,14 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "away_team_id": string,"clock_ms": number,"created_at": string,"ended_at": string | null,"home_team_id": string,"id": string,"period": number,"possession": Database["public"]['Enums']["side"] | null,"rules": NonNullable<Json>,"scheduled_at": string | null,"shot_clock_ms": number,"started_at": string | null,"status": Database["public"]['Enums']["game_status"]
+                    "away_team_id": string,"clock_ms": number,"created_at": string,"ended_at": string | null,"home_team_id": string,"id": string,"on_court_away": (string)[],"on_court_home": (string)[],"period": number,"possession": Database["public"]['Enums']["side"] | null,"rules": NonNullable<Json>,"scheduled_at": string | null,"shot_clock_ms": number,"started_at": string | null,"status": Database["public"]['Enums']["game_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "away_team_id": string,"clock_ms"?: number,"created_at"?: string,"ended_at"?: string | null,"home_team_id": string,"id"?: string,"period"?: number,"possession"?: Database["public"]['Enums']["side"] | null,"rules"?: NonNullable<Json>,"scheduled_at"?: string | null,"shot_clock_ms"?: number,"started_at"?: string | null,"status"?: Database["public"]['Enums']["game_status"]
+                    "away_team_id": string,"clock_ms"?: number,"created_at"?: string,"ended_at"?: string | null,"home_team_id": string,"id"?: string,"on_court_away"?: (string)[],"on_court_home"?: (string)[],"period"?: number,"possession"?: Database["public"]['Enums']["side"] | null,"rules"?: NonNullable<Json>,"scheduled_at"?: string | null,"shot_clock_ms"?: number,"started_at"?: string | null,"status"?: Database["public"]['Enums']["game_status"]
                   }
                   Update: {
-                    "away_team_id"?: string,"clock_ms"?: number,"created_at"?: string,"ended_at"?: string | null,"home_team_id"?: string,"id"?: string,"period"?: number,"possession"?: Database["public"]['Enums']["side"] | null,"rules"?: NonNullable<Json>,"scheduled_at"?: string | null,"shot_clock_ms"?: number,"started_at"?: string | null,"status"?: Database["public"]['Enums']["game_status"]
+                    "away_team_id"?: string,"clock_ms"?: number,"created_at"?: string,"ended_at"?: string | null,"home_team_id"?: string,"id"?: string,"on_court_away"?: (string)[],"on_court_home"?: (string)[],"period"?: number,"possession"?: Database["public"]['Enums']["side"] | null,"rules"?: NonNullable<Json>,"scheduled_at"?: string | null,"shot_clock_ms"?: number,"started_at"?: string | null,"status"?: Database["public"]['Enums']["game_status"]
                   }
                   Relationships: [
                     {
@@ -302,8 +302,14 @@ isOneToOne: false
 "record_event":
 { Args: { "p_event": Json,"p_game_id": string,"p_pin": string,"p_side": Database["public"]['Enums']["side"] }; Returns: string
                            },
+"set_lineup":
+{ Args: { "p_game_id": string,"p_pin": string,"p_player_ids": (string)[],"p_side": Database["public"]['Enums']["side"] }; Returns: boolean
+                           },
 "set_scorer_pin":
 { Args: { "p_game_id": string,"p_side": Database["public"]['Enums']["side"] }; Returns: string
+                           },
+"verify_scorer_pin":
+{ Args: { "p_game_id": string,"p_pin": string,"p_side": Database["public"]['Enums']["side"] }; Returns: boolean
                            },
 "void_event":
 { Args: { "p_event_id": string,"p_pin": string }; Returns: boolean
