@@ -170,7 +170,13 @@ export function BoardPage() {
           </div>
         </section>
 
-        <div className="board-poss-column" aria-label="Possession indicator">
+        <div className="board-poss-column" aria-label="Event identity and possession indicator">
+          <div className="board-brand-lockup">
+            <img src="/iso.jpg" alt="ISO organizer crest" className="board-brand-crest" />
+            <span style={{ fontSize: '0.85rem', fontWeight: 600, letterSpacing: '-0.02em' }}>
+              iGames.
+            </span>
+          </div>
           <div className="board-meta-label">Poss</div>
           <div className={`poss-arrow${clock.possession === 'home' ? ' active' : ''}`}>◀</div>
           <div className={`poss-arrow${clock.possession === 'away' ? ' active' : ''}`}>▶</div>

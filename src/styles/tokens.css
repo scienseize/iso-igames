@@ -1,11 +1,11 @@
 /* ============================================================================
-   DESIGN TOKENS — Dealt via design-taste-frontend (tasteskill 2.5.1)
-   Palette: mint-pink-accounts (off-white #f8f8f8, ink #0a0a0a, stadium green #1f6b3a)
-   Typography: Schibsted Grotesk + JetBrains Mono
-   Radius scale: sharp (4px / 6px / 8px)
+   DESIGN TOKENS — iGames. (iAcademy Annual Intramurals, organized by ISO)
+   Harmonized to the ISO Game Changer emblem: off-white #f8f8f8, ink #0a0a0a,
+   iAcademy Game Changer Blue #0066b8.
+   Typography: Schibsted Grotesk + JetBrains Mono | Radius scale: sharp (4/6/8)
    ============================================================================ */
 :root {
-  /* Dealt Palette Tokens */
+  /* Palette Tokens */
   --p-bg: #f8f8f8;
   --p-surface: #eeeeee;
   --p-paper: #ffffff;
@@ -14,14 +14,14 @@
   --p-line: rgba(10, 10, 10, 0.13);
   --p-line-strong: rgba(10, 10, 10, 0.28);
 
-  --p-accent: #1f6b3a;
-  --p-accent-hover: #17522c;
-  --p-accent-soft: #e6f2ea;
+  --p-accent: #0066b8;
+  --p-accent-hover: #004e8f;
+  --p-accent-soft: #e6f2fc;
   --p-accent-ink: #ffffff;
-  --p-action: #1f6b3a;
+  --p-action: #0066b8;
   --p-action-ink: #ffffff;
 
-  /* Dealt Inverse Arena Ground (Console, Scoreboard, Scorer) */
+  /* Inverse Arena Ground (Console, Scoreboard, Scorer) */
   --p-inv-bg: #0a0a0a;
   --p-inv-surface: #141414;
   --p-inv-raised: #1e1e1e;

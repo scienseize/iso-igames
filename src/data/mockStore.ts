@@ -90,7 +90,7 @@ export class MockGameStore implements GameDataSource {
   private pins = new Map<string, PinRecord>()
   private organizer: OrganizerUser | null = {
     id: '90000000-0000-0000-0000-000000000001',
-    email: 'table@ballgame.local',
+    email: 'iso@iacademy.edu.ph',
     isOrganizer: true,
   }
 
@@ -205,7 +205,7 @@ export class MockGameStore implements GameDataSource {
   }
 
   async signInOrganizer(email: string): Promise<OrganizerUser> {
-    const clean = email.trim() || 'table@ballgame.local'
+    const clean = email.trim() || 'iso@iacademy.edu.ph'
     this.organizer = {
       id: '90000000-0000-0000-0000-000000000001',
       email: clean,

@@ -18,7 +18,7 @@ export function AdminPage() {
 
   const [tab, setTab] = useState<'games' | 'teams' | 'players'>('games')
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
-  const [loginEmail, setLoginEmail] = useState('table@ballgame.local')
+  const [loginEmail, setLoginEmail] = useState('iso@iacademy.edu.ph')
 
   // Team form
   const [teamName, setTeamName] = useState('')
@@ -157,9 +157,9 @@ export function AdminPage() {
     <AppShell>
       <div className="page-header stage-enter">
         <div>
-          <h1 className="page-title">League administration</h1>
+          <h1 className="page-title">iGames. Administration</h1>
           <p className="page-subtitle">
-            {teams.length} teams, {players.length} players, and {games.length} fixtures managed under organizer permissions.
+            iAcademy annual intramurals organized by ISO · {teams.length} teams, {players.length} players, and {games.length} fixtures.
           </p>
         </div>
 

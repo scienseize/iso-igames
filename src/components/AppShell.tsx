@@ -17,8 +17,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </a>
 
           <Link to="/" className="brand-mark">
-            <span className="brand-glyph" aria-hidden="true" />
-            <span>Ballgame Tracker</span>
+            <img src="/iso.jpg" alt="ISO — iAcademy Student Organization" className="brand-crest" />
+            <span className="brand-wordmark">
+              <span>
+                iGames<span className="brand-dot">.</span>
+              </span>
+              <span className="brand-org">iAcademy</span>
+            </span>
           </Link>
 
           <nav className="nav-links" aria-label="Primary">
@@ -53,10 +58,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <footer className="site-footer">
         <div className="site-footer-inner">
-          <span>Ballgame Tracker · Event-log basketball operations and official box scores</span>
+          <div className="footer-brand">
+            <img src="/iso.jpg" alt="ISO emblem" className="footer-crest" />
+            <span>iGames. · Annual Intramurals of iAcademy · Organized by ISO</span>
+          </div>
           <span>
             {ds.mode === 'mock' ? 'Local mock store' : 'Supabase realtime'} ·{' '}
-            {isOrganizer ? 'Organizer signed in' : 'Public read-only'}
+            {isOrganizer ? 'ISO organizer signed in' : 'Public read-only'}
           </span>
         </div>
       </footer>

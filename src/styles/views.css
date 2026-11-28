@@ -410,11 +410,46 @@
   margin-right: 10px;
 }
 
-.event-tag.score { background: var(--p-accent-soft); color: #14532d; }
+.event-tag.score { background: var(--sig-good-soft); color: #14532d; }
 .event-tag.miss { background: var(--p-surface); color: var(--p-muted); }
-.event-tag.stat { background: #e8eef5; color: #1e3a5f; }
+.event-tag.stat { background: var(--p-accent-soft); color: #004e8f; }
 .event-tag.foul { background: var(--sig-live-soft); color: #881414; }
 .event-tag.timeout { background: var(--sig-warn-soft); color: #78350f; }
+
+.organizer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--p-line);
+  border-radius: var(--r-sm);
+  background: var(--p-paper);
+}
+
+.organizer-chip img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  display: block;
+}
+
+.board-brand-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.board-brand-crest {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  background: #ffffff;
+  border-radius: var(--r-sm);
+  object-fit: contain;
+  display: block;
+}
 
 /* ============================================================================
    PLAYER PROFILE (/players/:id) — Ruled Stat Strip (no 8 separate mini-cards)

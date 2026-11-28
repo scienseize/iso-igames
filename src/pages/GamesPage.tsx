@@ -44,16 +44,31 @@ export function GamesPage() {
     <AppShell>
       <div className="page-header stage-enter">
         <div>
-          <h1 className="page-title">Official basketball games and live box scores</h1>
+          <h1 className="page-title">
+            iGames<span className="brand-dot">.</span> Basketball
+          </h1>
           <p className="page-subtitle">
             {liveCount > 0
-              ? `${liveCount} live game in progress across ${games.length} scheduled and completed fixtures.`
-              : `${games.length} official games tracked from live event logs with real-time clocks.`}
+              ? `Annual intramurals of iAcademy, organized by ISO. ${liveCount} live game in progress across ${games.length} fixtures.`
+              : `Annual intramurals of iAcademy, organized by ISO. ${games.length} fixtures tracked with live clocks and box scores.`}
           </p>
         </div>
-        <Link to="/players" className="btn btn-secondary">
-          See player leaders
-        </Link>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+          <div className="organizer-chip">
+            <img src="/iso.jpg" alt="ISO organizer crest" />
+            <div style={{ lineHeight: 1.25 }}>
+              <div style={{ fontSize: 'var(--t-small)', fontWeight: 500, color: 'var(--p-ink)' }}>
+                Organized by ISO
+              </div>
+              <div style={{ fontSize: 'var(--t-label)', color: 'var(--p-muted)' }}>
+                iAcademy Intramurals
+              </div>
+            </div>
+          </div>
+          <Link to="/players" className="btn btn-secondary">
+            See player leaders
+          </Link>
+        </div>
       </div>
 
       {error && (

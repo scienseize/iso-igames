@@ -100,33 +100,55 @@ textarea {
 .brand-mark {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 1.15rem;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
-/* Dealt geometric ring-court mark in pure ink + stadium green tick */
-.brand-glyph {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-sm);
-  border: 1.5px solid var(--p-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
+.brand-crest {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
   flex-shrink: 0;
+  display: block;
 }
 
-.brand-glyph::before {
-  content: '';
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  border: 1.5px solid var(--p-accent);
+.brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.brand-dot {
+  color: var(--p-accent);
+}
+
+.brand-org {
+  font-size: var(--t-label);
+  font-weight: 400;
+  color: var(--p-muted);
+  letter-spacing: 0;
+  padding-left: 8px;
+  border-left: 1px solid var(--p-line-strong);
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-crest {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  flex-shrink: 0;
+  display: block;
 }
 
 .nav-links {
@@ -501,7 +523,7 @@ textarea {
 .select:focus {
   outline: none;
   border-color: var(--p-action);
-  box-shadow: 0 0 0 3px rgba(31, 107, 58, 0.14);
+  box-shadow: 0 0 0 3px rgba(0, 102, 184, 0.16);
 }
 
 .alert {
@@ -717,15 +739,20 @@ textarea {
     --nav-h: 60px;
   }
   .nav-meta,
-  .nav-right {
+  .nav-right,
+  .brand-org {
     display: none;
   }
   .top-nav-inner {
     gap: var(--s-3);
   }
   .brand-mark {
-    font-size: 1rem;
+    font-size: 1.1rem;
     gap: 8px;
+  }
+  .brand-crest {
+    width: 32px;
+    height: 32px;
   }
   .nav-links {
     gap: var(--s-3);
