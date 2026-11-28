@@ -36,7 +36,10 @@ npm run dev             # http://localhost:3000
 |---|---|
 | `npm run db:reset` | Reapply migrations and `supabase/seed.sql` |
 | `npm run db:types` | Regenerate `src/lib/database.types.ts` after a schema change |
-| `npm run typecheck && npm run lint && npm test` | Checks |
+| `npm run check` | Run TypeScript checks, lint, and Vitest |
+| `npm run test:db` | Run pgTAP integration tests against the local Supabase database |
+
+Start the database with `npm run db:start` before running the integration tests. For database-only testing, `npx supabase db start` starts Postgres by itself. The tests roll back their fixtures.
 
 Local Supabase Studio runs at http://127.0.0.1:54323. Magic-link emails go to Mailpit at http://127.0.0.1:54324.
 

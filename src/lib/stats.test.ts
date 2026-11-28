@@ -36,6 +36,17 @@ test('percentages are null with zero attempts', () => {
   expect(boxScore(events, roster).get('h2')).toMatchObject({ points: 0, fg_pct: null, ft_pct: null })
 })
 
+test('box score counts all event types and rounds shooting rates to three places', () => {
+  const types: StatEvent['type'][] = ['fg3_miss', 'dreb', 'ast', 'stl', 'blk', 'tov']
+  const extra = types.map((type) => ev({ side: 'home', player_id: 'h1', type }))
+
+  expect(boxScore([...events, ...extra], roster).get('h1')).toEqual({
+    side: 'home', points: 4, fgm: 1, fga: 3, fg_pct: 0.333, fg3m: 1, fg3a: 2, fg3_pct: 0.5,
+    ftm: 1, fta: 2, ft_pct: 0.5, oreb: 1, dreb: 1, reb: 2, ast: 1, stl: 1, blk: 1, tov: 1,
+    pf: 0, plus_minus: 2,
+  })
+})
+
 test('plus/minus counts only points scored while on court', () => {
   const box = boxScore(events, roster)
   expect(box.get('h1')!.plus_minus).toBe(2) // +4 own, -2 opp
