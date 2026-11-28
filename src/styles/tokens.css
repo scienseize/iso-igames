@@ -51,8 +51,8 @@
   --display-tracking: -0.032em;
   --display-tracking-xl: -0.042em;
 
-  /* Type Scale (nothing under 13px) */
-  --t-h1: clamp(2rem, 3.6vw, 3.25rem);
+  /* Type Scale (nothing under 13px; h1 strictly largest at every viewport) */
+  --t-h1: clamp(2.35rem, 4.1vw, 3.65rem);
   --t-h2: clamp(1.45rem, 2.1vw, 1.9rem);
   --t-h3: 1.15rem;
   --t-lead: 1.0625rem;

@@ -45,13 +45,18 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* Skip link for keyboard navigation */
+/* Skip link hidden in-place (never -9999px off-viewport at 320px) */
 .skip-link {
   position: absolute;
-  left: -9999px;
-  top: 12px;
+  left: 0;
+  top: 14px;
   z-index: 100;
-  padding: 10px 16px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   background: var(--p-ink);
   color: var(--p-bg);
   border-radius: var(--r-btn);
@@ -60,7 +65,14 @@ textarea {
 }
 
 .skip-link:focus {
-  left: var(--gut);
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  overflow: visible;
+  clip-path: none;
 }
 
 /* ============================================================================
@@ -88,6 +100,7 @@ textarea {
 }
 
 .top-nav-inner {
+  position: relative;
   width: min(100% - 2 * var(--gut), var(--wrap-max));
   height: 100%;
   margin-inline: auto;
@@ -100,6 +113,7 @@ textarea {
 .brand-mark {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 10px;
   font-family: var(--font-display);
   font-weight: 600;
@@ -218,6 +232,12 @@ textarea {
   padding: var(--s-7) 0 var(--s-8);
 }
 
+.page-main--bleed {
+  flex: 1;
+  width: 100%;
+  padding: 0;
+}
+
 .site-footer {
   border-top: 1px solid var(--p-line);
   background: var(--p-bg);
@@ -262,7 +282,7 @@ textarea {
 
 .page-subtitle {
   margin: var(--s-3) 0 0;
-  color: var(--p-muted);
+  color: var(--p-ink);
   font-size: var(--t-lead);
   font-weight: 400;
   max-width: 58ch;
@@ -393,6 +413,17 @@ textarea {
 .btn-secondary:hover:not(:disabled) {
   background: var(--p-surface);
   border-color: var(--p-ink);
+}
+
+.btn-secondary.btn-inv {
+  background: transparent;
+  color: var(--p-inv-ink);
+  border-color: var(--p-inv-line-strong);
+}
+
+.btn-secondary.btn-inv:hover:not(:disabled) {
+  background: rgba(248, 248, 248, 0.08);
+  border-color: var(--p-inv-ink);
 }
 
 .btn-danger-outline {
@@ -562,7 +593,7 @@ textarea {
 }
 
 .tab-btn {
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 14px;
   border: 0;
   border-radius: 3px;
@@ -580,8 +611,8 @@ textarea {
 }
 
 .tab-btn.active {
-  background: var(--p-ink);
-  color: var(--p-bg);
+  background: var(--p-action);
+  color: var(--p-action-ink);
 }
 
 /* ============================================================================
@@ -755,6 +786,10 @@ textarea {
   }
   .nav-link {
     font-size: 0.875rem;
+    min-height: 44px;
+  }
+  .tab-btn {
+    min-height: 44px;
   }
   .page-main {
     padding: var(--s-5) 0 var(--s-7);

@@ -64,25 +64,21 @@ export function PlayersPage() {
       )}
 
       <div className="games-toolbar">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-          <div style={{ minWidth: 240 }}>
-            <label htmlFor="player-search" className="sr-only">
-              Search players
-            </label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
+          <div className="search-field" style={{ minWidth: 240 }}>
+            <label htmlFor="player-search">Find player</label>
             <input
               id="player-search"
               type="search"
               className="input"
-              placeholder="Filter by player, #, or team…"
+              placeholder="Name, jersey #, or team…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
 
-          <div style={{ minWidth: 190 }}>
-            <label htmlFor="team-filter" className="sr-only">
-              Filter by team
-            </label>
+          <div className="search-field" style={{ minWidth: 190, flex: '0 1 220px' }}>
+            <label htmlFor="team-filter">Team</label>
             <select
               id="team-filter"
               className="select"

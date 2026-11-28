@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useDataSource, useGames, useOrganizerAuth } from '../state/hooks'
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, bleed = false }: { children: ReactNode; bleed?: boolean }) {
   const ds = useDataSource()
   const { isOrganizer } = useOrganizerAuth()
   const { games } = useGames()
@@ -39,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="nav-right">
             {liveGame ? (
               <Link to={`/console/${liveGame.id}`} className="btn btn-sm btn-primary">
-                Launch console
+                Open console
               </Link>
             ) : (
               <Link to="/admin" className="btn btn-sm btn-primary">
@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main id="main-content" className="page-main">
+      <main id="main-content" className={bleed ? 'page-main--bleed' : 'page-main'}>
         {children}
       </main>
 
