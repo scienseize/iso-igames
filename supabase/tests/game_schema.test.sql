@@ -83,16 +83,16 @@ select is(
 );
 select throws_ok(
   format('select public.record_event(%L, %L, %L, %L)', :'game', 'home', :'home_pin',
-    jsonb_build_object('type', 'fg2_made', 'player_id', :'away_player'::uuid)),
+    jsonb_build_object('type', 'fg2_made', 'player_id', :'away_player'::uuid, 'shot_x', 0, 'shot_y', 3)),
   'P0001', 'player is not on this team''s roster', 'a scorer cannot record stats for the opposing roster'
 );
 select throws_ok(
-  format('select public.record_event(%L, %L, %L, %L)', :'game', 'home', :'home_pin', '{"type":"fg2_made"}'),
+  format('select public.record_event(%L, %L, %L, %L)', :'game', 'home', :'home_pin', '{"type":"fg2_made","shot_x":0,"shot_y":3}'),
   '23514', null, 'player stats require a player'
 );
 
 select coalesce(public.record_event(:'game', 'home', :'home_pin', jsonb_build_object(
-  'type', 'fg3_made', 'player_id', :'home_player'::uuid,
+  'type', 'fg3_made', 'player_id', :'home_player'::uuid, 'shot_x', 0, 'shot_y', 9,
   'on_court_home', array[:'home_player'::uuid], 'on_court_away', array[:'away_player'::uuid]
 ))::text, '') as shot_id \gset
 select results_eq(
@@ -114,7 +114,8 @@ select results_eq(
 
 select is(
   (select count(public.record_event(:'game', 'home', :'home_pin',
-    jsonb_build_object('type', event_type, 'player_id', :'home_player'::uuid)))
+    jsonb_build_object('type', event_type, 'player_id', :'home_player'::uuid)
+      || case when event_type like 'fg%' then '{"shot_x":0,"shot_y":3}'::jsonb else '{}' end))
    from (values ('fg2_miss'), ('fg3_miss'), ('foul')) as events(event_type)),
   3::bigint, 'missed shots and fouls are saved as events'
 );

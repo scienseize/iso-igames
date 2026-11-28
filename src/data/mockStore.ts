@@ -693,6 +693,8 @@ export class MockGameStore implements GameDataSource {
       clock_ms: event.clock_ms ?? game.clock_ms,
       on_court_home: event.on_court_home ?? [],
       on_court_away: event.on_court_away ?? [],
+      shot_x: event.shot_x ?? null,
+      shot_y: event.shot_y ?? null,
       voided: false,
       created_at: new Date().toISOString(),
     }
@@ -801,6 +803,8 @@ export class MockGameStore implements GameDataSource {
       clock_ms: event.clock_ms ?? game.clock_ms,
       on_court_home: event.on_court_home ?? [],
       on_court_away: event.on_court_away ?? [],
+      shot_x: event.shot_x ?? null,
+      shot_y: event.shot_y ?? null,
       voided: false,
       created_at: new Date().toISOString(),
     }

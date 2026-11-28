@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "game_events": {
                   Row: {
-                    "clock_ms": number,"created_at": string,"game_id": string,"id": string,"on_court_away": (string)[],"on_court_home": (string)[],"period": number,"player_id": string | null,"side": Database["public"]['Enums']["side"],"type": Database["public"]['Enums']["event_type"],"voided": boolean
+                    "clock_ms": number,"created_at": string,"game_id": string,"id": string,"on_court_away": (string)[],"on_court_home": (string)[],"period": number,"player_id": string | null,"shot_x": number | null,"shot_y": number | null,"side": Database["public"]['Enums']["side"],"type": Database["public"]['Enums']["event_type"],"voided": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "clock_ms": number,"created_at"?: string,"game_id": string,"id"?: string,"on_court_away"?: (string)[],"on_court_home"?: (string)[],"period": number,"player_id"?: string | null,"side": Database["public"]['Enums']["side"],"type": Database["public"]['Enums']["event_type"],"voided"?: boolean
+                    "clock_ms": number,"created_at"?: string,"game_id": string,"id"?: string,"on_court_away"?: (string)[],"on_court_home"?: (string)[],"period": number,"player_id"?: string | null,"shot_x"?: number | null,"shot_y"?: number | null,"side": Database["public"]['Enums']["side"],"type": Database["public"]['Enums']["event_type"],"voided"?: boolean
                   }
                   Update: {
-                    "clock_ms"?: number,"created_at"?: string,"game_id"?: string,"id"?: string,"on_court_away"?: (string)[],"on_court_home"?: (string)[],"period"?: number,"player_id"?: string | null,"side"?: Database["public"]['Enums']["side"],"type"?: Database["public"]['Enums']["event_type"],"voided"?: boolean
+                    "clock_ms"?: number,"created_at"?: string,"game_id"?: string,"id"?: string,"on_court_away"?: (string)[],"on_court_home"?: (string)[],"period"?: number,"player_id"?: string | null,"shot_x"?: number | null,"shot_y"?: number | null,"side"?: Database["public"]['Enums']["side"],"type"?: Database["public"]['Enums']["event_type"],"voided"?: boolean
                   }
                   Relationships: [
                     {

@@ -203,6 +203,8 @@ export function createSeedData(): {
       clock_ms: clockMs,
       on_court_home: onHome.map((p) => p.id),
       on_court_away: onAway.map((p) => p.id),
+      shot_x: null,
+      shot_y: null,
       voided,
       created_at: iso(baseOffsetMs + seq * 15_000),
     })

@@ -31,6 +31,8 @@ test('scorer payloads use schema event types and allow database defaults', () =>
     clock_ms?: number
     on_court_home?: string[]
     on_court_away?: string[]
+    shot_x?: number
+    shot_y?: number
   }>()
   expectTypeOf<RecordEventInput>().toExtend<RecordEventArgs['p_event']>()
 })

@@ -25,6 +25,9 @@ export type RecordEventInput = {
   clock_ms?: number
   on_court_home?: string[]
   on_court_away?: string[]
+  /** Metres on a half court (see court.ts). Required for fg2_* and fg3_*, rejected on other types. */
+  shot_x?: number
+  shot_y?: number
 }
 
 // Phone scorer RPCs. Each checks the PIN server-side; a rejected PIN (wrong,

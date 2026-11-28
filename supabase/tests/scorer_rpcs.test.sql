@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(9);
+select plan(14);
 
 \set g '\'00000000-0000-0000-0000-000000000001\''
 
@@ -27,14 +27,35 @@ select throws_ok(
   format('select set_lineup(%L, ''home'', ''1234'', array[%L]::uuid[])', :g, (select away1 from t)),
   'player is not on this team''s roster', 'set_lineup: other team''s player rejected');
 select is(record_event(:g, 'home', '0000', '{"type":"fg2_made"}'), null, 'record_event: wrong PIN returns null');
-select isnt(record_event(:g, 'home', '1234', jsonb_build_object('type', 'fg2_made', 'player_id', (select home5[1] from t))),
+select isnt(record_event(:g, 'home', '1234', jsonb_build_object('type', 'fg2_made', 'player_id', (select home5[1] from t), 'shot_x', 1.5, 'shot_y', 3)),
   null, 'record_event: accepted');
 select is((select on_court_home from game_events where game_id = :g), (select home5 from t),
   'record_event snapshots the stored lineup');
+select is((select array[shot_x, shot_y] from game_events where game_id = :g), array[1.5, 3]::real[],
+  'record_event stores the shot location');
+select throws_ok(
+  format('select record_event(%L, ''home'', ''1234'', %L)', :g,
+    jsonb_build_object('type', 'fg3_miss', 'player_id', (select home5[1] from t))),
+  'shot location required', 'field goal without a location rejected');
+select throws_ok(
+  format('select record_event(%L, ''home'', ''1234'', %L)', :g,
+    jsonb_build_object('type', 'foul', 'player_id', (select home5[1] from t), 'shot_x', 0, 'shot_y', 3)),
+  '23514', null, 'location on a non-shot event rejected');
+select throws_ok(
+  format('select record_event(%L, ''home'', ''1234'', %L)', :g,
+    jsonb_build_object('type', 'fg2_made', 'player_id', (select home5[1] from t), 'shot_x', 9, 'shot_y', 3)),
+  '23514', null, 'out-of-bounds location rejected');
 
 reset role;
 select is((select failed_attempts from game_scorer_pins where game_id = :g and side = 'home')::int, 3,
   'wrong PINs counted toward lockout');
+
+-- A shot recorded before locations existed can still be voided.
+insert into game_events (id, game_id, side, player_id, type, period, clock_ms)
+values ('00000000-0000-0000-0000-00000000ff01', :g, 'home', (select home5[1] from t), 'fg2_made', 1, 1000);
+set local role anon;
+select is(void_event('00000000-0000-0000-0000-00000000ff01', '1234'), true, 'old location-less shot can be voided');
+reset role;
 
 select * from finish();
 rollback;
