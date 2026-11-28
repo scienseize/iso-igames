@@ -44,9 +44,7 @@ export function GamesPage() {
     <AppShell>
       <div className="page-header stage-enter">
         <div>
-          <h1 className="page-title">
-            iGames<span className="brand-dot">.</span> Basketball
-          </h1>
+          <h1 className="page-title">iGames Basketball</h1>
           <p className="page-subtitle">
             {liveCount > 0
               ? `Annual intramurals of iAcademy, organized by ISO. ${liveCount} live game in progress across ${games.length} fixtures.`

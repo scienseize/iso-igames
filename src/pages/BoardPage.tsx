@@ -174,7 +174,7 @@ export function BoardPage() {
           <div className="board-brand-lockup">
             <img src="/iso.jpg" alt="ISO organizer crest" className="board-brand-crest" />
             <span style={{ fontSize: '0.85rem', fontWeight: 600, letterSpacing: '-0.02em' }}>
-              iGames.
+              iGames
             </span>
           </div>
           <div className="board-meta-label">Poss</div>

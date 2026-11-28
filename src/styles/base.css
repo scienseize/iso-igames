@@ -123,10 +123,6 @@ textarea {
   gap: 8px;
 }
 
-.brand-dot {
-  color: var(--p-accent);
-}
-
 .brand-org {
   font-size: var(--t-label);
   font-weight: 400;

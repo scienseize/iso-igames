@@ -19,9 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/" className="brand-mark">
             <img src="/iso.jpg" alt="ISO — iAcademy Student Organization" className="brand-crest" />
             <span className="brand-wordmark">
-              <span>
-                iGames<span className="brand-dot">.</span>
-              </span>
+              <span>iGames</span>
               <span className="brand-org">iAcademy</span>
             </span>
           </Link>
@@ -60,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="site-footer-inner">
           <div className="footer-brand">
             <img src="/iso.jpg" alt="ISO emblem" className="footer-crest" />
-            <span>iGames. · Annual Intramurals of iAcademy · Organized by ISO</span>
+            <span>iGames · Annual Intramurals of iAcademy · Organized by ISO</span>
           </div>
           <span>
             {ds.mode === 'mock' ? 'Local mock store' : 'Supabase realtime'} ·{' '}

@@ -157,7 +157,7 @@ export function AdminPage() {
     <AppShell>
       <div className="page-header stage-enter">
         <div>
-          <h1 className="page-title">iGames. Administration</h1>
+          <h1 className="page-title">iGames Administration</h1>
           <p className="page-subtitle">
             iAcademy annual intramurals organized by ISO · {teams.length} teams, {players.length} players, and {games.length} fixtures.
           </p>

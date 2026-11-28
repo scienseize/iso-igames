@@ -170,7 +170,7 @@ export function ConsolePage() {
             ← Game
           </Link>
           <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--p-inv-muted)' }}>
-            iGames.
+            iGames
           </span>
           <span style={{ fontSize: '1rem', fontWeight: 500, letterSpacing: '-0.02em' }}>
             {game.home_team.name} vs {game.away_team.name}
