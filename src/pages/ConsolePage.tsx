@@ -92,7 +92,7 @@ export function ConsolePage() {
           description={error ?? 'Could not find the requested game.'}
           action={
             <Link to="/" className="btn btn-primary">
-              Back to Games
+              Return to games
             </Link>
           }
         />
@@ -104,7 +104,7 @@ export function ConsolePage() {
     try {
       await ds.setScorerPin(game.id, side)
       await refreshPins()
-      setConsoleNotice(`Generated fresh 4-digit PIN for ${side.toUpperCase()} scorer.`)
+      setConsoleNotice(`Generated fresh 4-digit PIN for ${side} scorer.`)
     } catch (err) {
       setConsoleNotice(err instanceof Error ? err.message : 'Failed to generate PIN.')
     }
@@ -169,9 +169,9 @@ export function ConsolePage() {
           <Link to={`/games/${game.id}`} className="btn btn-sm btn-arena">
             ← Game
           </Link>
-          <strong style={{ fontSize: '0.96rem', letterSpacing: '-0.01em' }}>
+          <span style={{ fontSize: '1rem', fontWeight: 500, letterSpacing: '-0.02em' }}>
             {game.home_team.name} vs {game.away_team.name}
-          </strong>
+          </span>
           <StatusBadge status={game.status} />
         </div>
 
@@ -182,7 +182,7 @@ export function ConsolePage() {
               className="btn btn-sm btn-arena-accent"
               onClick={clocks.unlockConsoleAudio}
             >
-              Enable Buzzer Audio
+              Enable buzzer audio
             </button>
           )}
           <Link
@@ -191,34 +191,34 @@ export function ConsolePage() {
             rel="noreferrer"
             className="btn btn-sm btn-arena"
           >
-            Launch Big Screen ↗
+            Launch big screen ↗
           </Link>
         </div>
       </header>
 
       {!isOrganizer && (
-        <div style={{ maxWidth: 1440, width: '100%', margin: '14px auto 0', padding: '0 20px' }}>
+        <div style={{ maxWidth: 1440, width: '100%', margin: '16px auto 0', padding: '0 24px' }}>
           <div className="alert alert-warn" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <span>Signed out of organizer account — clock persistence, PIN generation, and status changes require sign-in.</span>
-            <Link to="/admin" className="btn btn-sm btn-dark">
-              Sign In
+            <Link to="/admin" className="btn btn-sm btn-primary">
+              Sign in
             </Link>
           </div>
         </div>
       )}
 
       {consoleNotice && (
-        <div style={{ maxWidth: 1440, width: '100%', margin: '12px auto 0', padding: '0 20px' }}>
+        <div style={{ maxWidth: 1440, width: '100%', margin: '12px auto 0', padding: '0 24px' }}>
           <div
             style={{
-              background: 'var(--arena-panel-2)',
-              border: '1px solid var(--arena-border-strong)',
-              borderRadius: 'var(--radius-control)',
-              padding: '9px 14px',
+              background: 'var(--p-inv-raised)',
+              border: '1px solid var(--p-inv-line-strong)',
+              borderRadius: 'var(--r-sm)',
+              padding: '10px 14px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              fontSize: '0.85rem',
+              fontSize: 'var(--t-small)',
             }}
           >
             <span>{consoleNotice}</span>
@@ -234,12 +234,11 @@ export function ConsolePage() {
       )}
 
       <main className="console-grid">
-        {/* Left Column: Clocks, Buzzer, Scoreboard Controls */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <section className="arena-card">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <section className="arena-card stage-enter">
             <div className="arena-card-title">
-              <span>Clocks & Buzzer Control</span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 600 }}>
+              <span>Clocks and buzzer control</span>
+              <span>
                 <span className="kbd-hint">Space</span> Run/Stop · <span className="kbd-hint">R</span> {shotFullSec}s ·{' '}
                 <span className="kbd-hint">E</span> {shotResetSec}s · <span className="kbd-hint">P</span> Poss ·{' '}
                 <span className="kbd-hint">B</span> Buzz
@@ -251,7 +250,7 @@ export function ConsolePage() {
                 className={`clock-readout-box${clocks.gameRunning ? ' running' : ''}${clocks.gameMs === 0 ? ' expired' : ''}`}
               >
                 <div className="clock-label">
-                  Game Clock · {formatPeriod(clocks.period, game.rules.periods)}
+                  Game clock · {formatPeriod(clocks.period, game.rules.periods)}
                 </div>
                 <div className="clock-digits-main">{formatGameClock(clocks.gameMs)}</div>
               </div>
@@ -259,7 +258,7 @@ export function ConsolePage() {
               <div
                 className={`clock-readout-box${clocks.shotRunning ? ' running' : ''}${clocks.shotMs === 0 ? ' expired' : ''}`}
               >
-                <div className="clock-label">Shot Clock</div>
+                <div className="clock-label">Shot clock</div>
                 <div className="clock-digits-shot">{formatShotClock(clocks.shotMs)}</div>
               </div>
             </div>
@@ -270,7 +269,7 @@ export function ConsolePage() {
                 className={`btn ${clocks.gameRunning ? 'btn-arena-danger' : 'btn-arena-good'}`}
                 onClick={clocks.toggleBoth}
               >
-                {clocks.gameRunning ? 'STOP CLOCKS' : 'START CLOCKS'}
+                {clocks.gameRunning ? 'Stop clocks' : 'Start clocks'}
               </button>
               <button
                 type="button"
@@ -288,10 +287,10 @@ export function ConsolePage() {
               </button>
             </div>
 
-            <div className="console-secondary-controls" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
+            <div className="console-secondary-controls" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 <button type="button" className="btn btn-sm btn-arena" onClick={clocks.toggleShotClock}>
-                  {clocks.shotRunning ? 'Pause Shot Only' : 'Resume Shot Only'}
+                  {clocks.shotRunning ? 'Pause shot only' : 'Resume shot only'}
                 </button>
                 <button type="button" className="btn btn-sm btn-arena" onClick={() => clocks.adjustGameClock(-1000)}>
                   -1s
@@ -309,29 +308,28 @@ export function ConsolePage() {
 
               <div style={{ display: 'flex', gap: 6 }}>
                 <button type="button" className="btn btn-sm btn-arena-danger" onClick={clocks.triggerGameBuzzer}>
-                  Game Buzzer
+                  Game buzzer
                 </button>
                 <button type="button" className="btn btn-sm btn-arena" onClick={clocks.triggerShotHorn}>
-                  Shot Horn
+                  Shot horn
                 </button>
               </div>
             </div>
 
-            {/* Period & Custom Clock Set */}
             <div
               style={{
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: 10,
-                paddingTop: 12,
-                borderTop: '1px solid var(--arena-border)',
+                gap: 12,
+                paddingTop: 14,
+                borderTop: '1px solid var(--p-inv-line)',
               }}
             >
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--arena-ink-muted)', marginRight: 4 }}>
-                  PERIOD
+                <span style={{ fontSize: 'var(--t-label)', fontWeight: 500, color: 'var(--p-inv-muted)', marginRight: 4 }}>
+                  Period
                 </span>
                 {periodButtons.map((p) => (
                   <button
@@ -362,25 +360,25 @@ export function ConsolePage() {
                   onChange={(e) => setCustomClockInput(e.target.value)}
                   style={{
                     width: 96,
-                    padding: '5px 8px',
-                    fontSize: '0.82rem',
-                    background: '#05070c',
-                    borderColor: 'var(--arena-border-strong)',
-                    color: 'var(--arena-ink)',
+                    minHeight: 36,
+                    padding: '0 8px',
+                    fontSize: 'var(--t-small)',
+                    background: '#050505',
+                    borderColor: 'var(--p-inv-line-strong)',
+                    color: 'var(--p-inv-ink)',
                   }}
                 />
                 <button type="submit" className="btn btn-sm btn-arena">
-                  Set Clock
+                  Set clock
                 </button>
               </form>
             </div>
           </section>
 
-          {/* Live Score, Possession, Fouls & Timeouts */}
           <section className="arena-card">
             <div className="arena-card-title">
-              <span>Live Score, Possession & Game Status</span>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <span>Live score, possession, and status</span>
+              <div style={{ display: 'flex', gap: 8 }}>
                 {game.status === 'scheduled' && (
                   <button
                     type="button"
@@ -391,7 +389,7 @@ export function ConsolePage() {
                     }}
                     disabled={!isOrganizer}
                   >
-                    Start Game (Go Live)
+                    Start game
                   </button>
                 )}
                 {game.status === 'live' && (
@@ -401,7 +399,7 @@ export function ConsolePage() {
                     onClick={() => void clocks.setStatus('final')}
                     disabled={!isOrganizer}
                   >
-                    Finalize Game
+                    Finalize game
                   </button>
                 )}
                 {game.status === 'final' && (
@@ -411,7 +409,7 @@ export function ConsolePage() {
                     onClick={() => void clocks.setStatus('live')}
                     disabled={!isOrganizer}
                   >
-                    Reopen Live
+                    Reopen live
                   </button>
                 )}
               </div>
@@ -423,19 +421,19 @@ export function ConsolePage() {
                 style={{ '--team-color': game.home_team.color } as React.CSSProperties}
               >
                 <div className="console-team-header">
-                  <strong style={{ fontSize: '1.05rem' }}>{game.home_team.name}</strong>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--arena-ink-muted)' }}>
-                    HOME
-                  </span>
+                  <strong style={{ fontSize: '1.05rem', fontWeight: 500 }}>{game.home_team.name}</strong>
+                  <span style={{ fontSize: 'var(--t-label)', color: 'var(--p-inv-muted)' }}>Home</span>
                 </div>
                 <div className="console-team-score">{game.home_points}</div>
                 <div className="console-team-stats">
                   <span>
-                    Fouls: <strong>{homeFouls}</strong> {homeBonus && <span className="bonus-tag">Bonus</span>}
+                    Fouls <strong>{homeFouls}</strong> {homeBonus && <span className="bonus-tag">Bonus</span>}
                   </span>
-                  <span>TO Left: <strong>{homeToLeft}</strong></span>
+                  <span>
+                    Timeouts left <strong>{homeToLeft}</strong>
+                  </span>
                 </div>
-                <div style={{ marginTop: 10 }}>
+                <div style={{ marginTop: 12 }}>
                   <button
                     type="button"
                     className="btn btn-sm btn-arena"
@@ -443,15 +441,13 @@ export function ConsolePage() {
                     onClick={() => void handleRecordTimeout('home')}
                     disabled={!isOrganizer || homeToLeft <= 0}
                   >
-                    Call Home Timeout
+                    Call home timeout
                   </button>
                 </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--arena-ink-muted)' }}>
-                  POSSESSION
-                </span>
+                <span style={{ fontSize: 'var(--t-label)', color: 'var(--p-inv-muted)' }}>Possession</span>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
                     type="button"
@@ -484,19 +480,19 @@ export function ConsolePage() {
                 style={{ '--team-color': game.away_team.color } as React.CSSProperties}
               >
                 <div className="console-team-header">
-                  <strong style={{ fontSize: '1.05rem' }}>{game.away_team.name}</strong>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--arena-ink-muted)' }}>
-                    AWAY
-                  </span>
+                  <strong style={{ fontSize: '1.05rem', fontWeight: 500 }}>{game.away_team.name}</strong>
+                  <span style={{ fontSize: 'var(--t-label)', color: 'var(--p-inv-muted)' }}>Away</span>
                 </div>
                 <div className="console-team-score">{game.away_points}</div>
                 <div className="console-team-stats">
                   <span>
-                    Fouls: <strong>{awayFouls}</strong> {awayBonus && <span className="bonus-tag">Bonus</span>}
+                    Fouls <strong>{awayFouls}</strong> {awayBonus && <span className="bonus-tag">Bonus</span>}
                   </span>
-                  <span>TO Left: <strong>{awayToLeft}</strong></span>
+                  <span>
+                    Timeouts left <strong>{awayToLeft}</strong>
+                  </span>
                 </div>
-                <div style={{ marginTop: 10 }}>
+                <div style={{ marginTop: 12 }}>
                   <button
                     type="button"
                     className="btn btn-sm btn-arena"
@@ -504,7 +500,7 @@ export function ConsolePage() {
                     onClick={() => void handleRecordTimeout('away')}
                     disabled={!isOrganizer || awayToLeft <= 0}
                   >
-                    Call Away Timeout
+                    Call away timeout
                   </button>
                 </div>
               </div>
@@ -512,12 +508,11 @@ export function ConsolePage() {
           </section>
         </div>
 
-        {/* Right Column: Scorer QR/PIN + Recent Event Feed */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <section className="arena-card">
             <div className="arena-card-title">
-              <span>Phone Scorer Access (QR & 4-Digit PIN)</span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 600 }}>Expires in 6h</span>
+              <span>Phone scorer access (QR and 4-digit PIN)</span>
+              <span>Valid 6 hours</span>
             </div>
             <div className="qr-grid">
               <QrPinCard

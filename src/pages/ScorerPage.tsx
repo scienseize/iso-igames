@@ -34,7 +34,6 @@ export function ScorerPage() {
     })
   }, [ds, gameId, side])
 
-  // Derive active player during render so lineup changes never need a cascading effect
   const effectiveSelectedPlayerId =
     selectedPlayerId && scorer.onCourtSide.includes(selectedPlayerId)
       ? selectedPlayerId
@@ -68,7 +67,7 @@ export function ScorerPage() {
           description="Scorer URLs must end in /home or /away."
           action={
             <Link to="/" className="btn btn-primary">
-              Back to Games
+              Return to games
             </Link>
           }
         />
@@ -94,7 +93,7 @@ export function ScorerPage() {
           description={error ?? 'This game could not be loaded.'}
           action={
             <Link to="/" className="btn btn-primary">
-              Back to Games
+              Return to games
             </Link>
           }
         />
@@ -135,28 +134,31 @@ export function ScorerPage() {
           style={{ '--team-color': team.color } as React.CSSProperties}
         >
           <div>
-            <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--arena-ink-muted)', letterSpacing: '0.08em' }}>
-              {side.toUpperCase()} SCORER · {formatPeriod(clock.period, game.rules.periods)} {formatGameClock(clock.gameMs)}
+            <div style={{ fontSize: 'var(--t-label)', color: 'var(--p-inv-muted)' }}>
+              {side === 'home' ? 'Home' : 'Away'} scorer · {formatPeriod(clock.period, game.rules.periods)}{' '}
+              <span className="mono">{formatGameClock(clock.gameMs)}</span>
             </div>
-            <div style={{ fontWeight: 900, fontSize: '1.1rem' }}>{team.name}</div>
+            <div style={{ fontWeight: 500, fontSize: '1.15rem', letterSpacing: '-0.02em' }}>{team.name}</div>
           </div>
 
           <div style={{ textAlign: 'right' }}>
             <div className="scorer-score-pill">
               {game.home_points} – {game.away_points}
             </div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--arena-ink-muted)' }}>
+            <div style={{ fontSize: 'var(--t-label)', color: 'var(--p-inv-muted)' }}>
               vs {oppTeam.name}
             </div>
           </div>
         </header>
 
         {!scorer.pinVerified ? (
-          <section className="pin-gate-card">
+          <section className="pin-gate-card stage-enter">
             <div>
-              <h1 style={{ margin: '0 0 6px', fontSize: '1.25rem' }}>Enter 4-Digit Scorer PIN</h1>
-              <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--arena-ink-muted)' }}>
-                Get the active PIN for <strong>{team.name}</strong> from the laptop operator console.
+              <h1 style={{ margin: '0 0 6px', fontSize: '1.35rem', fontWeight: 500 }}>
+                Enter 4-digit scorer PIN
+              </h1>
+              <p style={{ margin: 0, fontSize: 'var(--t-small)', color: 'var(--p-inv-muted)' }}>
+                Read the active PIN for <strong style={{ color: 'var(--p-inv-ink)' }}>{team.name}</strong> from the laptop console.
               </p>
             </div>
 
@@ -175,8 +177,8 @@ export function ScorerPage() {
             )}
 
             {ds.mode === 'mock' && mockHintPin && (
-              <div style={{ fontSize: '0.8rem', color: 'var(--arena-ink-secondary)' }}>
-                Mock demo PIN:{' '}
+              <div style={{ fontSize: 'var(--t-small)', color: 'var(--p-inv-secondary)' }}>
+                Local PIN:{' '}
                 <button
                   type="button"
                   className="btn btn-sm btn-arena"
@@ -202,10 +204,10 @@ export function ScorerPage() {
               <button
                 type="button"
                 className="pin-key"
-                style={{ fontSize: '0.85rem' }}
+                style={{ fontSize: 'var(--t-small)' }}
                 onClick={() => setPinDraft('')}
               >
-                CLR
+                Clear
               </button>
               <button
                 type="button"
@@ -218,22 +220,22 @@ export function ScorerPage() {
               <button
                 type="button"
                 className="pin-key"
-                style={{ fontSize: '0.9rem' }}
+                style={{ fontSize: 'var(--t-small)' }}
                 onClick={() => setPinDraft((p) => p.slice(0, -1))}
               >
-                DEL
+                Del
               </button>
             </div>
 
-            <Link to={`/console/${game.id}`} className="btn btn-sm btn-arena" style={{ marginTop: 6 }}>
-              Open Console to Generate PIN
+            <Link to={`/console/${game.id}`} className="btn btn-sm btn-arena" style={{ marginTop: 4 }}>
+              Open console for PIN
             </Link>
           </section>
         ) : (
           <>
             {!gameIsLive && (
               <div className="alert alert-warn">
-                Game status is <strong>{game.status.toUpperCase()}</strong>. Stat recording is locked until the console starts the game.
+                Game status is <strong>{game.status}</strong>. Stat recording unlocks once the console starts the game.
               </div>
             )}
 
@@ -259,7 +261,6 @@ export function ScorerPage() {
               </div>
             )}
 
-            {/* On-Court 5 Selector */}
             <section>
               <div
                 style={{
@@ -269,8 +270,8 @@ export function ScorerPage() {
                   marginBottom: 8,
                 }}
               >
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--arena-ink-muted)', letterSpacing: '0.08em' }}>
-                  ON COURT ({onCourtPlayers.length}/5) — TAP PLAYER
+                <span style={{ fontSize: 'var(--t-label)', fontWeight: 500, color: 'var(--p-inv-muted)' }}>
+                  On court ({onCourtPlayers.length}/5) · Tap player
                 </span>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
@@ -281,7 +282,7 @@ export function ScorerPage() {
                       setSubOutId(null)
                     }}
                   >
-                    {subMode ? 'Done Subs' : 'Subs'}
+                    {subMode ? 'Done subs' : 'Subs'}
                   </button>
                   <button type="button" className="btn btn-sm btn-arena" onClick={scorer.lockSession}>
                     Lock PIN
@@ -316,16 +317,15 @@ export function ScorerPage() {
               </div>
             </section>
 
-            {/* Substitution Drawer */}
             {subMode && (
               <section className="stat-pad-section">
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--arena-ink-secondary)' }}>
+                <div style={{ fontSize: 'var(--t-label)', color: 'var(--p-inv-secondary)' }}>
                   {subOutId
                     ? `Tap a bench player to replace #${playerMap.get(subOutId)?.jersey_number ?? '—'} ${playerMap.get(subOutId)?.name ?? ''}:`
-                    : '1. Tap an on-court player above, then tap a bench player below to substitute.'}
+                    : 'Tap an on-court player above, then tap a bench player below to substitute.'}
                 </div>
                 {benchPlayers.length === 0 ? (
-                  <div style={{ fontSize: '0.82rem', color: 'var(--arena-ink-muted)' }}>No bench players available.</div>
+                  <div style={{ fontSize: 'var(--t-small)', color: 'var(--p-inv-muted)' }}>No bench players available.</div>
                 ) : (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {benchPlayers.map((bp) => (
@@ -351,14 +351,11 @@ export function ScorerPage() {
               </section>
             )}
 
-            {/* Fast 2-Tap Stat Pad */}
             <section className="stat-pad-section">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--arena-ink-muted)' }}>
-                  {selectedPlayer
-                    ? `RECORD FOR #${selectedPlayer.jersey_number ?? '—'} ${selectedPlayer.name.toUpperCase()}`
-                    : 'SELECT A PLAYER ABOVE'}
-                </span>
+              <div style={{ fontSize: 'var(--t-label)', fontWeight: 500, color: 'var(--p-inv-muted)' }}>
+                {selectedPlayer
+                  ? `Recording for #${selectedPlayer.jersey_number ?? '—'} ${selectedPlayer.name}`
+                  : 'Select an on-court player above'}
               </div>
 
               <div className="stat-grid-score">
@@ -368,7 +365,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('fg2_made')}
                 >
-                  <span>+2 MAKE</span>
+                  +2 Make
                 </button>
                 <button
                   type="button"
@@ -376,7 +373,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('fg3_made')}
                 >
-                  <span>+3 MAKE</span>
+                  +3 Make
                 </button>
                 <button
                   type="button"
@@ -384,7 +381,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('ft_made')}
                 >
-                  <span>+1 FT</span>
+                  +1 FT
                 </button>
 
                 <button
@@ -393,7 +390,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('fg2_miss')}
                 >
-                  <span>2 MISS</span>
+                  2 Miss
                 </button>
                 <button
                   type="button"
@@ -401,7 +398,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('fg3_miss')}
                 >
-                  <span>3 MISS</span>
+                  3 Miss
                 </button>
                 <button
                   type="button"
@@ -409,7 +406,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('ft_miss')}
                 >
-                  <span>FT MISS</span>
+                  FT Miss
                 </button>
               </div>
 
@@ -420,7 +417,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('oreb')}
                 >
-                  OREB
+                  OReb
                 </button>
                 <button
                   type="button"
@@ -428,7 +425,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('dreb')}
                 >
-                  DREB
+                  DReb
                 </button>
                 <button
                   type="button"
@@ -436,7 +433,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('ast')}
                 >
-                  AST
+                  Ast
                 </button>
                 <button
                   type="button"
@@ -444,7 +441,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('stl')}
                 >
-                  STL
+                  Stl
                 </button>
                 <button
                   type="button"
@@ -452,7 +449,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('blk')}
                 >
-                  BLK
+                  Blk
                 </button>
                 <button
                   type="button"
@@ -460,7 +457,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('tov')}
                 >
-                  TOV
+                  Tov
                 </button>
                 <button
                   type="button"
@@ -468,7 +465,7 @@ export function ScorerPage() {
                   disabled={!gameIsLive || !selectedPlayer || scorer.submitting}
                   onClick={() => void handleStatTap('foul')}
                 >
-                  FOUL
+                  Foul
                 </button>
                 <button
                   type="button"
@@ -476,21 +473,20 @@ export function ScorerPage() {
                   disabled={!gameIsLive || scorer.submitting}
                   onClick={() => void handleStatTap('timeout')}
                 >
-                  T.O.
+                  Timeout
                 </button>
               </div>
             </section>
 
-            {/* Recent Team Events with 1-Tap Undo */}
-            <section className="arena-card" style={{ padding: 12 }}>
+            <section className="arena-card" style={{ padding: 14 }}>
               <div className="arena-card-title" style={{ marginBottom: 8 }}>
-                <span>Recent {team.name} Log</span>
+                <span>Recent {team.name} log</span>
                 <span>{scorer.teamEvents.filter((e) => !e.voided).length} events</span>
               </div>
 
               {scorer.teamEvents.length === 0 ? (
-                <div style={{ fontSize: '0.82rem', color: 'var(--arena-ink-muted)', textAlign: 'center', padding: 12 }}>
-                  Tap a player and stat above to start logging.
+                <div style={{ fontSize: 'var(--t-small)', color: 'var(--p-inv-muted)', textAlign: 'center', padding: 12 }}>
+                  Tap a player and stat above to begin recording.
                 </div>
               ) : (
                 <ul className="event-feed-list">
@@ -502,13 +498,13 @@ export function ScorerPage() {
                         key={ev.id}
                         className={`event-feed-item${ev.voided ? ' voided' : ''}`}
                         style={{
-                          gridTemplateColumns: '64px 1fr auto',
-                          padding: '8px 2px',
-                          borderColor: 'var(--arena-border)',
-                          fontSize: '0.82rem',
+                          gridTemplateColumns: '74px 1fr auto',
+                          padding: '9px 2px',
+                          borderColor: 'var(--p-inv-line)',
+                          fontSize: 'var(--t-small)',
                         }}
                       >
-                        <span className="event-clock-col" style={{ color: 'var(--arena-ink-muted)' }}>
+                        <span className="event-clock-col" style={{ color: 'var(--p-inv-muted)' }}>
                           {formatPeriod(ev.period, game.rules.periods)} {formatGameClock(ev.clock_ms)}
                         </span>
                         <div>
@@ -525,7 +521,7 @@ export function ScorerPage() {
                             Undo
                           </button>
                         ) : (
-                          <span style={{ fontSize: '0.7rem', color: 'var(--arena-ink-muted)' }}>VOID</span>
+                          <span style={{ fontSize: 'var(--t-label)', color: 'var(--p-inv-muted)' }}>Voided</span>
                         )}
                       </li>
                     )

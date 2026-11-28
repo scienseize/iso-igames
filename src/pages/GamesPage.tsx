@@ -26,6 +26,7 @@ export function GamesPage() {
   const [query, setQuery] = useState('')
 
   const featuredLive = useMemo(() => games.find((g) => g.status === 'live') ?? null, [games])
+  const liveCount = useMemo(() => games.filter((g) => g.status === 'live').length, [games])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -41,181 +42,205 @@ export function GamesPage() {
 
   return (
     <AppShell>
-      <div className="page-header">
+      <div className="page-header stage-enter">
         <div>
-          <h1 className="page-title">Games & Live Operations</h1>
+          <h1 className="page-title">Official basketball games and live box scores</h1>
           <p className="page-subtitle">
-            Official scores, live box scores, and quick links to the operator console, big-screen board, and scorer phones.
+            {liveCount > 0
+              ? `${liveCount} live game in progress across ${games.length} scheduled and completed fixtures.`
+              : `${games.length} official games tracked from live event logs with real-time clocks.`}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Link to="/players" className="btn btn-secondary">
-            Player Leaders
-          </Link>
-          <Link to="/admin" className="btn btn-primary">
-            Manage Games
-          </Link>
-        </div>
+        <Link to="/players" className="btn btn-secondary">
+          See player leaders
+        </Link>
       </div>
 
-      {error && <div className="alert alert-error" style={{ marginBottom: 16 }}>{error}</div>}
+      {error && (
+        <div className="alert alert-error" style={{ marginBottom: 24 }}>
+          {error}
+        </div>
+      )}
 
       {loading ? (
         <LoadingBlocks rows={4} />
       ) : (
         <>
           {featuredLive && (
-            <section className="featured-live-card" aria-label="Featured live game">
-              <div>
-                <div className="featured-live-meta">
+            <section className="live-stage stage-enter" aria-label="Featured live matchup">
+              <div className="live-stage-left">
+                <div className="live-stage-meta">
                   <StatusBadge status="live" />
-                  <span className="featured-clock-pill">
+                  <span className="live-clock-tag">
                     {formatPeriod(featuredLive.period, featuredLive.rules.periods)} ·{' '}
                     {formatGameClock(featuredLive.clock_ms)}
                   </span>
+                  <span>
+                    {featuredLive.rules.periods}×{Math.round(featuredLive.rules.period_ms / 60_000)}m ·{' '}
+                    {Math.round(featuredLive.rules.shot_ms / 1000)}s shot clock
+                  </span>
                 </div>
 
-                <div className="featured-matchup">
-                  <div className="featured-team">
-                    <div
-                      className="featured-team-bar"
+                <div className="live-stage-scores">
+                  <div className="live-stage-team-row">
+                    <span
+                      className="live-stage-bar"
                       style={{ backgroundColor: featuredLive.home_team.color }}
                     />
-                    <span className="featured-team-name">{featuredLive.home_team.name}</span>
-                    <span className="featured-score">{featuredLive.home_points}</span>
+                    <div>
+                      <span className="live-stage-team-name">{featuredLive.home_team.name}</span>
+                      <span className="live-stage-side-label">Home</span>
+                    </div>
+                    <span className="live-stage-pts">{featuredLive.home_points}</span>
                   </div>
 
-                  <div className="featured-vs">VS</div>
-
-                  <div className="featured-team away">
-                    <div
-                      className="featured-team-bar"
+                  <div className="live-stage-team-row">
+                    <span
+                      className="live-stage-bar"
                       style={{ backgroundColor: featuredLive.away_team.color }}
                     />
-                    <span className="featured-team-name">{featuredLive.away_team.name}</span>
-                    <span className="featured-score">{featuredLive.away_points}</span>
+                    <div>
+                      <span className="live-stage-team-name">{featuredLive.away_team.name}</span>
+                      <span className="live-stage-side-label">Away</span>
+                    </div>
+                    <span className="live-stage-pts">{featuredLive.away_points}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="featured-actions">
-                <Link to={`/games/${featuredLive.id}`} className="btn btn-primary">
-                  Open Box Score
-                </Link>
-                <Link to={`/console/${featuredLive.id}`} className="btn btn-arena">
-                  Operator Console
-                </Link>
-                <Link to={`/board/${featuredLive.id}`} className="btn btn-arena">
-                  Big-Screen Board
-                </Link>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                  <Link to={`/score/${featuredLive.id}/home`} className="btn btn-sm btn-arena">
-                    Home Scorer
+              <div className="live-stage-right">
+                <p className="live-stage-caption">
+                  Live score and player box scores update directly from court-side scorer phones. Clocks run drift-free from the operator laptop console.
+                </p>
+
+                <div className="live-stage-actions">
+                  <Link to={`/games/${featuredLive.id}`} className="btn btn-primary">
+                    Open box score
                   </Link>
-                  <Link to={`/score/${featuredLive.id}/away`} className="btn btn-sm btn-arena">
-                    Away Scorer
+                  <Link to={`/board/${featuredLive.id}`} className="btn btn-arena">
+                    Open scoreboard
                   </Link>
+                </div>
+
+                <div className="live-stage-ops">
+                  <Link to={`/console/${featuredLive.id}`}>Operator console</Link>
+                  <Link to={`/score/${featuredLive.id}/home`}>Home scorer phone</Link>
+                  <Link to={`/score/${featuredLive.id}/away`}>Away scorer phone</Link>
                 </div>
               </div>
             </section>
           )}
 
-          <div className="games-toolbar">
-            <div className="tabs" role="tablist" aria-label="Filter games by status">
-              {(['all', 'live', 'scheduled', 'final'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={statusFilter === tab}
-                  className={`tab-btn${statusFilter === tab ? ' active' : ''}`}
-                  onClick={() => setStatusFilter(tab)}
-                >
-                  {tab === 'all' ? `All (${games.length})` : tab.charAt(0).toUpperCase() + tab.slice(1)}
-                </button>
-              ))}
+          <section aria-labelledby="schedule-heading">
+            <div className="section-head">
+              <h2 id="schedule-heading" className="section-title">
+                Game schedule
+              </h2>
+              <span className="section-meta">
+                Showing {filtered.length} of {games.length} games
+              </span>
             </div>
 
-            <div style={{ minWidth: 220, flex: '0 1 280px' }}>
-              <label htmlFor="games-search" className="sr-only">
-                Search teams
-              </label>
-              <input
-                id="games-search"
-                type="search"
-                className="input"
-                placeholder="Search team name…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+            <div className="games-toolbar">
+              <div className="tabs" role="tablist" aria-label="Filter games by status">
+                {(['all', 'live', 'scheduled', 'final'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={statusFilter === tab}
+                    className={`tab-btn${statusFilter === tab ? ' active' : ''}`}
+                    onClick={() => setStatusFilter(tab)}
+                  >
+                    {tab === 'all' ? `All (${games.length})` : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                  </button>
+                ))}
+              </div>
+
+              <div style={{ minWidth: 240, flex: '0 1 300px' }}>
+                <label htmlFor="games-search" className="sr-only">
+                  Search teams
+                </label>
+                <input
+                  id="games-search"
+                  type="search"
+                  className="input"
+                  placeholder="Filter by team name…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {filtered.length === 0 ? (
+              <EmptyState
+                title="No matching games"
+                description="Clear the filter or schedule a new game in the Organizer Admin view."
+                action={
+                  <Link to="/admin" className="btn btn-primary">
+                    Create game
+                  </Link>
+                }
               />
-            </div>
-          </div>
-
-          {filtered.length === 0 ? (
-            <EmptyState
-              title="No matching games"
-              description="Adjust your status filter or create a new game in the Organizer Admin panel."
-              action={
-                <Link to="/admin" className="btn btn-primary">
-                  Create Game
-                </Link>
-              }
-            />
-          ) : (
-            <div className="games-grid">
-              {filtered.map((g) => {
-                const homeLeading = g.home_points > g.away_points
-                const awayLeading = g.away_points > g.home_points
-                return (
-                  <article key={g.id} className="game-card">
-                    <div className="game-card-top">
-                      <StatusBadge status={g.status} />
-                      <span className="game-card-time mono">
-                        {g.status === 'live'
-                          ? `${formatPeriod(g.period, g.rules.periods)} · ${formatGameClock(g.clock_ms)}`
-                          : g.status === 'final'
-                            ? `Final (${formatPeriod(g.period, g.rules.periods)})`
-                            : formatDateLabel(g.scheduled_at)}
-                      </span>
-                    </div>
-
-                    <Link to={`/games/${g.id}`} className="game-card-teams">
-                      <div className="game-card-team-row">
-                        <TeamBadge team={g.home_team} sideLabel="Home" />
-                        <span className={`game-card-score${homeLeading ? ' leading' : awayLeading ? ' trailing' : ''}`}>
-                          {g.status === 'scheduled' ? '—' : g.home_points}
+            ) : (
+              <div className="fixture-ledger">
+                {filtered.map((g) => {
+                  const homeLeading = g.home_points > g.away_points
+                  const awayLeading = g.away_points > g.home_points
+                  return (
+                    <article key={g.id} className="fixture-row">
+                      <div className="fixture-status-col">
+                        <StatusBadge status={g.status} />
+                        <span className="fixture-time">
+                          {g.status === 'live'
+                            ? `${formatPeriod(g.period, g.rules.periods)} · ${formatGameClock(g.clock_ms)}`
+                            : g.status === 'final'
+                              ? `Final · ${formatPeriod(g.period, g.rules.periods)}`
+                              : formatDateLabel(g.scheduled_at)}
                         </span>
                       </div>
-                      <div className="game-card-team-row">
-                        <TeamBadge team={g.away_team} sideLabel="Away" />
-                        <span className={`game-card-score${awayLeading ? ' leading' : homeLeading ? ' trailing' : ''}`}>
+
+                      <Link to={`/games/${g.id}`} className="fixture-matchup">
+                        <div className="fixture-team-line">
+                          <TeamBadge team={g.home_team} sideLabel="Home" />
+                        </div>
+                        <div className="fixture-team-line">
+                          <TeamBadge team={g.away_team} sideLabel="Away" />
+                        </div>
+                      </Link>
+
+                      <div className="fixture-score-col">
+                        <span className={awayLeading ? 'trailing' : undefined}>
+                          {g.status === 'scheduled' ? '—' : g.home_points}
+                        </span>
+                        <span className={homeLeading ? 'trailing' : undefined}>
                           {g.status === 'scheduled' ? '—' : g.away_points}
                         </span>
                       </div>
-                    </Link>
 
-                    <div className="game-card-links">
-                      <Link to={`/games/${g.id}`} className="btn btn-sm btn-secondary">
-                        Box Score
-                      </Link>
-                      <Link to={`/console/${g.id}`} className="btn btn-sm btn-dark">
-                        Console
-                      </Link>
-                      <Link to={`/board/${g.id}`} className="btn btn-sm btn-ghost">
-                        Board
-                      </Link>
-                      <Link to={`/score/${g.id}/home`} className="btn btn-sm btn-ghost">
-                        Home Phone
-                      </Link>
-                      <Link to={`/score/${g.id}/away`} className="btn btn-sm btn-ghost">
-                        Away Phone
-                      </Link>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          )}
+                      <div className="fixture-actions-col">
+                        <Link to={`/games/${g.id}`} className="link">
+                          Box score
+                        </Link>
+                        <Link to={`/console/${g.id}`} className="link">
+                          Console
+                        </Link>
+                        <Link to={`/board/${g.id}`} className="link">
+                          Board
+                        </Link>
+                        <Link to={`/score/${g.id}/home`} className="link">
+                          Home
+                        </Link>
+                        <Link to={`/score/${g.id}/away`} className="link">
+                          Away
+                        </Link>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </section>
         </>
       )}
     </AppShell>

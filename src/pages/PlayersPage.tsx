@@ -42,26 +42,30 @@ export function PlayersPage() {
       onClick={() => setSortBy(key)}
     >
       {label}
-      {sortBy === key ? ' ▼' : ''}
+      {sortBy === key ? ' ↓' : ''}
     </button>
   )
 
   return (
     <AppShell>
-      <div className="page-header">
+      <div className="page-header stage-enter">
         <div>
-          <h1 className="page-title">Player Career Stats</h1>
+          <h1 className="page-title">Player career statistics</h1>
           <p className="page-subtitle">
-            Aggregated across all live and completed games, matching the official event-log career views.
+            {players.length} registered players across {teams.length} teams, aggregated from live and completed game logs.
           </p>
         </div>
       </div>
 
-      {error && <div className="alert alert-error" style={{ marginBottom: 16 }}>{error}</div>}
+      {error && (
+        <div className="alert alert-error" style={{ marginBottom: 20 }}>
+          {error}
+        </div>
+      )}
 
       <div className="games-toolbar">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-          <div style={{ minWidth: 220 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <div style={{ minWidth: 240 }}>
             <label htmlFor="player-search" className="sr-only">
               Search players
             </label>
@@ -69,13 +73,13 @@ export function PlayersPage() {
               id="player-search"
               type="search"
               className="input"
-              placeholder="Search name, #, or team…"
+              placeholder="Filter by player, #, or team…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
 
-          <div style={{ minWidth: 180 }}>
+          <div style={{ minWidth: 190 }}>
             <label htmlFor="team-filter" className="sr-only">
               Filter by team
             </label>
@@ -85,7 +89,7 @@ export function PlayersPage() {
               value={teamFilter}
               onChange={(e) => setTeamFilter(e.target.value)}
             >
-              <option value="all">All Teams ({teams.length})</option>
+              <option value="all">All teams ({teams.length})</option>
               {teams.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -95,7 +99,7 @@ export function PlayersPage() {
           </div>
         </div>
 
-        <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+        <span className="section-meta">
           Showing {sorted.length} player{sorted.length === 1 ? '' : 's'}
         </span>
       </div>
@@ -104,8 +108,8 @@ export function PlayersPage() {
         <LoadingBlocks rows={5} />
       ) : sorted.length === 0 ? (
         <EmptyState
-          title="No players match your filter"
-          description="Try clearing the search query or adding players in the Organizer Admin panel."
+          title="No matching players"
+          description="Adjust your search filter or add new players in the Organizer Admin panel."
         />
       ) : (
         <section className="panel">
@@ -119,12 +123,12 @@ export function PlayersPage() {
                   <th>{renderSortHeader('PPG', 'ppg')}</th>
                   <th>{renderSortHeader('RPG', 'rpg')}</th>
                   <th>{renderSortHeader('APG', 'apg')}</th>
-                  <th>{renderSortHeader('PTS', 'points')}</th>
+                  <th>{renderSortHeader('Pts', 'points')}</th>
                   <th>{renderSortHeader('FG%', 'fg_pct')}</th>
                   <th>{renderSortHeader('3P%', 'fg3_pct')}</th>
                   <th>FT%</th>
-                  <th>STL</th>
-                  <th>BLK</th>
+                  <th>Stl</th>
+                  <th>Blk</th>
                   <th>{renderSortHeader('+/-', 'plus_minus')}</th>
                 </tr>
               </thead>
@@ -134,17 +138,17 @@ export function PlayersPage() {
                     <td>
                       <Link
                         to={`/players/${p.id}`}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700 }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontWeight: 500 }}
                       >
-                        <JerseyBadge number={p.jersey_number} color={p.team?.color ?? '#334155'} />
+                        <JerseyBadge number={p.jersey_number} color={p.team?.color ?? '#262626'} />
                         <span>{p.name}</span>
                       </Link>
                     </td>
                     <td style={{ textAlign: 'left' }}>
-                      {p.team ? <TeamBadge team={p.team} /> : <span style={{ color: 'var(--ink-muted)' }}>Free Agent</span>}
+                      {p.team ? <TeamBadge team={p.team} /> : <span style={{ color: 'var(--p-muted)' }}>Unassigned</span>}
                     </td>
                     <td>{p.career.games ?? 0}</td>
-                    <td style={{ fontWeight: 800 }}>{(p.career.ppg ?? 0).toFixed(1)}</td>
+                    <td style={{ fontWeight: 600 }}>{(p.career.ppg ?? 0).toFixed(1)}</td>
                     <td>{(p.career.rpg ?? 0).toFixed(1)}</td>
                     <td>{(p.career.apg ?? 0).toFixed(1)}</td>
                     <td>{p.career.points ?? 0}</td>
@@ -155,13 +159,13 @@ export function PlayersPage() {
                     <td>{p.career.blk ?? 0}</td>
                     <td
                       style={{
-                        fontWeight: 700,
+                        fontWeight: 500,
                         color:
                           (p.career.plus_minus ?? 0) > 0
-                            ? 'var(--success)'
+                            ? 'var(--p-accent)'
                             : (p.career.plus_minus ?? 0) < 0
-                              ? 'var(--danger)'
-                              : 'var(--ink-muted)',
+                              ? 'var(--sig-live)'
+                              : 'var(--p-muted)',
                       }}
                     >
                       {formatPlusMinus(p.career.plus_minus ?? 0)}

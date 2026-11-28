@@ -15,8 +15,8 @@ export function PeriodScoreTable({
   return (
     <section className="panel">
       <div className="panel-header">
-        <h2 className="panel-title">Scoring by Period</h2>
-        <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+        <h2 className="panel-title">Scoring by period</h2>
+        <span className="section-meta mono">
           {game.rules.periods}×{Math.round(game.rules.period_ms / 60_000)}m · {Math.round(game.rules.shot_ms / 1000)}s shot clock
         </span>
       </div>
@@ -39,7 +39,7 @@ export function PeriodScoreTable({
               {periods.map((p) => (
                 <td key={p}>{home[p] ?? 0}</td>
               ))}
-              <td style={{ fontWeight: 800, fontSize: '0.96rem' }}>{game.home_points}</td>
+              <td style={{ fontWeight: 600, fontSize: '0.96875rem' }}>{game.home_points}</td>
             </tr>
             <tr>
               <td>
@@ -48,7 +48,7 @@ export function PeriodScoreTable({
               {periods.map((p) => (
                 <td key={p}>{away[p] ?? 0}</td>
               ))}
-              <td style={{ fontWeight: 800, fontSize: '0.96rem' }}>{game.away_points}</td>
+              <td style={{ fontWeight: 600, fontSize: '0.96875rem' }}>{game.away_points}</td>
             </tr>
           </tbody>
         </table>

@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AdminPage } from './pages/AdminPage'
 import { BoardPage } from './pages/BoardPage'
 import { ConsolePage } from './pages/ConsolePage'
@@ -16,6 +16,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<GamesPage />} />
+          <Route path="/index.html" element={<Navigate to="/" replace />} />
           <Route path="/games/:id" element={<GameDetailPage />} />
           <Route path="/players" element={<PlayersPage />} />
           <Route path="/players/:id" element={<PlayerDetailPage />} />

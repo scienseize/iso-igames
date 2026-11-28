@@ -4,7 +4,7 @@ export function StatusBadge({ status }: { status: GameStatus }) {
   if (status === 'live') {
     return (
       <span className="status-badge status-live">
-        <span className="pulse-dot" aria-hidden="true" />
+        <span className="live-dot" aria-hidden="true" />
         Live
       </span>
     )

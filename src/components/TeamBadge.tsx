@@ -6,7 +6,7 @@ export function TeamBadge({ team, sideLabel }: { team: Pick<TeamRow, 'name' | 'c
       <span className="team-swatch" style={{ backgroundColor: team.color }} aria-hidden="true" />
       <span>{team.name}</span>
       {sideLabel && (
-        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase' }}>
+        <span style={{ fontSize: 'var(--t-label)', fontWeight: 400, color: 'var(--p-muted)' }}>
           {sideLabel}
         </span>
       )}
@@ -16,7 +16,7 @@ export function TeamBadge({ team, sideLabel }: { team: Pick<TeamRow, 'name' | 'c
 
 export function JerseyBadge({
   number,
-  color = '#334155',
+  color = '#262626',
 }: {
   number: number | null
   color?: string

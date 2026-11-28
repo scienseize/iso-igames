@@ -31,7 +31,7 @@ function OnCourtStrip({
           <div key={p.id} className={`board-player-pill${fouledOut ? ' foul-out' : ''}`}>
             <div className="board-player-top">
               <span>#{p.jersey_number ?? '—'}</span>
-              <span style={{ color: '#fbbf24' }}>{l?.points ?? 0}</span>
+              <span style={{ color: 'var(--sig-clock)' }}>{l?.points ?? 0}</span>
             </div>
             <div className="board-player-name">{shortName(p.name)}</div>
             <div className="foul-pips" aria-label={`${pf} fouls`}>
@@ -85,7 +85,7 @@ export function BoardPage() {
           description={error ?? 'Could not find the requested game.'}
           action={
             <Link to="/" className="btn btn-primary">
-              Back to Games
+              Return to games
             </Link>
           }
         />
@@ -114,7 +114,7 @@ export function BoardPage() {
     <div className="board-screen">
       <div className="board-hover-bar">
         <button type="button" className="btn btn-sm btn-arena" onClick={() => void toggleFullscreen()}>
-          {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          {isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
         </button>
         <Link to={`/console/${game.id}`} className="btn btn-sm btn-arena">
           Console
@@ -124,7 +124,6 @@ export function BoardPage() {
         </Link>
       </div>
 
-      {/* Top Row: Period | Giant Game Clock | Shot Clock */}
       <header className="board-top-strip">
         <div className="board-period-box">
           <div className="board-meta-label">Period</div>
@@ -141,7 +140,6 @@ export function BoardPage() {
         </div>
       </header>
 
-      {/* Main Row: Home Panel | Possession | Away Panel */}
       <main className="board-teams-grid">
         <section
           className="board-team-panel"
@@ -158,11 +156,11 @@ export function BoardPage() {
             <div className="board-metric">
               <span className="board-meta-label">Fouls</span>
               <span className="board-foul-num">{homeFouls}</span>
-              <span className={`board-bonus-lamp${homeBonus ? ' lit' : ''}`}>BONUS</span>
+              <span className={`board-bonus-lamp${homeBonus ? ' lit' : ''}`}>Bonus</span>
             </div>
 
             <div className="board-metric">
-              <span className="board-meta-label">T.O.</span>
+              <span className="board-meta-label">Timeouts</span>
               <div className="timeout-pips" aria-label={`${homeToLeft} timeouts left`}>
                 {Array.from({ length: maxTo }, (_, i) => (
                   <span key={i} className={`timeout-pip${i < homeToLeft ? ' avail' : ''}`} />
@@ -173,7 +171,7 @@ export function BoardPage() {
         </section>
 
         <div className="board-poss-column" aria-label="Possession indicator">
-          <div className="board-meta-label">POSS</div>
+          <div className="board-meta-label">Poss</div>
           <div className={`poss-arrow${clock.possession === 'home' ? ' active' : ''}`}>◀</div>
           <div className={`poss-arrow${clock.possession === 'away' ? ' active' : ''}`}>▶</div>
         </div>
@@ -193,7 +191,7 @@ export function BoardPage() {
 
           <div className="board-indicators">
             <div className="board-metric">
-              <span className="board-meta-label">T.O.</span>
+              <span className="board-meta-label">Timeouts</span>
               <div className="timeout-pips" aria-label={`${awayToLeft} timeouts left`}>
                 {Array.from({ length: maxTo }, (_, i) => (
                   <span key={i} className={`timeout-pip${i < awayToLeft ? ' avail' : ''}`} />
@@ -202,7 +200,7 @@ export function BoardPage() {
             </div>
 
             <div className="board-metric">
-              <span className={`board-bonus-lamp${awayBonus ? ' lit' : ''}`}>BONUS</span>
+              <span className={`board-bonus-lamp${awayBonus ? ' lit' : ''}`}>Bonus</span>
               <span className="board-foul-num">{awayFouls}</span>
               <span className="board-meta-label">Fouls</span>
             </div>
@@ -210,7 +208,6 @@ export function BoardPage() {
         </section>
       </main>
 
-      {/* Bottom Row: On-Court 5 Players */}
       <footer className="board-lineups-strip" aria-label="Players on court">
         <OnCourtStrip players={homeFive} box={box} foulOutLimit={game.rules.foul_out} />
         <OnCourtStrip players={awayFive} box={box} foulOutLimit={game.rules.foul_out} />

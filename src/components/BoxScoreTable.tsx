@@ -53,9 +53,9 @@ export function BoxScoreTable({
   return (
     <section className="panel">
       <div className="panel-header">
-        <TeamBadge team={team} sideLabel={side} />
-        <span className="num" style={{ fontWeight: 800, fontSize: '0.95rem' }}>
-          {totals.points} PTS
+        <TeamBadge team={team} sideLabel={side === 'home' ? 'Home' : 'Away'} />
+        <span className="num" style={{ fontWeight: 600, fontSize: '1rem' }}>
+          {totals.points} pts
         </span>
       </div>
 
@@ -64,20 +64,20 @@ export function BoxScoreTable({
           <thead>
             <tr>
               <th>Player</th>
-              <th>PTS</th>
+              <th>Pts</th>
               <th>FG</th>
               <th>FG%</th>
               <th>3PT</th>
               <th>3P%</th>
               <th>FT</th>
               <th>FT%</th>
-              <th>OREB</th>
-              <th>DREB</th>
-              <th>REB</th>
-              <th>AST</th>
-              <th>STL</th>
-              <th>BLK</th>
-              <th>TOV</th>
+              <th>OReb</th>
+              <th>DReb</th>
+              <th>Reb</th>
+              <th>Ast</th>
+              <th>Stl</th>
+              <th>Blk</th>
+              <th>Tov</th>
               <th>PF</th>
               <th>+/-</th>
             </tr>
@@ -85,7 +85,7 @@ export function BoxScoreTable({
           <tbody>
             {players.length === 0 ? (
               <tr>
-                <td colSpan={17} style={{ textAlign: 'center', color: 'var(--ink-muted)', padding: '20px' }}>
+                <td colSpan={17} style={{ textAlign: 'center', color: 'var(--p-muted)', padding: '24px' }}>
                   No players assigned to this game roster.
                 </td>
               </tr>
@@ -97,19 +97,16 @@ export function BoxScoreTable({
                 return (
                   <tr key={p.id}>
                     <td>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                         <JerseyBadge number={p.jersey_number} color={team.color} />
-                        <Link
-                          to={`/players/${p.id}`}
-                          style={{ fontWeight: 700, color: 'var(--ink-primary)' }}
-                        >
+                        <Link to={`/players/${p.id}`} style={{ fontWeight: 500, color: 'var(--p-ink)' }}>
                           {isOnCourt && <span className="on-court-dot" title="On court" />}
                           {p.name}
                         </Link>
-                        {fouledOut && <span className="foul-out-badge">FO</span>}
+                        {fouledOut && <span className="foul-out-badge">Fouled out</span>}
                       </div>
                     </td>
-                    <td style={{ fontWeight: 800 }}>{l?.points ?? 0}</td>
+                    <td style={{ fontWeight: 600 }}>{l?.points ?? 0}</td>
                     <td>{l ? `${l.fgm}-${l.fga}` : '0-0'}</td>
                     <td>{formatPct(l?.fg_pct ?? null)}</td>
                     <td>{l ? `${l.fg3m}-${l.fg3a}` : '0-0'}</td>
@@ -118,23 +115,23 @@ export function BoxScoreTable({
                     <td>{formatPct(l?.ft_pct ?? null)}</td>
                     <td>{l?.oreb ?? 0}</td>
                     <td>{l?.dreb ?? 0}</td>
-                    <td style={{ fontWeight: 700 }}>{l?.reb ?? 0}</td>
+                    <td style={{ fontWeight: 600 }}>{l?.reb ?? 0}</td>
                     <td>{l?.ast ?? 0}</td>
                     <td>{l?.stl ?? 0}</td>
                     <td>{l?.blk ?? 0}</td>
                     <td>{l?.tov ?? 0}</td>
-                    <td style={{ color: fouledOut ? 'var(--danger)' : undefined, fontWeight: fouledOut ? 800 : undefined }}>
+                    <td style={{ color: fouledOut ? 'var(--sig-live)' : undefined, fontWeight: fouledOut ? 600 : undefined }}>
                       {l?.pf ?? 0}
                     </td>
                     <td
                       style={{
-                        fontWeight: 700,
+                        fontWeight: 500,
                         color:
                           (l?.plus_minus ?? 0) > 0
-                            ? 'var(--success)'
+                            ? 'var(--p-accent)'
                             : (l?.plus_minus ?? 0) < 0
-                              ? 'var(--danger)'
-                              : 'var(--ink-muted)',
+                              ? 'var(--sig-live)'
+                              : 'var(--p-muted)',
                       }}
                     >
                       {formatPlusMinus(l?.plus_minus ?? 0)}
@@ -145,7 +142,7 @@ export function BoxScoreTable({
             )}
             {players.length > 0 && (
               <tr className="totals-row">
-                <td>Team Totals</td>
+                <td>Team totals</td>
                 <td>{totals.points}</td>
                 <td>{`${totals.fgm}-${totals.fga}`}</td>
                 <td>{formatPct(teamFgPct)}</td>

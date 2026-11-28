@@ -42,10 +42,10 @@ export function EventFeed({
     <section className={dark ? 'arena-card' : 'panel'}>
       <div
         className={dark ? 'arena-card-title' : 'panel-header'}
-        style={dark ? { marginBottom: 10 } : undefined}
+        style={dark ? { marginBottom: 12 } : undefined}
       >
-        <span style={dark ? undefined : { fontWeight: 700, fontSize: '1rem' }}>Play-by-Play</span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <span style={dark ? undefined : { fontWeight: 500, fontSize: 'var(--t-h3)' }}>Play-by-play</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
           {periods.length > 1 && (
             <select
               aria-label="Filter period"
@@ -54,11 +54,12 @@ export function EventFeed({
               onChange={(e) => setPeriodFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
               style={{
                 width: 'auto',
-                padding: '4px 8px',
-                fontSize: '0.78rem',
-                background: dark ? 'var(--arena-panel-2)' : undefined,
-                borderColor: dark ? 'var(--arena-border-strong)' : undefined,
-                color: dark ? 'var(--arena-ink)' : undefined,
+                minHeight: 34,
+                padding: '0 10px',
+                fontSize: 'var(--t-label)',
+                background: dark ? 'var(--p-inv-raised)' : undefined,
+                borderColor: dark ? 'var(--p-inv-line-strong)' : undefined,
+                color: dark ? 'var(--p-inv-ink)' : undefined,
               }}
             >
               <option value="all">All periods</option>
@@ -73,13 +74,11 @@ export function EventFeed({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 5,
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              color: dark ? 'var(--arena-ink-muted)' : 'var(--ink-muted)',
+              gap: 6,
+              fontSize: 'var(--t-label)',
+              fontWeight: 500,
+              color: dark ? 'var(--p-inv-muted)' : 'var(--p-muted)',
               cursor: 'pointer',
-              textTransform: 'none',
-              letterSpacing: 0,
             }}
           >
             <input
@@ -97,8 +96,8 @@ export function EventFeed({
           style={{
             padding: '24px 16px',
             textAlign: 'center',
-            fontSize: '0.88rem',
-            color: dark ? 'var(--arena-ink-muted)' : 'var(--ink-muted)',
+            fontSize: 'var(--t-small)',
+            color: dark ? 'var(--p-inv-muted)' : 'var(--p-muted)',
           }}
         >
           No events recorded yet.
@@ -116,11 +115,11 @@ export function EventFeed({
                 className={`event-feed-item${ev.voided ? ' voided' : ''}`}
                 style={
                   dark
-                    ? { borderColor: 'var(--arena-border)', padding: '9px 4px' }
+                    ? { borderColor: 'var(--p-inv-line)', padding: '10px 4px' }
                     : undefined
                 }
               >
-                <span className="event-clock-col" style={dark ? { color: 'var(--arena-ink-muted)' } : undefined}>
+                <span className="event-clock-col" style={dark ? { color: 'var(--p-inv-muted)' } : undefined}>
                   {formatPeriod(ev.period, game.rules.periods)} {formatGameClock(ev.clock_ms)}
                 </span>
 
@@ -131,16 +130,15 @@ export function EventFeed({
                     style={{
                       backgroundColor: team.color,
                       display: 'inline-block',
-                      marginRight: 6,
+                      height: 12,
+                      marginRight: 8,
                       verticalAlign: 'middle',
                     }}
                   />
-                  <strong>
-                    {player
-                      ? `#${player.jersey_number ?? '—'} ${player.name}`
-                      : team.name}
+                  <strong style={{ fontWeight: 600 }}>
+                    {player ? `#${player.jersey_number ?? '—'} ${player.name}` : team.name}
                   </strong>{' '}
-                  <span style={{ color: dark ? 'var(--arena-ink-secondary)' : 'var(--ink-secondary)' }}>
+                  <span style={{ color: dark ? 'var(--p-inv-secondary)' : 'var(--p-muted)' }}>
                     {meta.verb}
                   </span>
                 </div>
@@ -156,8 +154,8 @@ export function EventFeed({
                     </button>
                   )}
                   {ev.voided && (
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                      VOIDED
+                    <span style={{ fontSize: 'var(--t-label)', fontWeight: 500, color: dark ? 'var(--p-inv-muted)' : 'var(--p-muted)' }}>
+                      Voided
                     </span>
                   )}
                 </div>

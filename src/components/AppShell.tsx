@@ -12,6 +12,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="app-shell">
       <header className="top-nav">
         <div className="top-nav-inner">
+          <a className="skip-link" href="#main-content">
+            Skip to content
+          </a>
+
           <Link to="/" className="brand-mark">
             <span className="brand-glyph" aria-hidden="true" />
             <span>Ballgame Tracker</span>
@@ -27,26 +31,35 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavLink to="/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
               Admin
             </NavLink>
-            {liveGame && (
-              <NavLink
-                to={`/console/${liveGame.id}`}
-                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-              >
-                Live Console
-              </NavLink>
-            )}
           </nav>
 
           <div className="nav-right">
-            <span className="mode-pill" title="Active data backend and organizer session status">
-              <span className="mode-dot" aria-hidden="true" />
-              {ds.mode === 'mock' ? 'Mock Data' : 'Supabase'} · {isOrganizer ? 'Organizer' : 'Public'}
-            </span>
+            {liveGame ? (
+              <Link to={`/console/${liveGame.id}`} className="btn btn-sm btn-primary">
+                Launch console
+              </Link>
+            ) : (
+              <Link to="/admin" className="btn btn-sm btn-primary">
+                Manage games
+              </Link>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="page-main">{children}</main>
+      <main id="main-content" className="page-main">
+        {children}
+      </main>
+
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <span>Ballgame Tracker · Event-log basketball operations and official box scores</span>
+          <span>
+            {ds.mode === 'mock' ? 'Local mock store' : 'Supabase realtime'} ·{' '}
+            {isOrganizer ? 'Organizer signed in' : 'Public read-only'}
+          </span>
+        </div>
+      </footer>
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { DEFAULT_FIBA_RULES, RULE_PRESETS } from '../data/rules'
 import type { GameRules } from '../data/types'
 import { useDataSource, useGames, useOrganizerAuth, usePlayers, useTeams } from '../state/hooks'
 
-const TEAM_SWATCHES = ['#1f4e9c', '#d98c00', '#b91c1c', '#0f766e', '#4f46e5', '#0369a1', '#be185d', '#334155']
+const TEAM_SWATCHES = ['#1f4e9c', '#d98c00', '#b91c1c', '#0f766e', '#1f6b3a', '#0369a1', '#9f1239', '#262626']
 
 export function AdminPage() {
   const ds = useDataSource()
@@ -36,7 +36,7 @@ export function AdminPage() {
   const [presetKey, setPresetKey] = useState('fiba')
   const [rules, setRules] = useState<GameRules>({ ...DEFAULT_FIBA_RULES })
 
-  // Roster editor modal-like inline panel
+  // Roster editor
   const [editingRosterGameId, setEditingRosterGameId] = useState<string | null>(null)
   const [homeRosterIds, setHomeRosterIds] = useState<string[]>([])
   const [awayRosterIds, setAwayRosterIds] = useState<string[]>([])
@@ -142,7 +142,7 @@ export function AdminPage() {
       await ds.setGameRoster(editingRosterGameId, 'home', homeRosterIds)
       await ds.setGameRoster(editingRosterGameId, 'away', awayRosterIds)
       setEditingRosterGameId(null)
-      showMessage('success', 'Updated game rosters.')
+      showMessage('success', 'Saved game rosters.')
     } catch (err) {
       showMessage('error', err instanceof Error ? err.message : 'Could not save rosters.')
     }
@@ -155,40 +155,40 @@ export function AdminPage() {
 
   return (
     <AppShell>
-      <div className="page-header">
+      <div className="page-header stage-enter">
         <div>
-          <h1 className="page-title">Organizer Admin</h1>
+          <h1 className="page-title">League administration</h1>
           <p className="page-subtitle">
-            Manage teams, players, game rules, and active game rosters. Writes require organizer authorization.
+            {teams.length} teams, {players.length} players, and {games.length} fixtures managed under organizer permissions.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           {isOrganizer && user ? (
             <>
-              <span style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', fontWeight: 600 }}>
-                Signed in as <strong>{user.email}</strong>
+              <span className="section-meta">
+                Signed in as <strong style={{ color: 'var(--p-ink)' }}>{user.email}</strong>
               </span>
               <button type="button" className="btn btn-sm btn-secondary" onClick={() => void signOut()}>
-                Sign Out
+                Sign out
               </button>
             </>
           ) : (
-            <span className="status-badge status-scheduled">Read-Only Mode</span>
+            <span className="status-badge status-scheduled">Read-only mode</span>
           )}
         </div>
       </div>
 
       {!isOrganizer && (
-        <section className="panel panel-pad" style={{ marginBottom: 20 }}>
+        <section className="panel panel-pad" style={{ marginBottom: 24 }}>
           <h2 className="panel-title" style={{ marginBottom: 8 }}>
-            Organizer Sign-In
+            Organizer sign-in
           </h2>
-          <p style={{ margin: '0 0 14px', fontSize: '0.9rem', color: 'var(--ink-secondary)' }}>
-            Only accounts listed in the <code>organizers</code> table can create or modify games, teams, and rosters.
-            {ds.mode === 'mock' && ' In mock mode, enter any email to unlock organizer controls.'}
+          <p style={{ margin: '0 0 16px', fontSize: 'var(--t-small)', color: 'var(--p-muted)', maxWidth: '60ch' }}>
+            Only accounts listed in the <code>organizers</code> table can write teams, players, games, and scorer PINs.
+            {ds.mode === 'mock' && ' In mock mode, enter any email to unlock organizer actions.'}
           </p>
-          <form onSubmit={handleSignIn} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, maxWidth: 460 }}>
+          <form onSubmit={handleSignIn} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, maxWidth: 480 }}>
             <input
               type="email"
               className="input"
@@ -199,7 +199,7 @@ export function AdminPage() {
               style={{ flex: 1 }}
             />
             <button type="submit" className="btn btn-primary">
-              Sign In as Organizer
+              Sign in as organizer
             </button>
           </form>
         </section>
@@ -208,21 +208,20 @@ export function AdminPage() {
       {feedback && (
         <div
           className={`alert ${feedback.kind === 'error' ? 'alert-error' : 'alert-success'}`}
-          style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          style={{ marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}
         >
           <span>{feedback.text}</span>
           <button
             type="button"
-            className="btn btn-sm btn-ghost"
+            className="btn btn-sm btn-secondary"
             onClick={() => setFeedback(null)}
-            aria-label="Dismiss message"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      <div style={{ marginBottom: 18 }}>
+      <div style={{ marginBottom: 24 }}>
         <div className="tabs" role="tablist">
           <button
             type="button"
@@ -257,12 +256,12 @@ export function AdminPage() {
       {tab === 'games' && (
         <div className="admin-split">
           <section className="panel panel-pad">
-            <h2 className="panel-title" style={{ marginBottom: 14 }}>
-              Schedule New Game
+            <h2 className="panel-title" style={{ marginBottom: 16 }}>
+              Schedule a game
             </h2>
             <form className="form-stack" onSubmit={handleCreateGame}>
               <div className="field">
-                <label htmlFor="home-team">Home Team</label>
+                <label htmlFor="home-team">Home team</label>
                 <select
                   id="home-team"
                   className="select"
@@ -279,7 +278,7 @@ export function AdminPage() {
               </div>
 
               <div className="field">
-                <label htmlFor="away-team">Away Team</label>
+                <label htmlFor="away-team">Away team</label>
                 <select
                   id="away-team"
                   className="select"
@@ -296,7 +295,7 @@ export function AdminPage() {
               </div>
 
               <div className="field">
-                <label htmlFor="game-datetime">Scheduled Start</label>
+                <label htmlFor="game-datetime">Scheduled tip-off</label>
                 <input
                   id="game-datetime"
                   type="datetime-local"
@@ -308,7 +307,7 @@ export function AdminPage() {
               </div>
 
               <div className="field">
-                <label htmlFor="rule-preset">Rules Preset</label>
+                <label htmlFor="rule-preset">Ruleset</label>
                 <select
                   id="rule-preset"
                   className="select"
@@ -387,7 +386,7 @@ export function AdminPage() {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="rule-foulout">Foul Out</label>
+                  <label htmlFor="rule-foulout">Foul out</label>
                   <input
                     id="rule-foulout"
                     type="number"
@@ -417,15 +416,15 @@ export function AdminPage() {
               </div>
 
               <button type="submit" className="btn btn-primary" disabled={!isOrganizer}>
-                Create Game & Auto-Populate Rosters
+                Create game
               </button>
             </form>
           </section>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <section className="panel">
               <div className="panel-header">
-                <h2 className="panel-title">Scheduled & Active Games</h2>
+                <h2 className="panel-title">Scheduled and active games</h2>
               </div>
               <div className="table-wrap">
                 <table className="data-table">
@@ -441,24 +440,24 @@ export function AdminPage() {
                     {games.map((g) => (
                       <tr key={g.id}>
                         <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                             <TeamBadge team={g.home_team} />
-                            <span style={{ color: 'var(--ink-muted)' }}>vs</span>
+                            <span style={{ color: 'var(--p-muted)' }}>vs</span>
                             <TeamBadge team={g.away_team} />
                           </div>
                         </td>
                         <td style={{ textAlign: 'left' }}>
                           <StatusBadge status={g.status} />
                         </td>
-                        <td className="mono" style={{ fontWeight: 800 }}>
+                        <td className="mono" style={{ fontWeight: 600 }}>
                           {g.home_points} – {g.away_points}
                         </td>
                         <td>
-                          <div style={{ display: 'inline-flex', gap: 6 }}>
-                            <Link to={`/console/${g.id}`} className="btn btn-sm btn-dark">
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14 }}>
+                            <Link to={`/console/${g.id}`} className="link">
                               Console
                             </Link>
-                            <Link to={`/board/${g.id}`} className="btn btn-sm btn-secondary">
+                            <Link to={`/board/${g.id}`} className="link">
                               Board
                             </Link>
                             <button
@@ -467,7 +466,7 @@ export function AdminPage() {
                               onClick={() => void openRosterEditor(g.id)}
                               disabled={!isOrganizer}
                             >
-                              Rosters
+                              Edit rosters
                             </button>
                           </div>
                         </td>
@@ -480,13 +479,13 @@ export function AdminPage() {
 
             {editingGame && (
               <section className="panel panel-pad">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                   <h3 className="panel-title">
-                    Game Roster: {editingGame.home_team.name} vs {editingGame.away_team.name}
+                    Game roster · {editingGame.home_team.name} vs {editingGame.away_team.name}
                   </h3>
                   <button
                     type="button"
-                    className="btn btn-sm btn-ghost"
+                    className="btn btn-sm btn-secondary"
                     onClick={() => setEditingRosterGameId(null)}
                   >
                     Close
@@ -495,7 +494,7 @@ export function AdminPage() {
 
                 <div className="roster-grid">
                   <div>
-                    <div style={{ fontWeight: 700, marginBottom: 8 }}>
+                    <div style={{ fontWeight: 500, marginBottom: 8 }}>
                       Home ({homeRosterIds.length} selected)
                     </div>
                     <div className="roster-check-list">
@@ -515,7 +514,7 @@ export function AdminPage() {
                   </div>
 
                   <div>
-                    <div style={{ fontWeight: 700, marginBottom: 8 }}>
+                    <div style={{ fontWeight: 500, marginBottom: 8 }}>
                       Away ({awayRosterIds.length} selected)
                     </div>
                     <div className="roster-check-list">
@@ -535,9 +534,9 @@ export function AdminPage() {
                   </div>
                 </div>
 
-                <div style={{ marginTop: 14, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
                   <button type="button" className="btn btn-primary" onClick={() => void saveRosterEditor()}>
-                    Save Game Rosters
+                    Save rosters
                   </button>
                 </div>
               </section>
@@ -549,17 +548,17 @@ export function AdminPage() {
       {tab === 'teams' && (
         <div className="admin-split">
           <section className="panel panel-pad">
-            <h2 className="panel-title" style={{ marginBottom: 14 }}>
-              Add Team
+            <h2 className="panel-title" style={{ marginBottom: 16 }}>
+              Add team
             </h2>
             <form className="form-stack" onSubmit={handleCreateTeam}>
               <div className="field">
-                <label htmlFor="team-name">Team Name</label>
+                <label htmlFor="team-name">Team name</label>
                 <input
                   id="team-name"
                   type="text"
                   className="input"
-                  placeholder="e.g. Metro Comets"
+                  placeholder="Metro Comets"
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
                   disabled={!isOrganizer}
@@ -568,7 +567,7 @@ export function AdminPage() {
               </div>
 
               <div className="field">
-                <label htmlFor="team-color">Team Color</label>
+                <label htmlFor="team-color">Team colour</label>
                 <div className="color-picker-row">
                   <input
                     id="team-color"
@@ -581,26 +580,26 @@ export function AdminPage() {
                   <input
                     type="text"
                     className="input mono"
-                    aria-label="Team color hex"
+                    aria-label="Team colour hex"
                     value={teamColor}
                     onChange={(e) => setTeamColor(e.target.value)}
                     disabled={!isOrganizer}
                   />
                 </div>
-                <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                   {TEAM_SWATCHES.map((hex) => (
                     <button
                       key={hex}
                       type="button"
-                      aria-label={`Select color ${hex}`}
+                      aria-label={`Select colour ${hex}`}
                       onClick={() => setTeamColor(hex)}
                       disabled={!isOrganizer}
                       style={{
-                        width: 24,
-                        height: 24,
-                        borderRadius: 6,
+                        width: 26,
+                        height: 26,
+                        borderRadius: 4,
                         backgroundColor: hex,
-                        border: teamColor === hex ? '2px solid var(--ink-primary)' : '1px solid var(--border-strong)',
+                        border: teamColor === hex ? '2px solid var(--p-ink)' : '1px solid var(--p-line-strong)',
                         cursor: 'pointer',
                       }}
                     />
@@ -609,21 +608,21 @@ export function AdminPage() {
               </div>
 
               <button type="submit" className="btn btn-primary" disabled={!isOrganizer}>
-                Create Team
+                Create team
               </button>
             </form>
           </section>
 
           <section className="panel">
             <div className="panel-header">
-              <h2 className="panel-title">Registered Teams</h2>
+              <h2 className="panel-title">Registered teams</h2>
             </div>
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Team</th>
-                    <th>Hex Color</th>
+                    <th>Colour</th>
                     <th>Players</th>
                     <th>Action</th>
                   </tr>
@@ -661,17 +660,17 @@ export function AdminPage() {
       {tab === 'players' && (
         <div className="admin-split">
           <section className="panel panel-pad">
-            <h2 className="panel-title" style={{ marginBottom: 14 }}>
-              Add Player
+            <h2 className="panel-title" style={{ marginBottom: 16 }}>
+              Add player
             </h2>
             <form className="form-stack" onSubmit={handleCreatePlayer}>
               <div className="field">
-                <label htmlFor="player-name">Full Name</label>
+                <label htmlFor="player-name">Full name</label>
                 <input
                   id="player-name"
                   type="text"
                   className="input"
-                  placeholder="e.g. Jordan Mercer"
+                  placeholder="Jordan Mercer"
                   value={playerName}
                   onChange={(e) => setPlayerName(e.target.value)}
                   disabled={!isOrganizer}
@@ -714,14 +713,14 @@ export function AdminPage() {
               </div>
 
               <button type="submit" className="btn btn-primary" disabled={!isOrganizer}>
-                Add Player
+                Add player
               </button>
             </form>
           </section>
 
           <section className="panel">
             <div className="panel-header">
-              <h2 className="panel-title">Roster Directory</h2>
+              <h2 className="panel-title">Roster directory</h2>
             </div>
             <div className="table-wrap">
               <table className="data-table">
@@ -737,15 +736,15 @@ export function AdminPage() {
                   {players.map((p) => (
                     <tr key={p.id}>
                       <td>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <JerseyBadge number={p.jersey_number} color={p.team?.color ?? '#334155'} />
-                          <Link to={`/players/${p.id}`} style={{ fontWeight: 700 }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                          <JerseyBadge number={p.jersey_number} color={p.team?.color ?? '#262626'} />
+                          <Link to={`/players/${p.id}`} style={{ fontWeight: 500 }}>
                             {p.name}
                           </Link>
                         </div>
                       </td>
                       <td style={{ textAlign: 'left' }}>
-                        {p.team ? <TeamBadge team={p.team} /> : <span style={{ color: 'var(--ink-muted)' }}>—</span>}
+                        {p.team ? <TeamBadge team={p.team} /> : <span style={{ color: 'var(--p-muted)' }}>—</span>}
                       </td>
                       <td>{p.career.games ?? 0}</td>
                       <td>

@@ -61,10 +61,10 @@ export function QrPinCard({
 
   return (
     <div className="qr-card" style={{ borderTop: `3px solid ${team.color}` }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: '0.92rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 500, fontSize: 'var(--t-body)' }}>
         <span className="team-swatch" style={{ backgroundColor: team.color }} />
         <span>
-          {team.name} ({side.toUpperCase()})
+          {team.name} · {side === 'home' ? 'Home' : 'Away'}
         </span>
       </div>
 
@@ -72,28 +72,28 @@ export function QrPinCard({
         {qrDataUrl ? (
           <img src={qrDataUrl} alt={`QR code for ${team.name} phone scorer`} />
         ) : (
-          <span style={{ color: '#475569', fontSize: '0.75rem' }}>Generating QR…</span>
+          <span style={{ color: '#5c5c5c', fontSize: 'var(--t-label)' }}>Generating QR…</span>
         )}
       </div>
 
       <div>
-        <div style={{ fontSize: '0.7rem', color: 'var(--arena-ink-muted)', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>
+        <div style={{ fontSize: 'var(--t-label)', color: 'var(--p-inv-muted)', fontWeight: 500, marginBottom: 4 }}>
           Scorer PIN
         </div>
         {status?.lastGeneratedPin ? (
           <div className="pin-code-display">{status.lastGeneratedPin}</div>
         ) : (
-          <div style={{ fontSize: '0.82rem', color: 'var(--arena-ink-muted)' }}>
-            {status?.hasPin ? 'Active (generate to reveal new)' : 'No PIN yet'}
+          <div style={{ fontSize: 'var(--t-small)', color: 'var(--p-inv-muted)' }}>
+            {status?.hasPin ? 'Active PIN set' : 'No PIN generated'}
           </div>
         )}
         {status?.locked && (
-          <div style={{ marginTop: 4, fontSize: '0.75rem', color: '#fca5a5', fontWeight: 700 }}>
+          <div style={{ marginTop: 6, fontSize: 'var(--t-label)', color: '#fecaca' }}>
             Locked after 10 wrong attempts — regenerate PIN
           </div>
         )}
         {status?.expired && (
-          <div style={{ marginTop: 4, fontSize: '0.75rem', color: '#fde68a', fontWeight: 700 }}>
+          <div style={{ marginTop: 6, fontSize: 'var(--t-label)', color: '#fde68a' }}>
             Expired — regenerate PIN
           </div>
         )}
@@ -109,10 +109,10 @@ export function QrPinCard({
           {status?.hasPin ? 'Regenerate PIN' : 'Generate PIN'}
         </button>
         <button type="button" className="btn btn-sm btn-arena" onClick={handleCopy}>
-          {copied ? 'Copied URL' : 'Copy Link'}
+          {copied ? 'Copied link' : 'Copy link'}
         </button>
         <Link to={scorerPath} target="_blank" rel="noreferrer" className="btn btn-sm btn-arena">
-          Open Phone
+          Open scorer
         </Link>
       </div>
     </div>

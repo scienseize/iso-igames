@@ -1,57 +1,89 @@
+/* ============================================================================
+   DESIGN TOKENS — Dealt via design-taste-frontend (tasteskill 2.5.1)
+   Palette: mint-pink-accounts (off-white #f8f8f8, ink #0a0a0a, stadium green #1f6b3a)
+   Typography: Schibsted Grotesk + JetBrains Mono
+   Radius scale: sharp (4px / 6px / 8px)
+   ============================================================================ */
 :root {
+  /* Dealt Palette Tokens */
+  --p-bg: #f8f8f8;
+  --p-surface: #eeeeee;
+  --p-paper: #ffffff;
+  --p-ink: #0a0a0a;
+  --p-muted: #5c5c5c;
+  --p-line: rgba(10, 10, 10, 0.13);
+  --p-line-strong: rgba(10, 10, 10, 0.28);
+
+  --p-accent: #1f6b3a;
+  --p-accent-hover: #17522c;
+  --p-accent-soft: #e6f2ea;
+  --p-accent-ink: #ffffff;
+  --p-action: #1f6b3a;
+  --p-action-ink: #ffffff;
+
+  /* Dealt Inverse Arena Ground (Console, Scoreboard, Scorer) */
+  --p-inv-bg: #0a0a0a;
+  --p-inv-surface: #141414;
+  --p-inv-raised: #1e1e1e;
+  --p-inv-ink: #f8f8f8;
+  --p-inv-secondary: #d4d4d4;
+  --p-inv-muted: #939393;
+  --p-inv-line: rgba(248, 248, 248, 0.14);
+  --p-inv-line-strong: rgba(248, 248, 248, 0.28);
+
+  /* Operational Telemetry Signals */
+  --sig-live: #c81e1e;
+  --sig-live-soft: #fde8e8;
+  --sig-good: #15803d;
+  --sig-good-bright: #22c55e;
+  --sig-good-soft: #e6f4ea;
+  --sig-warn: #b45309;
+  --sig-warn-soft: #fef3c7;
+  --sig-clock: #f5b727;
+  --sig-shot: #ef4444;
+
   /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-display: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-text: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* Light Portal Palette (Public & Admin) */
-  --bg-page: #f3f5f8;
-  --bg-surface: #ffffff;
-  --bg-subtle: #ebeef3;
-  --bg-hover: #f8fafc;
+  --display-weight: 400;
+  --display-tracking: -0.032em;
+  --display-tracking-xl: -0.042em;
 
-  --ink-primary: #0f172a;
-  --ink-secondary: #475569;
-  --ink-muted: #64748b;
+  /* Type Scale (nothing under 13px) */
+  --t-h1: clamp(2rem, 3.6vw, 3.25rem);
+  --t-h2: clamp(1.45rem, 2.1vw, 1.9rem);
+  --t-h3: 1.15rem;
+  --t-lead: 1.0625rem;
+  --t-body: 0.96875rem;
+  --t-small: 0.875rem;
+  --t-label: 0.8125rem;
 
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
+  /* Spacing & Layout Rhythm (4, 8, 12, 16, 24, 32, 48, 64) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
 
-  /* Single Primary Brand Accent: Court Orange */
-  --accent: #d94e07;
-  --accent-hover: #b84005;
-  --accent-soft: #fff1e8;
-  --accent-ink: #ffffff;
+  --nav-h: 72px;
+  --wrap-max: 1280px;
+  --gut: clamp(20px, 4vw, 64px);
 
-  /* Semantic Status */
-  --live: #dc2626;
-  --live-soft: #fee2e2;
-  --success: #059669;
-  --success-soft: #d1fae5;
-  --warn: #d97706;
-  --warn-soft: #fef3c7;
-  --danger: #dc2626;
-  --danger-soft: #fee2e2;
+  /* Sharp Radius Scale (4 / 6 / 8) */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-btn: 4px;
 
-  /* Dark Arena Operations Palette (Console, Scoreboard, Scorer) */
-  --arena-bg: #080b11;
-  --arena-panel: #111622;
-  --arena-panel-2: #182032;
-  --arena-border: #253047;
-  --arena-border-strong: #374766;
-  --arena-ink: #f8fafc;
-  --arena-ink-secondary: #cbd5e1;
-  --arena-ink-muted: #8b9bb8;
-  --arena-clock: #fbbf24;
-  --arena-shot: #ff4d4f;
-  --arena-good: #10b981;
-  --arena-accent: #f97316;
-
-  /* Shape Consistency Lock */
-  --radius-panel: 12px;
-  --radius-control: 8px;
-  --radius-pill: 6px;
-
-  /* Elevation (tinted to slate, never harsh black) */
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.07);
+  /* Motion Tokens (motion.md) */
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }

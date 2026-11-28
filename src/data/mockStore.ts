@@ -594,6 +594,13 @@ export class MockGameStore implements GameDataSource {
       throw new Error('Home team and away team must be different.')
     }
     const rules = normalizeRules(input.rules ?? DEFAULT_FIBA_RULES)
+    const homeIds =
+      roster?.homePlayerIds ??
+      this.players.filter((p) => p.team_id === input.home_team_id).map((p) => p.id)
+    const awayIds =
+      roster?.awayPlayerIds ??
+      this.players.filter((p) => p.team_id === input.away_team_id).map((p) => p.id)
+
     const game: GameRow = {
       id: input.id ?? makeUuid(),
       home_team_id: input.home_team_id,
@@ -604,19 +611,14 @@ export class MockGameStore implements GameDataSource {
       clock_ms: input.clock_ms ?? rules.period_ms,
       shot_clock_ms: input.shot_clock_ms ?? rules.shot_ms,
       possession: input.possession ?? null,
+      on_court_home: input.on_court_home ?? homeIds.slice(0, 5),
+      on_court_away: input.on_court_away ?? awayIds.slice(0, 5),
       scheduled_at: input.scheduled_at ?? new Date().toISOString(),
       started_at: input.started_at ?? null,
       ended_at: input.ended_at ?? null,
       created_at: new Date().toISOString(),
     }
     this.games.push(game)
-
-    const homeIds =
-      roster?.homePlayerIds ??
-      this.players.filter((p) => p.team_id === game.home_team_id).map((p) => p.id)
-    const awayIds =
-      roster?.awayPlayerIds ??
-      this.players.filter((p) => p.team_id === game.away_team_id).map((p) => p.id)
 
     for (const pid of homeIds) {
       this.gamePlayers.push({ game_id: game.id, player_id: pid, side: 'home' })

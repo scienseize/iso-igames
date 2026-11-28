@@ -32,7 +32,7 @@ export function GameDetailPage() {
           description={error ?? 'This game ID does not exist or may have been removed.'}
           action={
             <Link to="/" className="btn btn-primary">
-              Back to Games
+              Return to games
             </Link>
           }
         />
@@ -50,38 +50,45 @@ export function GameDetailPage() {
 
   return (
     <AppShell>
-      <div style={{ marginBottom: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <Link to="/" className="btn btn-sm btn-ghost">
-          ← All Games
+      <div
+        style={{
+          marginBottom: 20,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+        }}
+      >
+        <Link to="/" className="link">
+          ← All games
         </Link>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          <Link to={`/console/${game.id}`} className="btn btn-sm btn-dark">
-            Operator Console
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
+          <Link to={`/console/${game.id}`} className="link">
+            Operator console
           </Link>
-          <Link to={`/board/${game.id}`} className="btn btn-sm btn-secondary">
-            Big-Screen Board
+          <Link to={`/board/${game.id}`} className="link">
+            Big-screen board
           </Link>
-          <Link to={`/score/${game.id}/home`} className="btn btn-sm btn-secondary">
-            Home Scorer
+          <Link to={`/score/${game.id}/home`} className="link">
+            Home scorer
           </Link>
-          <Link to={`/score/${game.id}/away`} className="btn btn-sm btn-secondary">
-            Away Scorer
+          <Link to={`/score/${game.id}/away`} className="link">
+            Away scorer
           </Link>
         </div>
       </div>
 
-      <section className="game-hero">
+      <section className="game-hero stage-enter">
         <div className="game-hero-top">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <StatusBadge status={game.status} />
             {clock.hasBroadcast && (
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#6ee7b7' }}>
-                Console clock synced
-              </span>
+              <span style={{ color: '#86efac', fontWeight: 500 }}>Console clock synced</span>
             )}
           </div>
-          <span style={{ fontSize: '0.8rem', color: 'var(--arena-ink-muted)', fontWeight: 600 }}>
-            Foul-out: {game.rules.foul_out} · Bonus at {game.rules.team_foul_bonus} team fouls
+          <span>
+            Foul-out at {game.rules.foul_out} · Team bonus at {game.rules.team_foul_bonus} fouls
           </span>
         </div>
 
@@ -93,8 +100,8 @@ export function GameDetailPage() {
             </div>
             <div className="hero-side-score">{game.home_points}</div>
             <div className="hero-side-meta">
-              <span>FOULS {homeFouls}</span>
-              <span>TO LEFT {homeToLeft}</span>
+              <span>Fouls {homeFouls}</span>
+              <span>Timeouts left {homeToLeft}</span>
               {homeBonus && <span className="bonus-tag">Bonus</span>}
             </div>
           </div>
@@ -102,13 +109,13 @@ export function GameDetailPage() {
           <div className="hero-clock-center">
             <div className="hero-period">{formatPeriod(currentPeriod, game.rules.periods)}</div>
             <div className="hero-clock-time">{formatGameClock(clock.gameMs)}</div>
-            <div className="hero-shot-time">SHOT {formatShotClock(clock.shotMs)}</div>
+            <div className="hero-shot-time">Shot {formatShotClock(clock.shotMs)}</div>
             <div className="hero-poss">
               {clock.possession === 'home'
                 ? `◀ ${game.home_team.name}`
                 : clock.possession === 'away'
                   ? `${game.away_team.name} ▶`
-                  : 'NO POSSESSION'}
+                  : 'Possession unset'}
             </div>
           </div>
 
@@ -120,8 +127,8 @@ export function GameDetailPage() {
             <div className="hero-side-score">{game.away_points}</div>
             <div className="hero-side-meta">
               {awayBonus && <span className="bonus-tag">Bonus</span>}
-              <span>TO LEFT {awayToLeft}</span>
-              <span>FOULS {awayFouls}</span>
+              <span>Timeouts left {awayToLeft}</span>
+              <span>Fouls {awayFouls}</span>
             </div>
           </div>
         </div>
@@ -130,7 +137,15 @@ export function GameDetailPage() {
       <div className="game-detail-stack">
         <PeriodScoreTable game={game} events={events} />
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
           <div className="tabs" role="tablist">
             <button
               type="button"
@@ -139,7 +154,7 @@ export function GameDetailPage() {
               className={`tab-btn${activeTab === 'box' ? ' active' : ''}`}
               onClick={() => setActiveTab('box')}
             >
-              Box Score
+              Box score
             </button>
             <button
               type="button"
@@ -148,11 +163,11 @@ export function GameDetailPage() {
               className={`tab-btn${activeTab === 'pbp' ? ' active' : ''}`}
               onClick={() => setActiveTab('pbp')}
             >
-              Play-by-Play ({events.filter((e) => !e.voided).length})
+              Play-by-play ({events.filter((e) => !e.voided).length})
             </button>
           </div>
-          <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-            Green dot indicates active on-court lineup used for +/- calculation.
+          <span className="section-meta">
+            Green marker indicates active five on court for +/- calculation.
           </span>
         </div>
 
