@@ -763,14 +763,14 @@ a,
   border: 0;
 }
 
-.nav-mobile-status,
-.mobile-tab-bar {
+.nav-mobile-meta,
+.mobile-dock {
   display: none;
 }
 
 @media (max-width: 768px) {
   :root {
-    --nav-h: 52px;
+    --nav-h: 46px;
   }
   .top-nav {
     padding-top: env(safe-area-inset-top);
@@ -781,39 +781,31 @@ a,
   .brand-org {
     display: none;
   }
-  .nav-mobile-status {
+  .nav-mobile-meta {
     display: inline-flex;
     align-items: center;
-  }
-  .mobile-live-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
-    min-height: 32px;
-    border-radius: var(--r-sm);
-    background: var(--sig-live-soft);
-    border: 1px solid rgba(244, 63, 94, 0.45);
-    color: var(--sig-live-ink);
     font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-  }
-  .mobile-org-chip {
-    font-size: 0.72rem;
+    letter-spacing: 0.08em;
     color: var(--p-muted);
-    letter-spacing: 0.06em;
+  }
+  .nav-mobile-board {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    color: var(--p-secondary);
+    text-transform: uppercase;
   }
   .top-nav-inner {
     gap: var(--s-3);
   }
   .brand-mark {
-    font-size: 1.05rem;
+    font-size: 1rem;
     gap: 8px;
   }
   .brand-crest {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
   }
   .btn,
   .tab-btn {
@@ -832,9 +824,10 @@ a,
     padding: var(--s-4) 0 var(--s-6);
   }
   .app-shell {
-    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
   }
-  .mobile-tab-bar {
+  /* Crisp Typographic iPhone Dock — zero generic icon bloat */
+  .mobile-dock {
     position: fixed;
     left: 0;
     right: 0;
@@ -843,37 +836,37 @@ a,
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
-    background: rgba(15, 18, 23, 0.94);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: var(--p-well);
     border-top: 1px solid var(--p-line-strong);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .mobile-tab-item {
+  .mobile-dock-link {
     position: relative;
-    min-height: 54px;
+    min-height: 46px;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    font-size: 0.6875rem;
-    font-weight: 500;
-    color: var(--p-muted);
-    letter-spacing: 0.02em;
-    transition: color var(--m-in) var(--m-ease);
-  }
-  .mobile-tab-item.active {
-    color: var(--p-accent-text);
+    font-size: 0.7rem;
     font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--p-muted);
+    border-right: 1px solid var(--p-line);
+    transition: color var(--m-in) var(--m-ease), background-color var(--m-in) var(--m-ease);
   }
-  .mobile-tab-item.active::before {
+  .mobile-dock-link:last-child {
+    border-right: 0;
+  }
+  .mobile-dock-link.active {
+    color: #f0ebe1;
+    background: var(--p-surface);
+  }
+  .mobile-dock-link.active::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 20%;
-    right: 20%;
+    top: -1px;
+    left: 0;
+    right: 0;
     height: 2px;
-    background: var(--p-accent-text);
+    background: #e11d48;
   }
 }

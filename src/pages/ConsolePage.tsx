@@ -186,46 +186,38 @@ export function ConsolePage() {
   const shotFullSec = Math.round(game.rules.shot_ms / 1000)
   const shotResetSec = Math.round(game.rules.shot_reset_ms / 1000)
   const activeEventCount = events.filter((e) => !e.voided).length
-
   const periodButtons = Array.from({ length: Math.max(game.rules.periods, clocks.period) }, (_, i) => i + 1)
 
   return (
-    <div className="arena-page console-shell">
-      {/* Sticky Broadcast Console Topbar */}
-      <header className="console-topbar">
-        <div className="console-topbar-left">
-          <Link to={`/games/${game.id}`} className="btn btn-sm btn-arena">
-            ← Game
+    <div className="arena-page desk-shell">
+      {/* Slim Single-Line Architectural Header */}
+      <header className="desk-topbar">
+        <div className="desk-topbar-left">
+          <Link to={`/games/${game.id}`} className="desk-back-link mono" aria-label="Back to game">
+            ←
           </Link>
-          <img src="/iso.jpg" alt="ISO emblem" className="console-brand-crest" />
-          <div className="console-match-meta">
-            <span className="console-match-title">
-              {game.home_team.name} vs {game.away_team.name}
-            </span>
-            <span className="console-match-sub mono">
-              iGames Console · {formatPeriod(clocks.period, game.rules.periods)}
+          <img src="/iso.jpg" alt="ISO" className="desk-crest" />
+          <div className="desk-match-id">
+            <span className="desk-match-names">
+              {game.home_team.name} <em className="mono">{game.home_points}–{game.away_points}</em> {game.away_team.name}
             </span>
           </div>
           <StatusBadge status={game.status} />
         </div>
 
-        <div className="console-topbar-right">
+        <div className="desk-topbar-right">
           {!clocks.audioUnlocked ? (
-            <button
-              type="button"
-              className="btn btn-sm console-audio-btn"
-              onClick={clocks.unlockConsoleAudio}
-            >
-              Enable audio
+            <button type="button" className="desk-head-action desk-head-action--warn mono" onClick={clocks.unlockConsoleAudio}>
+              Audio off
             </button>
           ) : (
-            <span className="console-audio-ready mono">● Audio ready</span>
+            <span className="desk-audio-ok mono">Audio on</span>
           )}
 
           {game.status === 'scheduled' && (
             <button
               type="button"
-              className="btn btn-sm btn-arena-good"
+              className="desk-head-action desk-head-action--primary mono"
               onClick={() => {
                 clocks.unlockConsoleAudio()
                 void clocks.setStatus('live')
@@ -238,17 +230,17 @@ export function ConsolePage() {
           {game.status === 'live' && (
             <button
               type="button"
-              className="btn btn-sm btn-arena-danger"
+              className="desk-head-action desk-head-action--danger mono"
               onClick={() => void clocks.setStatus('final')}
               disabled={!isOrganizer}
             >
-              Finalize
+              End game
             </button>
           )}
           {game.status === 'final' && (
             <button
               type="button"
-              className="btn btn-sm btn-arena"
+              className="desk-head-action mono"
               onClick={() => void clocks.setStatus('live')}
               disabled={!isOrganizer}
             >
@@ -256,208 +248,174 @@ export function ConsolePage() {
             </button>
           )}
 
-          <Link
-            to={`/board/${game.id}`}
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-sm btn-arena console-board-link"
-          >
-            Big screen ↗
+          <Link to={`/board/${game.id}`} target="_blank" rel="noreferrer" className="desk-head-action desk-board-link mono">
+            Board ↗
           </Link>
         </div>
       </header>
 
-      {/* Mobile / iPhone Segmented Switcher (Desk | Scorers | Tape) */}
-      <nav className="console-mobile-tabs" aria-label="Console views">
+      {/* Flush Hairline Mode Rail on Mobile / Tablet (zero boxy pill wrappers) */}
+      <nav className="desk-mobile-rail mono" aria-label="Console views">
         <button
           type="button"
-          className={`console-mtab${mobilePane === 'desk' ? ' active' : ''}`}
+          className={`desk-rail-tab${mobilePane === 'desk' ? ' active' : ''}`}
           onClick={() => setMobilePane('desk')}
         >
-          Timing Desk
+          TIMING DESK
         </button>
         <button
           type="button"
-          className={`console-mtab${mobilePane === 'scorers' ? ' active' : ''}`}
+          className={`desk-rail-tab${mobilePane === 'scorers' ? ' active' : ''}`}
           onClick={() => setMobilePane('scorers')}
         >
-          Scorers (PIN)
+          SCORERS
         </button>
         <button
           type="button"
-          className={`console-mtab${mobilePane === 'tape' ? ' active' : ''}`}
+          className={`desk-rail-tab${mobilePane === 'tape' ? ' active' : ''}`}
           onClick={() => setMobilePane('tape')}
         >
-          Tape ({activeEventCount})
+          TAPE ({activeEventCount})
         </button>
       </nav>
 
       {!isOrganizer && (
-        <div className="console-banner-wrap">
-          <div className="alert alert-warn console-banner-row">
-            <span>Sign in as an ISO organizer to persist clocks, generate PINs, or change game status.</span>
-            <Link to="/admin" className="btn btn-sm btn-primary">
-              Sign in
-            </Link>
-          </div>
+        <div className="desk-notice desk-notice--warn">
+          <span>Read-only preview — organizer sign-in required to persist clocks or generate PINs.</span>
+          <Link to="/admin" className="link mono">
+            Sign in →
+          </Link>
         </div>
       )}
 
       {consoleNotice && (
-        <div className="console-banner-wrap">
-          <div className="console-notice-bar">
-            <span>{consoleNotice}</span>
-            <button
-              type="button"
-              className="btn btn-sm btn-arena"
-              onClick={() => setConsoleNotice(null)}
-            >
-              Dismiss
-            </button>
-          </div>
+        <div className="desk-notice">
+          <span>{consoleNotice}</span>
+          <button type="button" className="desk-inline-btn mono" onClick={() => setConsoleNotice(null)}>
+            Dismiss
+          </button>
         </div>
       )}
 
-      <main className="console-grid" data-mobile-pane={mobilePane}>
-        {/* Primary Column: Timing Desk + Live Scoreboard & Timeouts */}
-        <div className="console-col-primary">
-          <section className="arena-card console-clock-card stage-enter" aria-label="Clocks and buzzer control">
-            <div className="arena-card-title">
-              <span>TIMING COMMAND DESK</span>
-              <span className="console-shortcuts-bar">
-                <span className="kbd-hint">Space</span> Run/Stop · <span className="kbd-hint">R</span> {shotFullSec}s ·{' '}
-                <span className="kbd-hint">E</span> {shotResetSec}s · <span className="kbd-hint">P</span> Poss ·{' '}
-                <span className="kbd-hint">B</span> Buzz
+      {/* Flush Edge-to-Edge Swiss-Ruled Console Chassis (zero nested cards!) */}
+      <main className="desk-chassis" data-mobile-pane={mobilePane}>
+        {/* LEFT RAIL: TIMING INSTRUMENT + SCOREBOARD */}
+        <div className="desk-pane-primary">
+          {/* Section A: Flush Dual-Well LED Clocks */}
+          <section className="desk-section desk-clocks-section" aria-label="Game and shot clocks">
+            <div className="desk-section-bar mono">
+              <span>01 · TIMING</span>
+              <span className="desk-shortcuts">
+                Space Run · R {shotFullSec}s · E {shotResetSec}s · P Poss · B Buzz
               </span>
             </div>
 
-            {/* Dual Recessed LED Clock Wells */}
-            <div className="console-clocks-row">
-              <div
-                className={`clock-readout-box${clocks.gameRunning ? ' running' : ''}${clocks.gameMs === 0 ? ' expired' : ''}`}
-              >
-                <div className="clock-well-head mono">
-                  <span>GAME CLOCK · {formatPeriod(clocks.period, game.rules.periods)}</span>
-                  <span className={`clock-state-chip${clocks.gameRunning ? ' live' : clocks.gameMs === 0 ? ' expired' : ''}`}>
-                    {clocks.gameRunning ? 'RUNNING' : clocks.gameMs === 0 ? 'EXPIRED' : 'STOPPED'}
+            <div className="desk-led-split">
+              <div className={`desk-led-cell${clocks.gameRunning ? ' running' : ''}${clocks.gameMs === 0 ? ' expired' : ''}`}>
+                <div className="desk-led-meta mono">
+                  <span>GAME · {formatPeriod(clocks.period, game.rules.periods)}</span>
+                  <span className="desk-led-state">
+                    {clocks.gameRunning ? '● LIVE' : clocks.gameMs === 0 ? '0:00' : 'STOPPED'}
                   </span>
                 </div>
-                <div className="clock-digits-main">{formatGameClock(clocks.gameMs)}</div>
+                <div className="desk-digits-game mono">{formatGameClock(clocks.gameMs)}</div>
               </div>
 
-              <div
-                className={`clock-readout-box${clocks.shotRunning ? ' running' : ''}${clocks.shotMs === 0 ? ' expired' : ''}`}
-              >
-                <div className="clock-well-head mono">
-                  <span>SHOT CLOCK</span>
-                  <span className={`clock-state-chip${clocks.shotRunning ? ' live' : clocks.shotMs === 0 ? ' expired' : ''}`}>
-                    {clocks.shotRunning ? 'RUN' : clocks.shotMs === 0 ? 'VIOL' : 'HOLD'}
+              <div className={`desk-led-cell desk-led-cell--shot${clocks.shotRunning ? ' running' : ''}${clocks.shotMs === 0 ? ' expired' : ''}`}>
+                <div className="desk-led-meta mono">
+                  <span>SHOT</span>
+                  <span className="desk-led-state">
+                    {clocks.shotRunning ? '● RUN' : clocks.shotMs === 0 ? 'VIOL' : 'HOLD'}
                   </span>
                 </div>
-                <div className="clock-digits-shot">{formatShotClock(clocks.shotMs)}</div>
+                <div className="desk-digits-shot mono">{formatShotClock(clocks.shotMs)}</div>
               </div>
             </div>
 
-            {/* Dominant Hardware Primary Triggers */}
-            <div className="console-primary-controls">
+            {/* Disciplined Hardware Switch Bank (Monochrome Bone + Crimson Running State) */}
+            <div className="desk-switch-bank">
               <button
                 type="button"
-                className={`console-hw-btn console-hw-master ${clocks.gameRunning ? 'is-running' : 'is-stopped'}`}
+                className={`desk-switch desk-switch--master${clocks.gameRunning ? ' is-running' : ''}`}
                 onClick={clocks.toggleBoth}
               >
-                <span className="hw-main">{clocks.gameRunning ? 'STOP CLOCKS' : 'START CLOCKS'}</span>
-                <span className="hw-sub mono">Spacebar</span>
+                <span className="desk-switch-label">{clocks.gameRunning ? 'STOP CLOCKS' : 'START CLOCKS'}</span>
+                <span className="desk-switch-key mono">SPACE</span>
               </button>
 
               <button
                 type="button"
-                className="console-hw-btn console-hw-reset24"
+                className="desk-switch"
                 onClick={() => clocks.resetShotClock(game.rules.shot_ms)}
               >
-                <span className="hw-main mono">{shotFullSec}s</span>
-                <span className="hw-sub">Full reset [R]</span>
+                <span className="desk-switch-label mono">{shotFullSec}s</span>
+                <span className="desk-switch-key mono">RESET [R]</span>
               </button>
 
               <button
                 type="button"
-                className="console-hw-btn console-hw-reset14"
+                className="desk-switch"
                 onClick={() => clocks.resetShotClock(game.rules.shot_reset_ms)}
               >
-                <span className="hw-main mono">{shotResetSec}s</span>
-                <span className="hw-sub">Off-reb [E]</span>
+                <span className="desk-switch-label mono">{shotResetSec}s</span>
+                <span className="desk-switch-key mono">OFF-REB [E]</span>
               </button>
             </div>
 
-            {/* Grouped Utility Strip 1: Horn / Shot Hold */}
-            <div className="console-util-strip">
-              <div className="console-util-group">
-                <button
-                  type="button"
-                  className="btn btn-sm btn-arena-danger"
-                  onClick={clocks.triggerGameBuzzer}
-                >
-                  Game buzzer
+            {/* Flush Ruled Utility Matrix: Horn / Shot Hold / Nudge / Exact Time */}
+            <div className="desk-tools-grid">
+              <div className="desk-tool-group">
+                <button type="button" className="desk-key desk-key--signal" onClick={clocks.triggerGameBuzzer}>
+                  Buzzer
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-arena"
-                  onClick={clocks.triggerShotHorn}
-                >
+                <button type="button" className="desk-key" onClick={clocks.triggerShotHorn}>
                   Shot horn
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-arena"
-                  onClick={clocks.toggleShotClock}
-                >
-                  {clocks.shotRunning ? 'Hold shot' : 'Resume shot'}
+                <button type="button" className="desk-key" onClick={clocks.toggleShotClock}>
+                  {clocks.shotRunning ? 'Hold shot' : 'Run shot'}
                 </button>
               </div>
 
-              {/* Grouped Utility Strip 2: Precision Nudge + Exact Set */}
-              <div className="console-util-group">
-                <div className="console-nudge-cluster">
-                  <button type="button" className="btn btn-sm btn-arena mono" onClick={() => clocks.adjustGameClock(-1000)}>
-                    -1s
-                  </button>
-                  <button type="button" className="btn btn-sm btn-arena mono" onClick={() => clocks.adjustGameClock(1000)}>
-                    +1s
-                  </button>
-                  <button type="button" className="btn btn-sm btn-arena mono" onClick={() => clocks.adjustGameClock(-100)}>
-                    -.1
-                  </button>
-                  <button type="button" className="btn btn-sm btn-arena mono" onClick={() => clocks.adjustGameClock(100)}>
-                    +.1
-                  </button>
-                </div>
-
-                <form onSubmit={handleCustomClockSubmit} className="console-set-form">
+              <div className="desk-tool-group">
+                <button type="button" className="desk-key mono" onClick={() => clocks.adjustGameClock(-1000)}>
+                  -1s
+                </button>
+                <button type="button" className="desk-key mono" onClick={() => clocks.adjustGameClock(1000)}>
+                  +1s
+                </button>
+                <button type="button" className="desk-key mono" onClick={() => clocks.adjustGameClock(-100)}>
+                  -.1
+                </button>
+                <button type="button" className="desk-key mono" onClick={() => clocks.adjustGameClock(100)}>
+                  +.1
+                </button>
+                <form onSubmit={handleCustomClockSubmit} className="desk-set-inline">
                   <input
                     type="text"
                     inputMode="numeric"
-                    className="input mono console-time-input"
+                    className="desk-time-field mono"
                     aria-label="Set exact game clock (MM:SS or seconds)"
                     placeholder="MM:SS"
                     value={customClockInput}
                     onChange={(e) => setCustomClockInput(e.target.value)}
                   />
-                  <button type="submit" className="btn btn-sm btn-arena">
+                  <button type="submit" className="desk-key">
                     Set
                   </button>
                 </form>
               </div>
             </div>
 
-            {/* Period Selector Bar */}
-            <div className="console-period-bar">
-              <span className="console-period-lbl mono">PERIOD</span>
-              <div className="console-period-pills">
+            {/* Period Selector Strip */}
+            <div className="desk-period-row">
+              <span className="desk-period-tag mono">PERIOD</span>
+              <div className="desk-period-strip">
                 {periodButtons.map((p) => (
                   <button
                     key={p}
                     type="button"
                     aria-pressed={clocks.period === p}
-                    className={`btn btn-sm mono ${clocks.period === p ? 'btn-arena-accent' : 'btn-arena'}`}
+                    className={`desk-period-btn mono${clocks.period === p ? ' active' : ''}`}
                     onClick={() => clocks.setPeriod(p)}
                   >
                     {formatPeriod(p, game.rules.periods)}
@@ -465,48 +423,50 @@ export function ConsolePage() {
                 ))}
                 <button
                   type="button"
-                  className="btn btn-sm btn-arena mono"
+                  className="desk-period-btn mono"
                   onClick={() => clocks.setPeriod(clocks.period + 1)}
                 >
-                  + OT
+                  +OT
                 </button>
               </div>
             </div>
           </section>
 
-          {/* Zone 2: Live Scoreboard, Team Fouls, Possession & Timeouts */}
-          <section className="arena-card" aria-label="Score, fouls, possession, and timeouts">
-            <div className="arena-card-title">
-              <span>LIVE SCORE, POSSESSION & TIMEOUTS</span>
-              <span className="mono">
-                Bonus at {game.rules.team_foul_bonus} PF · Foul-out {game.rules.foul_out}
-              </span>
+          {/* Section B: Flush Score, Fouls, Timeouts & Possession Strip */}
+          <section className="desk-section" aria-label="Score, fouls, possession, and timeouts">
+            <div className="desk-section-bar mono">
+              <span>02 · SCORE & POSSESSION</span>
+              <span>BONUS {game.rules.team_foul_bonus} PF · OUT {game.rules.foul_out} PF</span>
             </div>
 
-            <div className="console-score-strip">
+            <div className="desk-score-grid">
               <div
-                className={`console-team-box${clocks.possession === 'home' ? ' has-poss' : ''}`}
+                className={`desk-team-col${clocks.possession === 'home' ? ' is-poss' : ''}`}
                 style={{ '--team-color': game.home_team.color } as React.CSSProperties}
               >
-                <div className="console-team-header">
-                  <strong>{game.home_team.name}</strong>
-                  <span className="mono console-side-tag">HOME</span>
+                <div className="desk-team-top">
+                  <div className="desk-team-name-row">
+                    <span className="desk-team-bar" />
+                    <strong className="desk-team-name">{game.home_team.name}</strong>
+                  </div>
+                  <span className="desk-team-pts mono">{game.home_points}</span>
                 </div>
-                <div className="console-team-score">{game.home_points}</div>
-                <div className="console-team-meters">
-                  <div className="console-meter-row">
-                    <span className="mono">PF {homeFouls}</span>
+
+                <div className="desk-team-telemetry mono">
+                  <div className="desk-meter-line">
+                    <span>PF {homeFouls}</span>
                     <ConsoleFoulPips fouls={homeFouls} bonusAt={game.rules.team_foul_bonus} />
                     {homeBonus && <span className="bonus-tag">BONUS</span>}
                   </div>
-                  <div className="console-meter-row">
-                    <span className="mono">TO {homeToLeft}/{maxTo}</span>
+                  <div className="desk-meter-line">
+                    <span>TO {homeToLeft}/{maxTo}</span>
                     <ConsoleTimeoutPips remaining={homeToLeft} total={maxTo} />
                   </div>
                 </div>
+
                 <button
                   type="button"
-                  className="btn btn-sm btn-arena console-to-btn"
+                  className="desk-to-trigger mono"
                   onClick={() => void handleRecordTimeout('home')}
                   disabled={!isOrganizer || homeToLeft <= 0}
                 >
@@ -514,14 +474,13 @@ export function ConsolePage() {
                 </button>
               </div>
 
-              {/* Center Possession Toggle */}
-              <div className="console-poss-box">
-                <span className="console-poss-lbl mono">POSSESSION</span>
-                <div className="console-poss-arrows">
+              <div className="desk-poss-col">
+                <span className="desk-poss-caption mono">POSS</span>
+                <div className="desk-poss-toggle">
                   <button
                     type="button"
                     aria-pressed={clocks.possession === 'home'}
-                    className={`console-poss-btn${clocks.possession === 'home' ? ' active' : ''}`}
+                    className={`desk-poss-dir${clocks.possession === 'home' ? ' active' : ''}`}
                     onClick={() => clocks.setPossession('home')}
                     aria-label="Home possession"
                   >
@@ -530,45 +489,45 @@ export function ConsolePage() {
                   <button
                     type="button"
                     aria-pressed={clocks.possession === 'away'}
-                    className={`console-poss-btn${clocks.possession === 'away' ? ' active' : ''}`}
+                    className={`desk-poss-dir${clocks.possession === 'away' ? ' active' : ''}`}
                     onClick={() => clocks.setPossession('away')}
                     aria-label="Away possession"
                   >
                     ▶
                   </button>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-arena"
-                  onClick={() => clocks.setPossession(null)}
-                >
+                <button type="button" className="desk-inline-btn mono" onClick={() => clocks.setPossession(null)}>
                   Clear
                 </button>
               </div>
 
               <div
-                className={`console-team-box${clocks.possession === 'away' ? ' has-poss' : ''}`}
+                className={`desk-team-col${clocks.possession === 'away' ? ' is-poss' : ''}`}
                 style={{ '--team-color': game.away_team.color } as React.CSSProperties}
               >
-                <div className="console-team-header">
-                  <strong>{game.away_team.name}</strong>
-                  <span className="mono console-side-tag">AWAY</span>
+                <div className="desk-team-top">
+                  <div className="desk-team-name-row">
+                    <span className="desk-team-bar" />
+                    <strong className="desk-team-name">{game.away_team.name}</strong>
+                  </div>
+                  <span className="desk-team-pts mono">{game.away_points}</span>
                 </div>
-                <div className="console-team-score">{game.away_points}</div>
-                <div className="console-team-meters">
-                  <div className="console-meter-row">
-                    <span className="mono">PF {awayFouls}</span>
+
+                <div className="desk-team-telemetry mono">
+                  <div className="desk-meter-line">
+                    <span>PF {awayFouls}</span>
                     <ConsoleFoulPips fouls={awayFouls} bonusAt={game.rules.team_foul_bonus} />
                     {awayBonus && <span className="bonus-tag">BONUS</span>}
                   </div>
-                  <div className="console-meter-row">
-                    <span className="mono">TO {awayToLeft}/{maxTo}</span>
+                  <div className="desk-meter-line">
+                    <span>TO {awayToLeft}/{maxTo}</span>
                     <ConsoleTimeoutPips remaining={awayToLeft} total={maxTo} />
                   </div>
                 </div>
+
                 <button
                   type="button"
-                  className="btn btn-sm btn-arena console-to-btn"
+                  className="desk-to-trigger mono"
                   onClick={() => void handleRecordTimeout('away')}
                   disabled={!isOrganizer || awayToLeft <= 0}
                 >
@@ -579,14 +538,14 @@ export function ConsolePage() {
           </section>
         </div>
 
-        {/* Secondary Column: Phone Scorer QR/PIN Access + Live Event Tape */}
-        <div className="console-col-secondary">
-          <section className="arena-card console-scorers-card" aria-label="Phone scorer QR and PIN access">
-            <div className="arena-card-title">
-              <span>PHONE SCORER ACCESS (QR & 4-DIGIT PIN)</span>
-              <span className="mono">6h validity</span>
+        {/* RIGHT RAIL: FLUSH SCORER ACCESS + EVENT TAPE */}
+        <div className="desk-pane-secondary">
+          <section className="desk-section desk-scorers-section" aria-label="Phone scorer access">
+            <div className="desk-section-bar mono">
+              <span>03 · PHONE SCORERS</span>
+              <span>6H PIN VALIDITY</span>
             </div>
-            <div className="qr-grid">
+            <div className="desk-qr-split">
               <QrPinCard
                 gameId={game.id}
                 side="home"
@@ -606,7 +565,7 @@ export function ConsolePage() {
             </div>
           </section>
 
-          <div className="console-tape-card">
+          <section className="desk-section desk-tape-section" aria-label="Live game event tape">
             <EventFeed
               game={game}
               roster={roster}
@@ -616,7 +575,7 @@ export function ConsolePage() {
               onVoid={(id) => void handleVoidEvent(id)}
               maxItems={14}
             />
-          </div>
+          </section>
         </div>
       </main>
     </div>
