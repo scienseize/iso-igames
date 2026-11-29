@@ -89,6 +89,9 @@ export function ConsolePage() {
       } else if (e.key.toLowerCase() === 'e') {
         e.preventDefault()
         clocks.resetShotClock(game.rules.shot_reset_ms)
+      } else if (e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        clocks.toggleShotClock()
       } else if (e.key.toLowerCase() === 'p') {
         e.preventDefault()
         clocks.togglePossession()
@@ -320,7 +323,7 @@ export function ConsolePage() {
             <div className="desk-section-bar mono">
               <span>01 · TIMING</span>
               <span className="desk-shortcuts">
-                Space Run · R {shotFullSec}s · E {shotResetSec}s · P Poss · B Buzz
+                Space Run · R {shotFullSec}s · E {shotResetSec}s · S Shot · P Poss · B Buzz
               </span>
             </div>
 
@@ -386,7 +389,7 @@ export function ConsolePage() {
                   Shot horn
                 </button>
                 <button type="button" className="desk-key" onClick={clocks.toggleShotClock}>
-                  {clocks.shotRunning ? 'Hold shot' : 'Run shot'}
+                  {clocks.shotRunning ? 'Hold shot' : 'Run shot'} [S]
                 </button>
               </div>
 
