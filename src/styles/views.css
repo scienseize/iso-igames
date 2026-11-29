@@ -1459,7 +1459,8 @@
   display: flex;
   padding: clamp(8px, 1vw, 14px);
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   user-select: none;
 }
 
@@ -1527,6 +1528,8 @@
 
 /* Lower Home & Away Team Cards */
 .board-team-panel {
+  container-type: inline-size;
+  container-name: board-team;
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -1648,6 +1651,7 @@
   align-items: center;
   gap: clamp(8px, 0.9vw, 14px);
   min-width: 0;
+  max-width: 100%;
 }
 
 .board-fouls-group--away,
@@ -1722,6 +1726,69 @@
   border-color: var(--team-ink, #6b93e0);
 }
 
+/* Stack fouls and timeouts cleanly when a team card is too narrow for one row (e.g. 721x600 with 4 timeouts) */
+@container board-team (max-width: 390px) {
+  .board-team-footer {
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 12px;
+  }
+
+  .board-team-footer--home {
+    align-items: flex-start;
+  }
+
+  .board-team-footer--away {
+    align-items: flex-end;
+  }
+
+  .board-meta-group {
+    gap: 7px;
+  }
+}
+
+/* Compact indicators for narrow phone cards (e.g. 320x568 with 3 or 4 timeouts) */
+@container board-team (max-width: 210px) {
+  .board-team-footer {
+    gap: 5px;
+    padding: 7px 8px;
+  }
+
+  .board-meta-group {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .board-fouls-group--away,
+  .board-timeouts-group--away {
+    justify-content: flex-end;
+  }
+
+  .board-meta-label {
+    font-size: 0.54rem;
+    letter-spacing: 0.08em;
+  }
+
+  .board-foul-circles {
+    gap: 4px;
+  }
+
+  .board-foul-circle {
+    width: 8px;
+    height: 8px;
+  }
+
+  .board-timeout-pills {
+    gap: 3px;
+  }
+
+  .board-timeout-pill {
+    width: 11px;
+    height: 6px;
+    border-radius: 2px;
+  }
+}
+
 /* Bottom Center Period Strip */
 .board-period-panel {
   grid-column: 2;
@@ -1775,7 +1842,7 @@
 @media (max-width: 720px) {
   .board-chassis {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(140px, 34fr) minmax(220px, 52fr) minmax(60px, 14fr);
+    grid-template-rows: minmax(0, 32fr) minmax(0, 54fr) minmax(42px, 14fr);
   }
 
   .board-clock-panel {
@@ -1794,25 +1861,16 @@
   }
 
   .board-team-header {
-    padding: 14px 12px 0;
+    padding: clamp(10px, 2.2vh, 14px) clamp(8px, 2.5vw, 12px) 0;
+  }
+
+  .board-team-title {
+    font-size: clamp(0.75rem, min(2.4vh, 3.2vw), 1.1rem);
+    letter-spacing: 0.1em;
   }
 
   .board-score-well {
-    padding: 0 12px;
-  }
-
-  .board-team-footer {
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 12px;
-  }
-
-  .board-team-footer--home {
-    align-items: flex-start;
-  }
-
-  .board-team-footer--away {
-    align-items: flex-end;
+    padding: 0 clamp(8px, 2.5vw, 12px);
   }
 
   .board-period-panel {
@@ -1837,11 +1895,11 @@
   }
 
   .board-period-digits {
-    font-size: clamp(1.6rem, 6vw, 2.4rem);
+    font-size: clamp(1.35rem, min(6vh, 6vw), 2.2rem);
   }
 
   .board-period-digits.is-ot {
-    font-size: clamp(1.2rem, 5vw, 1.9rem);
+    font-size: clamp(1.1rem, min(5vh, 5vw), 1.8rem);
   }
 }
 
