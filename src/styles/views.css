@@ -2944,26 +2944,26 @@
   margin: 10px 0 0;
   font-family: var(--font-headline);
   font-weight: 700;
-  font-size: clamp(2.4rem, 5vw, 4.4rem);
-  line-height: 1.02;
-  letter-spacing: -0.015em;
-  text-transform: uppercase;
+  font-size: clamp(2.1rem, 4.4vw, 3.8rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   color: #f0ebe1;
-  padding-bottom: 2px;
+  padding-bottom: 3px;
 }
 
 .story-serif-title em {
+  font-family: var(--font-home-body);
   font-style: italic;
-  font-weight: 600;
-  color: rgba(240, 235, 225, 0.58);
+  font-weight: 400;
+  color: rgba(240, 235, 225, 0.64);
 }
 
 .story-serif-title--xl {
-  font-size: clamp(2.8rem, 6vw, 5.4rem);
+  font-size: clamp(2.4rem, 5.2vw, 4.6rem);
 }
 
 .story-serif-title--md {
-  font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+  font-size: clamp(1.7rem, 2.8vw, 2.45rem);
 }
 
 .story-chapter-head {
@@ -3319,29 +3319,29 @@
 }
 
 .origin-italic-callout {
-  font-family: var(--font-headline);
+  font-family: var(--font-home-body);
   font-weight: 700;
   font-style: italic;
-  font-size: clamp(3.4rem, 6.4vw, 5.8rem);
-  line-height: 1.04;
+  font-size: clamp(2.8rem, 5.6vw, 4.9rem);
+  line-height: 1.08;
   padding-bottom: 4px;
-  text-transform: uppercase;
   color: #f0ebe1;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .origin-lead {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--t-small);
+  font-family: var(--font-home-body);
+  font-size: var(--t-body);
   color: var(--p-secondary);
 }
 
 .origin-body {
   margin: 0;
-  font-size: var(--t-body);
+  font-family: var(--font-home-body);
+  font-size: var(--t-small);
   color: var(--p-muted);
-  line-height: 1.6;
+  line-height: 1.68;
 }
 
 .origin-metrics-row {
@@ -3638,8 +3638,8 @@
 
 .quarter-narrative {
   margin: 4px 0;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-family: var(--font-home-body);
+  font-size: 0.92rem;
   line-height: 1.72;
   color: var(--p-secondary);
   max-width: 48ch;
@@ -3937,10 +3937,9 @@
   cursor: pointer;
   font-family: var(--font-headline);
   font-weight: 700;
-  text-transform: uppercase;
-  font-size: clamp(2.8rem, 7vw, 6.2rem);
-  line-height: 0.96;
-  letter-spacing: -0.015em;
+  font-size: clamp(2.4rem, 6vw, 5.2rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
   color: rgba(240, 235, 225, 0.42);
   transition: color 180ms var(--m-ease), transform 180ms var(--m-ease);
 }
@@ -4637,19 +4636,18 @@
 }
 
 .standouts-punch-sub {
-  font-family: var(--font-display);
+  font-family: var(--font-home-body);
   font-style: italic;
-  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  font-size: clamp(0.98rem, 1.45vw, 1.18rem);
   color: var(--p-muted);
 }
 
 .standouts-punch-big {
   font-family: var(--font-headline);
   font-weight: 700;
-  text-transform: uppercase;
-  font-size: clamp(2.1rem, 4.2vw, 3.6rem);
-  line-height: 1.02;
-  letter-spacing: -0.015em;
+  font-size: clamp(1.85rem, 3.8vw, 3.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   color: #f0ebe1;
 }
 
@@ -4748,5 +4746,512 @@
   }
   .flow-end-dot {
     opacity: 1 !important;
+  }
+}
+
+/* ============================================================================
+   UPGRADED OPERATOR CONSOLE HARDWARE DECK & IPHONE MOBILE ERGONOMICS
+   ============================================================================ */
+.console-shell {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.console-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 8px var(--s-4);
+  padding-top: calc(8px + env(safe-area-inset-top));
+}
+
+.console-brand-crest {
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  background: #f8fafc;
+  border-radius: var(--r-sm);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.console-match-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.console-match-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.console-match-sub {
+  font-size: 0.7rem;
+  color: var(--p-muted);
+}
+
+.console-audio-btn {
+  background: var(--sig-warn-soft);
+  color: var(--sig-warn-ink);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+}
+
+.console-audio-ready {
+  font-size: 0.72rem;
+  color: var(--sig-good-ink);
+  padding: 4px 8px;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: var(--r-sm);
+  background: var(--sig-good-soft);
+}
+
+.console-mobile-tabs {
+  display: none;
+}
+
+.console-banner-wrap {
+  max-width: 1440px;
+  width: 100%;
+  margin: 12px auto 0;
+  padding: 0 var(--s-4);
+}
+
+.console-banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.console-notice-bar {
+  background: var(--p-raised);
+  border: 1px solid var(--p-line-strong);
+  border-radius: var(--r-sm);
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-small);
+}
+
+.console-col-primary,
+.console-col-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+.clock-well-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--p-muted);
+}
+
+.clock-state-chip {
+  padding: 1px 6px;
+  border-radius: var(--r-sm);
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--p-secondary);
+}
+
+.clock-state-chip.live {
+  background: var(--sig-good-soft);
+  border-color: rgba(34, 197, 94, 0.5);
+  color: var(--sig-good-ink);
+}
+
+.clock-state-chip.expired {
+  background: var(--sig-live-soft);
+  border-color: rgba(244, 63, 94, 0.55);
+  color: var(--sig-live-ink);
+}
+
+/* Tactile Hardware Timing Switches */
+.console-hw-btn {
+  min-height: 62px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--p-line-strong);
+  border-bottom-width: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: transform var(--m-press) var(--m-ease), background-color var(--m-in) var(--m-ease);
+}
+
+.console-hw-btn:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.console-hw-master.is-stopped {
+  background: #16a34a;
+  border-color: #22c55e;
+  border-bottom-color: #14532d;
+  color: #f8fafc;
+}
+
+.console-hw-master.is-stopped:hover {
+  background: #15803d;
+}
+
+.console-hw-master.is-running {
+  background: #dc2626;
+  border-color: #f87171;
+  border-bottom-color: #7f1d1d;
+  color: #f8fafc;
+}
+
+.console-hw-master.is-running:hover {
+  background: #b91c1c;
+}
+
+.console-hw-reset24 {
+  background: var(--p-action);
+  border-color: #3b82f6;
+  border-bottom-color: #074685;
+  color: #f8fafc;
+}
+
+.console-hw-reset24:hover {
+  background: var(--p-accent-hover);
+}
+
+.console-hw-reset14 {
+  background: var(--p-raised);
+  border-color: var(--p-line-strong);
+  border-bottom-color: #0b0e13;
+  color: var(--p-ink);
+}
+
+.console-hw-reset14:hover {
+  background: var(--p-hover);
+}
+
+.hw-main {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+
+.hw-sub {
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+
+.console-util-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+
+.console-util-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.console-nudge-cluster {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.console-set-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.console-time-input {
+  width: 92px;
+  min-height: 36px;
+  padding: 0 8px;
+  background: var(--p-well);
+  border-color: var(--p-line-strong);
+  color: var(--p-ink);
+}
+
+.console-period-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--p-line);
+}
+
+.console-period-lbl {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--p-muted);
+}
+
+.console-period-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Scoreboard + Foul/TO Pips + Possession Hardware Switch */
+.console-team-box.has-poss {
+  border-color: var(--p-line-strong);
+  background: #10151d;
+}
+
+.console-side-tag {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--p-muted);
+}
+
+.console-team-meters {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.console-meter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--p-secondary);
+}
+
+.console-to-btn {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.console-poss-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+
+.console-poss-lbl {
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  color: var(--p-muted);
+}
+
+.console-poss-arrows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.console-poss-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--p-line-strong);
+  border-bottom-width: 3px;
+  background: var(--p-raised);
+  color: var(--p-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.console-poss-btn.active {
+  background: var(--p-action);
+  border-color: var(--p-accent-text);
+  border-bottom-color: #074685;
+  color: #f8fafc;
+}
+
+/* ============================================================================
+   IPHONE & MOBILE RESPONSIVE REFINEMENTS (375px / 390px / 430px)
+   ============================================================================ */
+@media (max-width: 1024px) {
+  .console-shortcuts-bar {
+    display: none;
+  }
+  .console-mobile-tabs {
+    position: sticky;
+    top: calc(54px + env(safe-area-inset-top));
+    z-index: 35;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--p-well);
+    border-bottom: 1px solid var(--p-line-strong);
+    padding: 6px 12px;
+    gap: 6px;
+  }
+  .console-mtab {
+    min-height: 40px;
+    border-radius: var(--r-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--p-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .console-mtab.active {
+    background: var(--p-surface);
+    border-color: var(--p-line-strong);
+    color: var(--p-ink);
+  }
+  .console-grid[data-mobile-pane='desk'] .console-col-secondary {
+    display: none;
+  }
+  .console-grid[data-mobile-pane='scorers'] .console-col-primary,
+  .console-grid[data-mobile-pane='scorers'] .console-tape-card {
+    display: none;
+  }
+  .console-grid[data-mobile-pane='tape'] .console-col-primary,
+  .console-grid[data-mobile-pane='tape'] .console-scorers-card {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .console-grid {
+    padding: 12px;
+    gap: 12px;
+  }
+  .console-topbar {
+    position: static;
+    padding: 8px 12px;
+    padding-top: calc(8px + env(safe-area-inset-top));
+    gap: 8px;
+  }
+  .console-mobile-tabs {
+    top: env(safe-area-inset-top);
+  }
+  .console-board-link,
+  .hw-sub {
+    display: none;
+  }
+  .clock-well-head {
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    gap: 4px;
+  }
+  .clock-well-head > span:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Keep Game + Shot clocks side-by-side on iPhone for instant glance! */
+  .console-clocks-row {
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 8px;
+  }
+  .clock-readout-box {
+    padding: 10px 8px;
+  }
+  .clock-digits-main,
+  .clock-digits-shot {
+    font-size: clamp(2.1rem, 9vw, 2.75rem);
+  }
+  /* Master Start/Stop spans full top row; 24s and 14s split the bottom row evenly! */
+  .console-primary-controls {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .console-hw-master {
+    grid-column: 1 / -1;
+    min-height: 60px;
+  }
+  .console-hw-reset24,
+  .console-hw-reset14 {
+    min-height: 54px;
+  }
+  .console-util-strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .console-util-group {
+    justify-content: space-between;
+  }
+  .console-time-input {
+    width: 84px;
+    min-height: 44px;
+  }
+  .console-poss-box {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--p-well);
+    border: 1px solid var(--p-line);
+    border-radius: var(--r-sm);
+  }
+  /* iPhone Homepage Hero Compact Fit */
+  .story-switcher-bar {
+    top: calc(var(--nav-h) + env(safe-area-inset-top));
+  }
+  .story-hero {
+    min-height: auto;
+    padding: 20px 0 28px;
+  }
+  .story-hero-inner {
+    gap: 18px;
+  }
+  .editorial-score-row {
+    padding: 12px 0;
+  }
+  .editorial-team-name {
+    font-size: 1.05rem;
+  }
+  .monument-figure {
+    font-size: clamp(4.2rem, 18vw, 5.8rem);
+  }
+  .story-hero-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .story-hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0 10px;
+    font-size: 0.82rem;
+  }
+  /* Game Detail Utility & Tabs on iPhone */
+  .detail-utility-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .detail-ops-links {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+  .box-controls-bar .tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
   }
 }

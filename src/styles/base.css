@@ -30,6 +30,14 @@ textarea {
   color: inherit;
 }
 
+button,
+a,
+[role='tab'],
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 :focus-visible {
   outline: 2px solid var(--p-accent-text);
   outline-offset: 2px;
@@ -755,13 +763,46 @@ textarea {
   border: 0;
 }
 
+.nav-mobile-status,
+.mobile-tab-bar {
+  display: none;
+}
+
 @media (max-width: 768px) {
   :root {
-    --nav-h: 54px;
+    --nav-h: 52px;
+  }
+  .top-nav {
+    padding-top: env(safe-area-inset-top);
+    height: calc(var(--nav-h) + env(safe-area-inset-top));
   }
   .nav-right,
+  .nav-links,
   .brand-org {
     display: none;
+  }
+  .nav-mobile-status {
+    display: inline-flex;
+    align-items: center;
+  }
+  .mobile-live-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    min-height: 32px;
+    border-radius: var(--r-sm);
+    background: var(--sig-live-soft);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: var(--sig-live-ink);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .mobile-org-chip {
+    font-size: 0.72rem;
+    color: var(--p-muted);
+    letter-spacing: 0.06em;
   }
   .top-nav-inner {
     gap: var(--s-3);
@@ -774,18 +815,65 @@ textarea {
     width: 28px;
     height: 28px;
   }
-  .nav-links {
-    gap: var(--s-3);
-  }
-  .nav-link {
-    font-size: var(--t-small);
-    min-height: 44px;
-  }
   .btn,
   .tab-btn {
     min-height: 44px;
   }
+  /* Prevent iOS Safari auto-zoom on form fields */
+  .input,
+  .select,
+  input[type='search'],
+  input[type='text'],
+  input[type='number'],
+  input[type='email'] {
+    font-size: 16px;
+  }
   .page-main {
     padding: var(--s-4) 0 var(--s-6);
+  }
+  .app-shell {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  .mobile-tab-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: rgba(15, 18, 23, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--p-line-strong);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .mobile-tab-item {
+    position: relative;
+    min-height: 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--p-muted);
+    letter-spacing: 0.02em;
+    transition: color var(--m-in) var(--m-ease);
+  }
+  .mobile-tab-item.active {
+    color: var(--p-accent-text);
+    font-weight: 600;
+  }
+  .mobile-tab-item.active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 20%;
+    right: 20%;
+    height: 2px;
+    background: var(--p-accent-text);
   }
 }

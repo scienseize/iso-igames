@@ -58,7 +58,8 @@
   --sig-shot: #ff4d4f;
 
   /* Typography */
-  --font-headline: 'Barlow Condensed', 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-headline: 'Sreda', 'Arvo', Georgia, serif;
+  --font-home-body: 'Arvo', 'Sreda', Georgia, serif;
   --font-display: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-text: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
