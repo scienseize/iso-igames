@@ -1480,7 +1480,7 @@
   opacity: 1;
 }
 
-/* Unified Full-Height 3-Column Arena Grid: HOME | CLOCK + PERIOD | GUEST */
+/* Unified Full-Height 3-Column Arena Grid: HOME | DOMINANT CLOCK + COMPACT PERIOD | GUEST */
 .board-chassis {
   width: 100%;
   height: 100%;
@@ -1489,7 +1489,7 @@
   border: 2px solid var(--p-line-strong);
   border-radius: 4px;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.48fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.85fr) minmax(0, 0.95fr);
   align-items: stretch;
   overflow: hidden;
 }
@@ -1595,68 +1595,77 @@
   font-size: min(94cqh, 46cqw);
 }
 
-/* Bonus Indicator Footer Row */
-.board-bonus-row {
+/* 5-Circle Team Fouls Footer Row */
+.board-fouls-row {
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.2vw, 18px);
-}
-
-.board-bonus-row--home {
-  justify-content: flex-start;
-}
-
-.board-bonus-row--away {
-  justify-content: flex-end;
-}
-
-.board-lamp-well {
-  width: clamp(36px, min(6.2vh, 3.8vw), 62px);
-  height: clamp(36px, min(6.2vh, 3.8vw), 62px);
+  justify-content: space-between;
+  gap: clamp(6px, 0.8vw, 14px);
+  padding: clamp(6px, 0.9vh, 12px) clamp(8px, 0.9vw, 14px);
   background: #06080c;
-  border: 1px solid rgba(241, 245, 249, 0.22);
+  border: 1px solid rgba(241, 245, 249, 0.16);
   border-radius: 3px;
-  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.board-fouls-row--away {
+  flex-direction: row-reverse;
+}
+
+.board-fouls-row.penalty {
+  border-color: rgba(255, 77, 79, 0.65);
+}
+
+.board-foul-circles {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  gap: clamp(4px, 0.6vw, 12px);
+  min-width: 0;
 }
 
-.board-lamp-dot {
-  width: 56%;
-  height: 56%;
+.board-foul-circle {
+  width: clamp(14px, min(3.8vh, 1.9vw), 38px);
+  height: clamp(14px, min(3.8vh, 1.9vw), 38px);
   border-radius: 50%;
-  background: rgba(241, 245, 249, 0.1);
-  transition: background-color 140ms var(--m-ease), box-shadow 140ms var(--m-ease);
+  background: rgba(241, 245, 249, 0.08);
+  border: 2px solid rgba(241, 245, 249, 0.22);
+  flex-shrink: 0;
+  transition: background-color 140ms var(--m-ease), border-color 140ms var(--m-ease), box-shadow 140ms var(--m-ease);
 }
 
-.board-bonus-row.lit .board-lamp-well {
-  border-color: rgba(251, 191, 36, 0.75);
-}
-
-.board-bonus-row.lit .board-lamp-dot {
+.board-foul-circle.lit {
   background: var(--sig-clock);
-  box-shadow: 0 0 16px rgba(251, 191, 36, 0.75);
+  border-color: #fde68a;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+}
+
+.board-foul-circle.lit.penalty {
+  background: var(--sig-shot);
+  border-color: #fca5a5;
+  box-shadow: 0 0 14px rgba(255, 77, 79, 0.72);
 }
 
 .board-indicator-label {
   font-family: var(--font-display);
-  font-size: clamp(1.2rem, min(4.2vh, 2.7vw), 3rem);
+  font-size: clamp(0.75rem, min(2.5vh, 1.3vw), 1.9rem);
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: var(--p-muted);
   line-height: 1;
+  flex-shrink: 0;
   transition: color 140ms var(--m-ease);
 }
 
-.board-bonus-row.lit .board-indicator-label {
-  color: #f8fafc;
+.board-fouls-row.penalty .board-indicator-label {
+  color: #fca5a5;
 }
 
-/* Center Full-Height Stack: Framed Clock Bay (Top) + Period & Poss (Bottom) */
+/* Center Full-Height Stack: Dominant Framed Clock Bay (Top ~66%) + Compact Period & Poss (Bottom ~34%) */
 .board-center-stack {
   display: grid;
-  grid-template-rows: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  grid-template-rows: minmax(0, 1.85fr) minmax(0, 0.95fr);
   border-left: 2px solid var(--p-line-strong);
   border-right: 2px solid var(--p-line-strong);
   min-width: 0;
@@ -1665,7 +1674,7 @@
 
 .board-clock-frame {
   display: flex;
-  padding: clamp(10px, 1.3vw, 20px);
+  padding: clamp(8px, 1.1vw, 18px);
   border-bottom: 2px solid var(--p-line-strong);
   min-width: 0;
   min-height: 0;
@@ -1683,7 +1692,7 @@
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
-  font-size: min(98cqh, 38cqw);
+  font-size: min(94cqh, 40cqw);
   font-weight: 800;
   line-height: 0.85;
   letter-spacing: -0.025em;
@@ -1692,28 +1701,30 @@
 }
 
 .board-clock-digits.is-5char {
-  font-size: min(94cqh, 30.5cqw);
+  font-size: min(90cqh, 31.5cqw);
 }
 
 .board-clock-frame.urgent .board-clock-digits {
   color: var(--sig-shot);
 }
 
-/* Lower Center Bay: PERIOD label + POSS arrows + tall PERIOD digit well */
+/* Lower Center Bay: Compact PERIOD well flanked by POSS arrows */
 .board-period-bay {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  padding: clamp(10px, 1.5vh, 22px) clamp(12px, 1.5vw, 24px);
-  gap: clamp(8px, 1.2vh, 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 1.2vh, 18px) clamp(12px, 1.6vw, 28px);
+  gap: clamp(6px, 1vh, 14px);
   min-width: 0;
   min-height: 0;
 }
 
 .board-period-heading {
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, min(4.4vh, 2.7vw), 3.1rem);
+  font-size: clamp(0.95rem, min(2.8vh, 1.75vw), 2rem);
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: var(--p-secondary);
   text-align: center;
   line-height: 1;
@@ -1721,27 +1732,31 @@
 
 .board-period-cluster {
   width: 100%;
-  height: 100%;
-  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.26fr) minmax(0, 0.72fr);
-  align-items: stretch;
-  gap: clamp(8px, 1.2vw, 18px);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(10px, 1.6vw, 24px);
+}
+
+.board-period-well {
+  width: clamp(86px, min(16.5vh, 10vw), 165px);
+  height: clamp(86px, min(17vh, 10.5vw), 175px);
 }
 
 .board-period-digits {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
-  font-size: min(96cqh, 108cqw);
+  font-size: min(86cqh, 90cqw);
   font-weight: 800;
-  line-height: 0.85;
+  line-height: 0.86;
   color: #f8fafc;
   white-space: nowrap;
 }
 
 .board-period-digits.is-ot {
-  font-size: min(76cqh, 46cqw);
+  font-size: min(68cqh, 46cqw);
   letter-spacing: -0.04em;
 }
 
@@ -1750,13 +1765,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(6px, 1.2vh, 14px);
+  gap: clamp(5px, 0.9vh, 10px);
   min-width: 0;
 }
 
 .board-poss-well {
-  width: clamp(48px, min(9.5vh, 5.6vw), 96px);
-  height: clamp(48px, min(9.5vh, 5.6vw), 96px);
+  width: clamp(44px, min(8vh, 4.8vw), 80px);
+  height: clamp(44px, min(8vh, 4.8vw), 80px);
   background: #06080c;
   border: 1px solid rgba(241, 245, 249, 0.22);
   border-radius: 3px;
@@ -1773,19 +1788,19 @@
 .board-poss-tri {
   width: 0;
   height: 0;
-  border-top: clamp(11px, 2vh, 21px) solid transparent;
-  border-bottom: clamp(11px, 2vh, 21px) solid transparent;
+  border-top: clamp(9px, 1.6vh, 17px) solid transparent;
+  border-bottom: clamp(9px, 1.6vh, 17px) solid transparent;
   transition: border-color 140ms var(--m-ease), filter 140ms var(--m-ease);
 }
 
 .board-poss-tri--left {
-  border-right: clamp(18px, 3.2vh, 34px) solid rgba(241, 245, 249, 0.14);
-  margin-right: 3px;
+  border-right: clamp(15px, 2.6vh, 28px) solid rgba(241, 245, 249, 0.14);
+  margin-right: 2px;
 }
 
 .board-poss-tri--right {
-  border-left: clamp(18px, 3.2vh, 34px) solid rgba(241, 245, 249, 0.14);
-  margin-left: 3px;
+  border-left: clamp(15px, 2.6vh, 28px) solid rgba(241, 245, 249, 0.14);
+  margin-left: 2px;
 }
 
 .board-poss-unit.lit .board-poss-tri--left {
@@ -1800,7 +1815,7 @@
 
 .board-poss-label {
   font-family: var(--font-display);
-  font-size: clamp(0.95rem, min(3vh, 1.8vw), 2.1rem);
+  font-size: clamp(0.85rem, min(2.4vh, 1.45vw), 1.65rem);
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--p-muted);
@@ -1841,8 +1856,8 @@
   }
 
   .board-clock-well {
-    height: 24dvh;
-    min-height: 140px;
+    height: 26dvh;
+    min-height: 150px;
   }
 
   .board-team-col--home {
@@ -1856,8 +1871,23 @@
   }
 
   .board-score-well {
-    height: 28dvh;
-    min-height: 165px;
+    height: 26dvh;
+    min-height: 155px;
+  }
+
+  .board-fouls-row {
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 6px;
+  }
+
+  .board-foul-circles {
+    gap: 5px;
+  }
+
+  .board-foul-circle {
+    width: 18px;
+    height: 18px;
   }
 
   .board-period-bay {
@@ -1867,7 +1897,8 @@
   }
 
   .board-period-well {
-    height: 120px;
+    width: 96px;
+    height: 96px;
   }
 }
 

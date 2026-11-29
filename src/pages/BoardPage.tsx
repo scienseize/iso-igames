@@ -5,11 +5,45 @@ import { formatPeriod, isTeamInBonus } from '../data/rules'
 import { formatGameClock } from '../lib/clock'
 import { useBoardClock, useGame } from '../state/hooks'
 
+const BOARD_FOUL_SLOTS = 5
+
 function scoreLenClass(points: number): string {
   const len = String(points).length
   if (len >= 3) return 'is-3digit'
   if (len === 2) return 'is-2digit'
   return 'is-1digit'
+}
+
+function BoardTeamFoulCircles({
+  side,
+  fouls,
+  inBonus,
+}: {
+  side: 'home' | 'away'
+  fouls: number
+  inBonus: boolean
+}) {
+  const clamped = Math.min(Math.max(fouls, 0), BOARD_FOUL_SLOTS)
+  const label = side === 'home' ? 'Home' : 'Guest'
+  return (
+    <div
+      className={`board-fouls-row board-fouls-row--${side}${inBonus ? ' penalty' : ''}`}
+      aria-label={`${label} team fouls: ${fouls} of ${BOARD_FOUL_SLOTS}`}
+    >
+      <span className="board-indicator-label">FOULS</span>
+      <div className="board-foul-circles" aria-hidden="true">
+        {Array.from({ length: BOARD_FOUL_SLOTS }, (_, idx) => {
+          const lit = idx < clamped
+          return (
+            <span
+              key={idx}
+              className={`board-foul-circle${lit ? (inBonus ? ' lit penalty' : ' lit') : ''}`}
+            />
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
 export function BoardPage() {
@@ -104,15 +138,7 @@ export function BoardPage() {
             <span className={`board-score-digits ${scoreLenClass(game.home_points)}`}>{game.home_points}</span>
           </div>
 
-          <div
-            className={`board-bonus-row board-bonus-row--home${homeBonus ? ' lit' : ''}`}
-            aria-label={`Home bonus ${homeBonus ? 'active' : 'inactive'}`}
-          >
-            <span className="board-lamp-well" aria-hidden="true">
-              <span className="board-lamp-dot" />
-            </span>
-            <span className="board-indicator-label">BONUS</span>
-          </div>
+          <BoardTeamFoulCircles side="home" fouls={homeFouls} inBonus={homeBonus} />
         </section>
 
         {/* Center Full-Height Column: Framed Game Clock (Top) + Period & Poss (Bottom) */}
@@ -171,15 +197,7 @@ export function BoardPage() {
             <span className={`board-score-digits ${scoreLenClass(game.away_points)}`}>{game.away_points}</span>
           </div>
 
-          <div
-            className={`board-bonus-row board-bonus-row--away${awayBonus ? ' lit' : ''}`}
-            aria-label={`Guest bonus ${awayBonus ? 'active' : 'inactive'}`}
-          >
-            <span className="board-indicator-label">BONUS</span>
-            <span className="board-lamp-well" aria-hidden="true">
-              <span className="board-lamp-dot" />
-            </span>
-          </div>
+          <BoardTeamFoulCircles side="away" fouls={awayFouls} inBonus={awayBonus} />
         </section>
       </main>
     </div>
