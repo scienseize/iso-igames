@@ -30,6 +30,7 @@ import { DataSourceContext } from './context'
 
 const EMPTY_ROSTER: RosterPlayer[] = []
 const EMPTY_EVENTS: GameEventRow[] = []
+const EMPTY_LINEUP: string[] = []
 
 export function useDataSource() {
   return useContext(DataSourceContext)
@@ -218,24 +219,6 @@ export function usePlayerDetail(playerId: string | undefined) {
   }
 }
 
-export function deriveLineups(events: GameEventRow[], roster: RosterPlayer[]): { home: string[]; away: string[] } {
-  const activeEvents = events.filter((e) => !e.voided)
-  let latestHome: string[] | null = null
-  let latestAway: string[] | null = null
-
-  for (let i = activeEvents.length - 1; i >= 0; i--) {
-    const ev = activeEvents[i]
-    if (!latestHome && ev.on_court_home.length > 0) latestHome = ev.on_court_home
-    if (!latestAway && ev.on_court_away.length > 0) latestAway = ev.on_court_away
-    if (latestHome && latestAway) break
-  }
-
-  return {
-    home: latestHome ?? roster.filter((r) => r.side === 'home').slice(0, 5).map((r) => r.id),
-    away: latestAway ?? roster.filter((r) => r.side === 'away').slice(0, 5).map((r) => r.id),
-  }
-}
-
 export function useGame(gameId: string | undefined) {
   const ds = useDataSource()
   const [bundleState, setBundleState] = useState<{
@@ -322,7 +305,6 @@ export function useGame(gameId: string | undefined) {
   )
 
   const teamTotals: Record<Side, TeamStats> = useMemo(() => teamStats(events), [events])
-  const lineups = useMemo(() => deriveLineups(events, roster), [events, roster])
 
   const liveGame: GameWithTeams | null = useMemo(() => {
     if (!game) return null
@@ -339,8 +321,10 @@ export function useGame(gameId: string | undefined) {
     events,
     box,
     teamTotals,
-    onCourtHome: lineups.home,
-    onCourtAway: lineups.away,
+    // The saved lineups (phones save theirs on every change; Realtime pushes game updates), kept
+    // as-is when empty. Event snapshots lag behind a substitution made without a stat.
+    onCourtHome: game?.on_court_home ?? EMPTY_LINEUP,
+    onCourtAway: game?.on_court_away ?? EMPTY_LINEUP,
     loading,
     error,
     refresh,
