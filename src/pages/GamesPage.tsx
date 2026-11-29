@@ -465,6 +465,14 @@ export function GamesPage() {
               <div className="wrap story-hero-inner">
                 {/* Top Hero Utility Rail: Live Status + Integrated Past Games Switcher */}
                 <div className="story-hero-top hero-anim-1">
+                  <div className="story-org-lockup">
+                    <img src="/iso.jpg" alt="ISO — iGames organizer emblem" className="story-org-crest" />
+                    <div className="story-org-meta mono">
+                      <span>iGAMES</span>
+                      <span className="story-org-sub">ORGANIZED BY ISO</span>
+                    </div>
+                  </div>
+
                   <div className="story-hero-pills">
                     <StatusBadge status={game.status} />
                     <span className="story-clock-chip mono">
