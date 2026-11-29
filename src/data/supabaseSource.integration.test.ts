@@ -394,6 +394,8 @@ test('scorer phones log in, save lineups, record and undo stats with only a PIN'
     expect(await ds.setScorerLineup(game.id, 'home', wrong(homePin), [h1.id])).toBeNull()
     await expect(ds.setScorerLineup(game.id, 'home', homePin, [a1.id]))
       .rejects.toThrow("That player isn't on this team's roster for this game.")
+    await expect(ds.setScorerLineup(game.id, 'home', homePin, [h1.id, h1.id]))
+      .rejects.toThrow('A lineup is up to 5 different players.')
     const shotId = await ds.recordEvent(game.id, 'away', awayPin, {
       type: 'fg3_made', player_id: a1.id, on_court_away: [a1.id], shot_x: 0, shot_y: 9,
     })
@@ -404,8 +406,8 @@ test('scorer phones log in, save lineups, record and undo stats with only a PIN'
       .rejects.toThrow("That player isn't on this team's roster for this game.")
     expect(await ds.recordEvent(game.id, 'away', wrong(awayPin), { type: 'timeout' })).toBeNull()
 
-    // Only the side's own PIN can undo its stat.
-    expect(await ds.voidEvent(shotId!, homePin)).toBeNull()
+    // PINs are generated independently, so use a guaranteed non-matching code.
+    expect(await ds.voidEvent(shotId!, wrong(awayPin))).toBeNull()
     expect(await ds.voidEvent(shotId!, awayPin)).toBe(true)
 
     const { data: events, error } = await admin.from('game_events').select('*').eq('game_id', game.id)
@@ -418,6 +420,35 @@ test('scorer phones log in, save lineups, record and undo stats with only a PIN'
   } finally {
     await supabase.auth.signInWithPassword({ email, password })
   }
+})
+
+test('an empty saved lineup is used for the opposing phone’s next scoring event', async ({ onTestFinished }) => {
+  const { game, h1, a1 } = await consoleGame('Empty lineup')
+  await ds.updateGame(game.id, { status: 'live', period: 2 })
+  const awayPin = await ds.setScorerPin(game.id, 'away')
+  const homePin = await ds.setScorerPin(game.id, 'home')
+  onTestFinished(async () => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) throw error
+  })
+  await supabase.auth.signOut()
+  expect(await ds.setScorerLineup(game.id, 'away', awayPin, [])).toBe(true)
+  const id = await ds.recordEvent(game.id, 'home', homePin, {
+    type: 'fg2_made', player_id: h1.id, on_court_home: [h1.id], clock_ms: 0, shot_x: 0, shot_y: 3,
+  })
+  expect(id).toEqual(expect.any(String))
+
+  const bundle = await ds.getGameBundle(game.id)
+  expect(bundle?.events).toEqual([expect.objectContaining({
+    id, period: 2, clock_ms: 0, on_court_home: [h1.id], on_court_away: [],
+  })])
+  const { data, error } = await supabase.from('player_game_stats').select('player_id, plus_minus').eq('game_id', game.id)
+  if (error) throw error
+  expect(data).toHaveLength(2)
+  expect(data).toEqual(expect.arrayContaining([
+    { player_id: h1.id, plus_minus: 2 },
+    { player_id: a1.id, plus_minus: 0 },
+  ]))
 })
 
 test('scorer login explains a missing, locked or expired PIN', async () => {
