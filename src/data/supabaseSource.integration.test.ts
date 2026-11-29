@@ -363,7 +363,7 @@ test('a signed-out console sees no PINs and cannot issue PINs or log events', as
     await expect(ds.setScorerPin(game.id, 'away')).rejects.toThrow('Only organizers can make changes')
     await expect(ds.recordOrganizerEvent(game.id, 'home', { type: 'timeout', period: 1, clock_ms: 0 }))
       .rejects.toThrow('Only organizers can make changes')
-    await expect(ds.updateGame(game.id, { status: 'final' })).rejects.toThrow('not signed in as an organizer')
+    await expect(ds.updateGame(game.id, { status: 'final' })).rejects.toThrow('Only organizers can make changes')
   } finally {
     await supabase.auth.signInWithPassword({ email, password })
   }
@@ -494,8 +494,8 @@ test('a signed-out visitor cannot write', async () => {
   await supabase.auth.signOut()
   try {
     await expect(ds.createTeam({ name: `Nope ${tag}` })).rejects.toThrow('Only organizers can make changes')
-    await expect(ds.deleteTeam(team.id)).rejects.toThrow('not signed in as an organizer')
-    await expect(ds.updateTeam(team.id, { color: '#000000' })).rejects.toThrow('not signed in as an organizer')
+    await expect(ds.deleteTeam(team.id)).rejects.toThrow('Only organizers can make changes')
+    await expect(ds.updateTeam(team.id, { color: '#000000' })).rejects.toThrow('Only organizers can make changes')
     await expect(ds.replaceGameRosters(randomUUID(), { homePlayerIds: [], awayPlayerIds: [] }))
       .rejects.toThrow('Only organizers can make changes')
   } finally {
