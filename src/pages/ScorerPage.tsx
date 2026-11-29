@@ -14,6 +14,9 @@ function shortLastName(name: string): string {
   return parts.length > 1 ? parts[parts.length - 1] : name
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 type FlashFeedback = {
   seq: number
   type: EventType
@@ -37,17 +40,89 @@ export function ScorerPage() {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
   const [subMode, setSubMode] = useState(false)
   const [subOutId, setSubOutId] = useState<string | null>(null)
+  const [tapeOpenMobile, setTapeOpenMobile] = useState(false)
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 900px)').matches
+      : false,
+  )
   const [armedShot, setArmedShot] = useState<CourtPoint | null>(null)
   const [pendingFgType, setPendingFgType] = useState<'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' | null>(null)
   const [flash, setFlash] = useState<FlashFeedback | null>(null)
   const flashTimerRef = useRef<number | null>(null)
   const flashSeqRef = useRef(0)
+  const logBtnRef = useRef<HTMLButtonElement | null>(null)
+  const tapeAsideRef = useRef<HTMLElement | null>(null)
+  const tapeCloseBtnRef = useRef<HTMLButtonElement | null>(null)
+  const wasTapeOpenRef = useRef(false)
+  const tapeModalOpen = scorer.pinVerified && tapeOpenMobile
 
   useEffect(() => {
     return () => {
       if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current)
     }
   }, [])
+
+  // Track mobile breakpoint (<= 900px) for flipped court orientation and closing mobile tape on desktop resize
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(max-width: 900px)')
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsMobileViewport(e.matches)
+      if (!e.matches) setTapeOpenMobile(false)
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  // Focus trap, Escape dismissal, and focus restoration for the mobile event tape overlay
+  useEffect(() => {
+    if (tapeModalOpen) {
+      wasTapeOpenRef.current = true
+      const target = tapeCloseBtnRef.current ?? tapeAsideRef.current
+      target?.focus()
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          setTapeOpenMobile(false)
+          return
+        }
+        if (e.key !== 'Tab') return
+        const container = tapeAsideRef.current
+        if (!container) return
+        const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+          (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true',
+        )
+        if (focusables.length === 0) {
+          e.preventDefault()
+          container.focus()
+          return
+        }
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        const active = document.activeElement as HTMLElement | null
+        if (e.shiftKey) {
+          if (!active || !container.contains(active) || active === first) {
+            e.preventDefault()
+            last.focus()
+          }
+        } else if (!active || !container.contains(active) || active === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+
+      window.addEventListener('keydown', onKeyDown, true)
+      return () => window.removeEventListener('keydown', onKeyDown, true)
+    }
+
+    if (wasTapeOpenRef.current) {
+      wasTapeOpenRef.current = false
+      logBtnRef.current?.focus()
+    }
+  }, [tapeModalOpen])
 
   useEffect(() => {
     if (!gameId || ds.mode !== 'mock') return
@@ -211,7 +286,7 @@ export function ScorerPage() {
 
   // Courtside keyboard shortcuts when PIN is unlocked on tablet/laptop
   useEffect(() => {
-    if (!scorer.pinVerified || !gameIsLive) return
+    if (!scorer.pinVerified || !gameIsLive || tapeModalOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
@@ -240,7 +315,7 @@ export function ScorerPage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [scorer, gameIsLive, handleStatTap, lastRecordedEvent])
+  }, [scorer, gameIsLive, tapeModalOpen, handleStatTap, lastRecordedEvent])
 
   if (invalidSide) {
     return (
@@ -318,6 +393,8 @@ export function ScorerPage() {
         <header
           className="scorer-topbar"
           style={{ '--team-color': team.color } as React.CSSProperties}
+          inert={tapeModalOpen || undefined}
+          aria-hidden={tapeModalOpen || undefined}
         >
           <div className="scorer-topbar-team">
             <div className="scorer-team-title-row">
@@ -349,13 +426,39 @@ export function ScorerPage() {
             </div>
             <div className="scorer-topbar-actions">
               <span className="scorer-opp-label">vs {oppTeam.name}</span>
-              <Link to={`/games/${game.id}`} className="link" style={{ fontSize: 'var(--t-label)' }}>
+              <Link to={`/games/${game.id}`} className="link scorer-box-link" style={{ fontSize: 'var(--t-label)' }}>
                 Box ↗
               </Link>
               {scorer.pinVerified && (
-                <button type="button" className="btn btn-sm btn-arena" onClick={scorer.lockSession}>
-                  Lock
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className={`scorer-mini-btn mono${subMode ? ' active' : ''}`}
+                    onClick={() => {
+                      setSubMode((s) => !s)
+                      setSubOutId(null)
+                      setTapeOpenMobile(false)
+                    }}
+                  >
+                    Sub
+                  </button>
+                  <button
+                    ref={logBtnRef}
+                    type="button"
+                    className={`scorer-mini-btn mono${tapeModalOpen ? ' active' : ''}`}
+                    aria-expanded={tapeModalOpen}
+                    aria-controls="scorer-event-tape"
+                    onClick={() => {
+                      setTapeOpenMobile((t) => !t)
+                      setSubMode(false)
+                    }}
+                  >
+                    Log
+                  </button>
+                  <button type="button" className="btn btn-sm btn-arena scorer-lock-btn" onClick={scorer.lockSession}>
+                    Lock
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -444,7 +547,11 @@ export function ScorerPage() {
         ) : (
           <div className="scorer-deck-layout">
             {/* Primary Hardware Deck: Roster Selector + Armed Target + Tactile Action Zones */}
-            <div className="scorer-deck-primary">
+            <div
+              className="scorer-deck-primary"
+              inert={tapeModalOpen || undefined}
+              aria-hidden={tapeModalOpen || undefined}
+            >
               {!gameIsLive && (
                 <div className="alert alert-warn">
                   Game status is <strong>{game.status}</strong>. Scoring keys unlock when the table console starts the game.
@@ -455,11 +562,11 @@ export function ScorerPage() {
 
               {/* Zone 0: On-Court 5 Player Selector Deck */}
               <section
-                className="deck-zone"
+                className="deck-zone deck-zone-roster"
                 style={{ '--team-color': team.color } as React.CSSProperties}
                 aria-label="Active on-court players"
               >
-                <div className="deck-zone-head">
+                <div className="deck-zone-head deck-zone-head--desktop">
                   <span className="deck-zone-title">
                     1. Select active player ({onCourtPlayers.length}/5 on court)
                   </span>
@@ -521,10 +628,22 @@ export function ScorerPage() {
 
                 {subMode && (
                   <div className="scorer-sub-drawer">
-                    <div className="scorer-sub-hint">
-                      {subOutId
-                        ? `Tap bench player to sub in for #${playerMap.get(subOutId)?.jersey_number ?? '—'} ${playerMap.get(subOutId)?.name ?? ''}`
-                        : 'Step 1: Tap a player on court above. Step 2: Tap a bench player below.'}
+                    <div className="scorer-sub-head">
+                      <span className="scorer-sub-hint">
+                        {subOutId
+                          ? `Sub in for #${playerMap.get(subOutId)?.jersey_number ?? '—'} ${shortLastName(playerMap.get(subOutId)?.name ?? '')}`
+                          : 'Tap on-court player above, then tap bench player:'}
+                      </span>
+                      <button
+                        type="button"
+                        className="scorer-sheet-close mono"
+                        onClick={() => {
+                          setSubMode(false)
+                          setSubOutId(null)
+                        }}
+                      >
+                        Done
+                      </button>
                     </div>
                     {benchPlayers.length === 0 ? (
                       <div style={{ fontSize: 'var(--t-small)', color: 'var(--p-muted)' }}>
@@ -586,16 +705,28 @@ export function ScorerPage() {
                   )}
                 </div>
 
-                {flash && (
-                  <span key={flash.seq} className={`flash-pill flash-pill-${flash.category}`}>
-                    ✓ {flash.label} · {flash.subject}
-                  </span>
-                )}
+                <div className="armed-strip-right">
+                  {flash && (
+                    <span key={flash.seq} className={`flash-pill flash-pill-${flash.category}`}>
+                      ✓ {flash.label} · {flash.subject}
+                    </span>
+                  )}
+                  {lastRecordedEvent && (
+                    <button
+                      type="button"
+                      className="armed-undo-btn mono"
+                      disabled={scorer.submitting}
+                      onClick={() => void scorer.undoEvent(lastRecordedEvent.id)}
+                    >
+                      Undo {EVENT_LABELS[lastRecordedEvent.type].short.split(' ')[0]}
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Zone 1: +1 / +2 / +3 Scoring Bank + Interactive FIBA Shot Location Picker */}
-              <section className="deck-zone" aria-label="Scoring action zone">
-                <div className="deck-zone-head">
+              <section className="deck-zone deck-zone-scoring" aria-label="Scoring action zone">
+                <div className="deck-zone-head deck-zone-head--desktop">
                   <span className="deck-zone-title">2. Scoring (+1 / +2 / +3) & Shot Location</span>
                   <span className="deck-zone-sub">
                     {pendingFgType
@@ -614,6 +745,7 @@ export function ScorerPage() {
                       (e) => !e.voided && e.period === clock.period && isFieldGoalType(e.type),
                     )}
                     disabled={statDisabled}
+                    flipped={isMobileViewport}
                     onPickPoint={handleCourtPick}
                     onClearPoint={() => {
                       setArmedShot(null)
@@ -698,9 +830,9 @@ export function ScorerPage() {
               </section>
 
               {/* Zone 2: Rebounds & Playmaking / Defense */}
-              <div className="deck-zone-split">
+              <div className="deck-zone-split deck-zone-stats">
                 <section className="deck-zone" aria-label="Rebounds action zone">
-                  <div className="deck-zone-head">
+                  <div className="deck-zone-head deck-zone-head--desktop">
                     <span className="deck-zone-title">3. Rebounds</span>
                   </div>
                   <div className="zone-grid-2">
@@ -728,7 +860,7 @@ export function ScorerPage() {
                 </section>
 
                 <section className="deck-zone" aria-label="Playmaking and defense action zone">
-                  <div className="deck-zone-head">
+                  <div className="deck-zone-head deck-zone-head--desktop">
                     <span className="deck-zone-title">4. Assists & Defense</span>
                   </div>
                   <div className="zone-grid-3">
@@ -767,8 +899,8 @@ export function ScorerPage() {
               </div>
 
               {/* Zone 3: Turnovers, Fouls & Team Timeout */}
-              <section className="deck-zone" aria-label="Turnovers, fouls, and timeouts zone">
-                <div className="deck-zone-head">
+              <section className="deck-zone deck-zone-control" aria-label="Turnovers, fouls, and timeouts zone">
+                <div className="deck-zone-head deck-zone-head--desktop">
                   <span className="deck-zone-title">5. Turnovers, Fouls & Team Control</span>
                   <span className="deck-zone-sub mono">
                     Foul-out {game.rules.foul_out} · Bonus {game.rules.team_foul_bonus}
@@ -810,8 +942,27 @@ export function ScorerPage() {
               </section>
             </div>
 
-            {/* Secondary Tape Column: Instant 1-Tap Undo + Chronological Team Event Tape */}
-            <aside className="scorer-deck-tape" aria-label="Team event tape and undo">
+            {/* Secondary Tape Column: Desktop right rail / Mobile overlay sheet */}
+            <aside
+              id="scorer-event-tape"
+              ref={tapeAsideRef}
+              className={`scorer-deck-tape${tapeModalOpen ? ' is-open' : ''}`}
+              aria-label="Team event tape and undo"
+              role={tapeModalOpen ? 'dialog' : undefined}
+              aria-modal={tapeModalOpen ? true : undefined}
+              tabIndex={tapeModalOpen ? -1 : undefined}
+            >
+              <div className="scorer-sheet-bar">
+                <span className="mono">{team.name.toUpperCase()} EVENT TAPE</span>
+                <button
+                  ref={tapeCloseBtnRef}
+                  type="button"
+                  className="scorer-sheet-close mono"
+                  onClick={() => setTapeOpenMobile(false)}
+                >
+                  Close
+                </button>
+              </div>
               {lastRecordedEvent && (
                 <div className="undo-toast">
                   <div className="undo-toast-text">
