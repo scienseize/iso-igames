@@ -36,10 +36,10 @@ from (values
 cross join lateral unnest(t.names, t.jerseys) with ordinality as r(name, jersey, ord);
 
 insert into public.games (id, home_team_id, away_team_id, status, period, clock_ms, shot_clock_ms,
-  scheduled_at, started_at, ended_at) values
+  scheduled_at, started_at) values
   ('00000000-0000-0000-0000-000000000004',
    '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', 'final', 4, 0, 0,
-   now() - interval '1 day', now() - interval '1 day', now() - interval '1 day' + interval '2 hours');
+   now() - interval '1 day', now() - interval '1 day');
 
 insert into public.game_players (game_id, player_id, side)
 select '00000000-0000-0000-0000-000000000004', p.id,
@@ -55,10 +55,10 @@ declare
   away uuid[] := array(select id from public.players where team_id = '00000000-0000-0000-0000-0000000000f1' order by id);
   on_h uuid[]; on_a uuid[]; off uuid[]; def uuid[];
   s public.side; o public.side;
-  per int; k int; clk int; r float; shooter uuid; a float; d float; made boolean; t timestamptz;
+  per int; k int; clk int; r float; shooter uuid; a float; d float; made boolean;
+  t timestamptz := (select started_at from public.games where id = g);
 begin
   perform setseed(0.76);
-  t := now() - interval '1 day';
   for per in 1..4 loop
     for k in 1..46 loop
       clk := greatest(600000 - k * 12800 - floor(random() * 3000)::int, 1000);
@@ -123,4 +123,5 @@ begin
     end loop;
   end loop;
 
+  update public.games set ended_at = t where id = g;
 end $$;
