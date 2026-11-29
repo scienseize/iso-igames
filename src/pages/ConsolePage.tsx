@@ -125,6 +125,29 @@ export function ConsolePage() {
     )
   }
 
+  // The console is the official clock and scorer-PIN desk: organizers only. Everyone else can
+  // follow the game on the board. (Realtime and RLS enforce this server-side too.)
+  if (!isOrganizer) {
+    return (
+      <div className="arena-page" style={{ padding: 20 }}>
+        <EmptyState
+          title="Organizer sign-in required"
+          description="The console runs the official clock and scorer PINs, so only ISO organizers can open it."
+          action={
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
+              <Link to="/admin" className="btn btn-primary">
+                Sign in
+              </Link>
+              <Link to={`/board/${game.id}`} className="btn btn-secondary">
+                Watch the board
+              </Link>
+            </div>
+          }
+        />
+      </div>
+    )
+  }
+
   const handleGeneratePin = async (side: Side) => {
     try {
       await ds.setScorerPin(game.id, side)
@@ -278,15 +301,6 @@ export function ConsolePage() {
           TAPE ({activeEventCount})
         </button>
       </nav>
-
-      {!isOrganizer && (
-        <div className="desk-notice desk-notice--warn">
-          <span>Read-only preview — organizer sign-in required to persist clocks or generate PINs.</span>
-          <Link to="/admin" className="link mono">
-            Sign in →
-          </Link>
-        </div>
-      )}
 
       {consoleNotice && (
         <div className="desk-notice">

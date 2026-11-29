@@ -31,20 +31,36 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
             <NavLink to="/players" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
               Players
             </NavLink>
-            <NavLink to="/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-              Admin
-            </NavLink>
+            {isOrganizer && (
+              <NavLink to="/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+                Admin
+              </NavLink>
+            )}
           </nav>
 
+          {/* Organizer tools only for organizers; the public gets the live board instead. */}
           <div className="nav-right">
-            {liveGame ? (
-              <Link to={`/console/${liveGame.id}`} className="btn btn-sm btn-primary">
-                Open console
-              </Link>
+            {isOrganizer ? (
+              liveGame ? (
+                <Link to={`/console/${liveGame.id}`} className="btn btn-sm btn-primary">
+                  Open console
+                </Link>
+              ) : (
+                <Link to="/admin" className="btn btn-sm btn-primary">
+                  Manage games
+                </Link>
+              )
             ) : (
-              <Link to="/admin" className="btn btn-sm btn-primary">
-                Manage games
-              </Link>
+              <>
+                {liveGame && (
+                  <Link to={`/board/${liveGame.id}`} className="btn btn-sm btn-primary">
+                    Watch live
+                  </Link>
+                )}
+                <Link to="/admin" className="btn btn-sm btn-secondary">
+                  Sign in
+                </Link>
+              </>
             )}
           </div>
 
@@ -56,6 +72,11 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
               </Link>
             ) : (
               <span>iAcademy · ISO</span>
+            )}
+            {!isOrganizer && (
+              <Link to="/admin" className="nav-mobile-board">
+                Sign in
+              </Link>
             )}
           </div>
         </div>
@@ -73,7 +94,7 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
           </div>
           <span>
             {ds.mode === 'mock' ? 'Local mock store' : 'Supabase realtime'} ·{' '}
-            {isOrganizer ? 'ISO organizer signed in' : 'Public read-only'}
+            {isOrganizer ? 'ISO organizer signed in' : <Link to="/admin" className="link">Organizer sign-in</Link>}
           </span>
         </div>
       </footer>
@@ -86,7 +107,7 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
         <NavLink to="/players" className={({ isActive }) => `mobile-dock-link${isActive ? ' active' : ''}`}>
           PLAYERS
         </NavLink>
-        {liveGame && (
+        {isOrganizer && liveGame && (
           <NavLink
             to={`/console/${liveGame.id}`}
             className={({ isActive }) => `mobile-dock-link${isActive ? ' active' : ''}`}
@@ -94,9 +115,11 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
             CONSOLE
           </NavLink>
         )}
-        <NavLink to="/admin" className={({ isActive }) => `mobile-dock-link${isActive ? ' active' : ''}`}>
-          ADMIN
-        </NavLink>
+        {isOrganizer && (
+          <NavLink to="/admin" className={({ isActive }) => `mobile-dock-link${isActive ? ' active' : ''}`}>
+            ADMIN
+          </NavLink>
+        )}
       </nav>
     </div>
   )

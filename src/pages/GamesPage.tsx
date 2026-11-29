@@ -25,7 +25,7 @@ import {
 } from '../data/rules'
 import type { GameStatus, Side } from '../data/types'
 import { formatGameClock, formatShotClock } from '../lib/clock'
-import { useBoardClock, useGame, useGames } from '../state/hooks'
+import { useBoardClock, useGame, useGames, useOrganizerAuth } from '../state/hooks'
 
 function formatDateLabel(iso: string | null): string {
   if (!iso) return 'Unscheduled'
@@ -49,6 +49,7 @@ function prefersReducedMotion(): boolean {
 }
 
 export function GamesPage() {
+  const { isOrganizer } = useOrganizerAuth()
   const { games, loading: gamesLoading, error: gamesError } = useGames()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -350,11 +351,17 @@ export function GamesPage() {
       <AppShell>
         <EmptyState
           title="No iGames fixtures yet"
-          description="Schedule the first intramural basketball matchup in Admin to launch the live game story."
+          description={
+            isOrganizer
+              ? 'Schedule the first intramural basketball matchup in Admin to launch the live game story.'
+              : 'Games will appear here once the organizers schedule them.'
+          }
           action={
-            <Link to="/admin" className="btn btn-primary">
-              Create first game
-            </Link>
+            isOrganizer ? (
+              <Link to="/admin" className="btn btn-primary">
+                Create first game
+              </Link>
+            ) : undefined
           }
         />
       </AppShell>
@@ -1041,18 +1048,24 @@ export function GamesPage() {
               </div>
 
               <div className="story-ops-links mono">
-                <Link to={`/console/${game.id}`} className="link">
-                  Console
-                </Link>
+                {isOrganizer && (
+                  <Link to={`/console/${game.id}`} className="link">
+                    Console
+                  </Link>
+                )}
                 <Link to={`/board/${game.id}`} className="link">
                   Big-screen board
                 </Link>
-                <Link to={`/score/${game.id}/home`} className="link">
-                  Home scorer
-                </Link>
-                <Link to={`/score/${game.id}/away`} className="link">
-                  Away scorer
-                </Link>
+                {isOrganizer && (
+                  <>
+                    <Link to={`/score/${game.id}/home`} className="link">
+                      Home scorer
+                    </Link>
+                    <Link to={`/score/${game.id}/away`} className="link">
+                      Away scorer
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
 

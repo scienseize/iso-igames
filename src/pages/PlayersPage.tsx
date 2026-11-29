@@ -150,7 +150,7 @@ export function PlayersPage() {
       ) : sorted.length === 0 ? (
         <EmptyState
           title="No matching players"
-          description="Adjust your search filter or add new players in the Organizer Admin panel."
+          description="Try a different search or team filter."
         />
       ) : (
         <section className="panel">

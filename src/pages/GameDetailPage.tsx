@@ -11,7 +11,7 @@ import { isFieldGoalType } from '../data/courtSvg'
 import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
 import type { Side } from '../data/types'
 import { formatGameClock, formatShotClock } from '../lib/clock'
-import { useBoardClock, useGame } from '../state/hooks'
+import { useBoardClock, useGame, useOrganizerAuth } from '../state/hooks'
 
 function FoulMeter({ fouls, bonusAt }: { fouls: number; bonusAt: number }) {
   const slots = Math.max(bonusAt, 4)
@@ -38,6 +38,7 @@ function TimeoutMeter({ remaining, total }: { remaining: number; total: number }
 }
 
 export function GameDetailPage() {
+  const { isOrganizer } = useOrganizerAuth()
   const { id } = useParams<{ id: string }>()
   const { game, roster, events, box, teamTotals, onCourtHome, onCourtAway, loading, error } = useGame(id)
   const clock = useBoardClock(id, game)
@@ -105,18 +106,24 @@ export function GameDetailPage() {
           ← All games
         </Link>
         <div className="detail-ops-links">
-          <Link to={`/console/${game.id}`} className="link">
-            Open console
-          </Link>
+          {isOrganizer && (
+            <Link to={`/console/${game.id}`} className="link">
+              Open console
+            </Link>
+          )}
           <Link to={`/board/${game.id}`} className="link">
             Big-screen board
           </Link>
-          <Link to={`/score/${game.id}/home`} className="link">
-            Home scorer
-          </Link>
-          <Link to={`/score/${game.id}/away`} className="link">
-            Away scorer
-          </Link>
+          {isOrganizer && (
+            <>
+              <Link to={`/score/${game.id}/home`} className="link">
+                Home scorer
+              </Link>
+              <Link to={`/score/${game.id}/away`} className="link">
+                Away scorer
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
