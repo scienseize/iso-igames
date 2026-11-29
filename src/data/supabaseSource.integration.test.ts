@@ -53,8 +53,11 @@ afterAll(async () => {
   if (userId) await admin.auth.admin.deleteUser(userId)
 })
 
-const rosterOf = async (gameId: string) =>
-  (await admin.from('game_players').select('player_id, side').eq('game_id', gameId)).data ?? []
+async function rosterOf(gameId: string) {
+  const { data, error } = await admin.from('game_players').select('player_id, side').eq('game_id', gameId)
+  if (error) throw error
+  return data
+}
 
 test('an organizer manages teams, players, games and rosters', async () => {
   const home = await ds.createTeam({ name: `  Home ${tag} `, color: '#006bb6' })
@@ -98,6 +101,50 @@ test('an organizer manages teams, players, games and rosters', async () => {
   await ds.deletePlayer(h1.id)
   await ds.deleteTeam(away.id)
   expect((await admin.from('players').select('team_id').eq('id', a1.id).single()).data?.team_id).toBeNull()
+})
+
+test('failed roster creation rolls back the game and a corrected retry can reuse its ID', async () => {
+  const home = await ds.createTeam({ name: `Rollback Home ${tag}` })
+  const away = await ds.createTeam({ name: `Rollback Away ${tag}` })
+  const player = await ds.createPlayer({ name: `Rollback Player ${tag}`, team_id: home.id })
+  const gameId = randomUUID()
+  const game = { id: gameId, home_team_id: home.id, away_team_id: away.id, clock_ms: 0, shot_clock_ms: 0 }
+
+  await expect(ds.createGame(game, {
+    homePlayerIds: [player.id],
+    awayPlayerIds: [randomUUID()],
+  })).rejects.toThrow('A roster player no longer exists.')
+
+  const failedGame = await admin.from('games').select('id').eq('id', gameId).maybeSingle()
+  expect(failedGame.error).toBeNull()
+  expect(failedGame.data).toBeNull()
+  expect(await rosterOf(gameId)).toEqual([])
+
+  const retried = await ds.createGame(game, { homePlayerIds: [player.id], awayPlayerIds: [] })
+  expect(retried).toMatchObject({ id: gameId, clock_ms: 0, shot_clock_ms: 0, on_court_away: [] })
+  expect(await rosterOf(gameId)).toEqual([{ player_id: player.id, side: 'home' }])
+})
+
+test('explicit rosters avoid cross-side duplicates and can be emptied independently', async () => {
+  const home = await ds.createTeam({ name: `Explicit Home ${tag}` })
+  const away = await ds.createTeam({ name: `Explicit Away ${tag}` })
+  const h1 = await ds.createPlayer({ name: `Explicit H1 ${tag}`, team_id: home.id })
+  await ds.createPlayer({ name: `Explicit H2 ${tag}`, team_id: home.id })
+  const a1 = await ds.createPlayer({ name: `Explicit A1 ${tag}`, team_id: away.id })
+  const game = await ds.createGame(
+    { home_team_id: home.id, away_team_id: away.id },
+    { homePlayerIds: [h1.id], awayPlayerIds: [h1.id, a1.id] },
+  )
+  expect(game).toMatchObject({ on_court_home: [h1.id], on_court_away: [a1.id] })
+  expect(await rosterOf(game.id)).toEqual(expect.arrayContaining([
+    { player_id: h1.id, side: 'home' },
+    { player_id: a1.id, side: 'away' },
+  ]))
+
+  await ds.setGameRoster(game.id, 'away', [a1.id, a1.id])
+  expect(await rosterOf(game.id)).toHaveLength(2)
+  await ds.setGameRoster(game.id, 'home', [])
+  expect(await rosterOf(game.id)).toEqual([{ player_id: a1.id, side: 'away' }])
 })
 
 test('a signed-out visitor cannot write', async () => {

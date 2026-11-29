@@ -3,20 +3,24 @@ import { supabaseSource } from './supabaseSource'
 
 type AuthUser = { id: string; email?: string }
 
-const { auth, from, select, eq, maybeSingle, channel, removeChannel } = vi.hoisted(() => {
+const { auth, from, select, eq, maybeSingle, insert, single, channel, removeChannel } = vi.hoisted(() => {
   const maybeSingle = vi.fn()
   const eq = vi.fn(() => ({ maybeSingle }))
   const select = vi.fn(() => ({ eq }))
+  const single = vi.fn()
+  const insert = vi.fn(() => ({ select: () => ({ single }) }))
   return {
     auth: {
       onAuthStateChange: vi.fn<(callback: (event: string, session: { user: AuthUser } | null) => void) => void>(),
       signInWithOtp: vi.fn(),
       signOut: vi.fn(),
     },
-    from: vi.fn(() => ({ select })),
+    from: vi.fn(() => ({ select, insert })),
     select,
     eq,
     maybeSingle,
+    insert,
+    single,
     channel: { on: vi.fn().mockReturnThis(), subscribe: vi.fn().mockReturnThis() },
     removeChannel: vi.fn(),
   }
@@ -109,4 +113,34 @@ test('propagates sign-out failures', async () => {
   const error = new Error('Network unavailable')
   auth.signOut.mockResolvedValueOnce({ error })
   await expect(supabaseSource.signOutOrganizer()).rejects.toBe(error)
+})
+
+test.each([
+  ['team creation', () => supabaseSource.createTeam({ name: ' \t ' }), 'Team name is required.'],
+  ['team rename', () => supabaseSource.updateTeam('team', { name: ' \n ' }), 'Team name is required.'],
+  ['player creation', () => supabaseSource.createPlayer({ name: ' \t ' }), 'Player name is required.'],
+  ['player rename', () => supabaseSource.updatePlayer('player', { name: ' \n ' }), 'Player name is required.'],
+  ['same-team matchup', () => supabaseSource.createGame({ home_team_id: 'team', away_team_id: 'team' }),
+    'Home team and away team must be different.'],
+] as const)('rejects invalid %s before calling Supabase', async (_, write, message) => {
+  await expect(write()).rejects.toThrow(message)
+  expect(from).not.toHaveBeenCalled()
+})
+
+test('refreshes local subscribers only after a successful admin write', async () => {
+  const listener = vi.fn()
+  const unsubscribe = supabaseSource.subscribeAll(listener)
+  try {
+    single.mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate key' } })
+    await expect(supabaseSource.createTeam({ name: '  Ravens  ' })).rejects.toThrow('Team "Ravens" already exists.')
+    expect(listener).not.toHaveBeenCalled()
+
+    const team = { id: 'team', name: 'Hornets', color: '#123456' }
+    single.mockResolvedValueOnce({ data: team, error: null })
+    await expect(supabaseSource.createTeam({ name: '  Hornets  ', color: '#123456' })).resolves.toEqual(team)
+    expect(insert).toHaveBeenLastCalledWith({ name: 'Hornets', color: '#123456' })
+    expect(listener).toHaveBeenCalledOnce()
+  } finally {
+    unsubscribe()
+  }
 })
