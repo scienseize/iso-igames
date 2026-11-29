@@ -1,88 +1,28 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
-import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
-import type { RosterPlayer } from '../data/types'
-import { formatGameClock, formatShotClock } from '../lib/clock'
-import type { Line } from '../lib/stats'
+import { formatPeriod, isTeamInBonus } from '../data/rules'
+import { formatGameClock } from '../lib/clock'
 import { useBoardClock, useGame } from '../state/hooks'
-
-function shortName(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/)
-  return parts.length > 1 ? parts[parts.length - 1] : fullName
-}
-
-function OnCourtStrip({
-  players,
-  box,
-  foulOutLimit,
-  teamColor,
-}: {
-  players: RosterPlayer[]
-  box: Map<string, Line>
-  foulOutLimit: number
-  teamColor: string
-}) {
-  return (
-    <div className="board-lineup-row">
-      {players.slice(0, 5).map((p) => {
-        const l = box.get(p.id)
-        const pf = l?.pf ?? 0
-        const fouledOut = pf >= foulOutLimit
-        return (
-          <div
-            key={p.id}
-            className={`board-player-pill${fouledOut ? ' foul-out' : ''}`}
-            style={{ borderLeft: `3px solid ${fouledOut ? 'var(--sig-shot)' : teamColor}` }}
-          >
-            <div className="board-player-top">
-              <span>#{p.jersey_number ?? '—'}</span>
-              <span style={{ color: 'var(--sig-clock)' }}>{l?.points ?? 0}</span>
-            </div>
-            <div className="board-player-name">{shortName(p.name)}</div>
-            <div className="foul-pips" aria-label={`${pf} fouls`}>
-              {Array.from({ length: foulOutLimit }, (_, idx) => (
-                <span
-                  key={idx}
-                  className={`foul-pip${idx < pf ? (pf >= foulOutLimit - 1 ? ' danger' : ' on') : ''}`}
-                />
-              ))}
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function BoardFoulPips({ fouls, bonusAt }: { fouls: number; bonusAt: number }) {
-  const slots = Math.max(bonusAt, 4)
-  return (
-    <div className="board-foul-pips" aria-hidden="true">
-      {Array.from({ length: slots }, (_, i) => (
-        <span
-          key={i}
-          className={`board-foul-pip${i < fouls ? (fouls >= bonusAt ? ' bonus' : ' on') : ''}`}
-        />
-      ))}
-    </div>
-  )
-}
 
 export function BoardPage() {
   const { gameId } = useParams<{ gameId: string }>()
-  const { game, roster, box, teamTotals, onCourtHome, onCourtAway, loading, error } = useGame(gameId)
+  const { game, teamTotals, loading, error } = useGame(gameId)
   const clock = useBoardClock(gameId, game)
   const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onFsChange)
+    return () => document.removeEventListener('fullscreenchange', onFsChange)
+  }, [])
 
   const toggleFullscreen = async () => {
     try {
       if (!document.fullscreenElement) {
         await document.documentElement.requestFullscreen()
-        setIsFullscreen(true)
       } else {
         await document.exitFullscreen()
-        setIsFullscreen(false)
       }
     } catch {
       // Fullscreen API blocked or unsupported
@@ -114,24 +54,20 @@ export function BoardPage() {
   }
 
   const period = clock.period
+  const isOvertime = period > game.rules.periods
+  const periodDisplay = isOvertime ? formatPeriod(period, game.rules.periods) : String(period)
+
   const homeFouls = teamTotals.home.fouls[period] ?? 0
   const awayFouls = teamTotals.away.fouls[period] ?? 0
   const homeBonus = isTeamInBonus(homeFouls, game.rules)
   const awayBonus = isTeamInBonus(awayFouls, game.rules)
 
-  const maxTo = timeoutsAllowance(period, game.rules)
-  const homeToLeft = timeoutsRemaining(teamTotals.home.timeouts, period, game.rules)
-  const awayToLeft = timeoutsRemaining(teamTotals.away.timeouts, period, game.rules)
-
-  const rosterMap = new Map(roster.map((p) => [p.id, p]))
-  const homeFive = onCourtHome.map((id) => rosterMap.get(id)).filter((p): p is RosterPlayer => Boolean(p))
-  const awayFive = onCourtAway.map((id) => rosterMap.get(id)).filter((p): p is RosterPlayer => Boolean(p))
-
-  const shotHidden = clock.gameMs < clock.shotMs && clock.gameMs > 0
   const clockUrgent = clock.gameMs <= 10_000
+  const homePoss = clock.possession === 'home'
+  const awayPoss = clock.possession === 'away'
 
   return (
-    <div className="board-screen">
+    <div className="board-screen" aria-label={`${game.home_team.name} vs ${game.away_team.name} scoreboard`}>
       <div className="board-hover-bar">
         <button type="button" className="btn btn-sm btn-arena" onClick={() => void toggleFullscreen()}>
           {isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
@@ -144,114 +80,113 @@ export function BoardPage() {
         </Link>
       </div>
 
-      {/* Dominant Timing Header: Period | Giant Game Clock | High-Contrast Shot Clock */}
-      <header className="board-top-strip">
-        <div className="board-period-box">
-          <div className="board-meta-label">Period</div>
-          <div className="board-period-val">{formatPeriod(period, game.rules.periods)}</div>
-        </div>
-
-        <div className={`board-main-clock${clockUrgent ? ' urgent' : ''}`}>
-          <div className="board-clock-val">{formatGameClock(clock.gameMs)}</div>
-        </div>
-
-        <div className="board-shot-box">
-          <div className="board-meta-label">Shot</div>
-          <div className="board-shot-val">{shotHidden ? '—' : formatShotClock(clock.shotMs)}</div>
-        </div>
-      </header>
-
-      {/* Dominant Team Score Panels + Foul Meters + Bonus Lamps + Possession */}
-      <main className="board-teams-grid">
-        <section
-          className="board-team-panel"
-          style={{ '--team-color': game.home_team.color } as React.CSSProperties}
-        >
-          <div className="board-team-head">
-            <div className="board-team-name">{game.home_team.name}</div>
-            <span className="board-meta-label">Home</span>
+      <main className="board-chassis">
+        {/* Top-Center Framed Clock Bay */}
+        <header className="board-clock-bay">
+          <div className="board-wing-label board-wing-label--home">
+            <span
+              className="board-team-stripe"
+              style={{ background: game.home_team.color }}
+              aria-hidden="true"
+            />
+            <span className="board-side-kicker">HOME</span>
+            <h1 className="board-team-title">{game.home_team.name}</h1>
           </div>
 
-          <div className="board-score-num">{game.home_points}</div>
+          <div
+            className={`board-clock-frame${clockUrgent ? ' urgent' : ''}`}
+            aria-label="Game clock"
+          >
+            <div className="board-digit-well board-clock-well">
+              <span className="board-clock-digits">{formatGameClock(clock.gameMs)}</span>
+            </div>
+          </div>
 
-          <div className="board-indicators">
-            <div className="board-metric">
-              <span className="board-meta-label">Fouls</span>
-              <span className="board-foul-num">{homeFouls}</span>
-              <BoardFoulPips fouls={homeFouls} bonusAt={game.rules.team_foul_bonus} />
-              <span className={`board-bonus-lamp${homeBonus ? ' lit' : ''}`}>BONUS</span>
+          <div className="board-wing-label board-wing-label--away">
+            <span
+              className="board-team-stripe"
+              style={{ background: game.away_team.color }}
+              aria-hidden="true"
+            />
+            <span className="board-side-kicker">GUEST</span>
+            <h1 className="board-team-title">{game.away_team.name}</h1>
+          </div>
+        </header>
+
+        {/* Main 3-Column Scoreboard Stage: HOME SCORE | POSS + PERIOD + POSS | GUEST SCORE */}
+        <section className="board-stage" aria-label="Scores, period, possession, and bonus">
+          {/* Home Score + Bonus */}
+          <div
+            className="board-score-col board-score-col--home"
+            style={{ '--team-color': game.home_team.color } as React.CSSProperties}
+          >
+            <div className="board-digit-well board-score-well" aria-label={`${game.home_team.name} score`}>
+              <span className="board-score-digits">{game.home_points}</span>
             </div>
 
-            <div className="board-metric">
-              <span className="board-meta-label">TO</span>
-              <div className="timeout-pips" aria-label={`${homeToLeft} timeouts left`}>
-                {Array.from({ length: maxTo }, (_, i) => (
-                  <span key={i} className={`timeout-pip${i < homeToLeft ? ' avail' : ''}`} />
-                ))}
+            <div
+              className={`board-bonus-row board-bonus-row--home${homeBonus ? ' lit' : ''}`}
+              aria-label={`Home bonus ${homeBonus ? 'active' : 'inactive'}`}
+            >
+              <span className="board-lamp-well" aria-hidden="true">
+                <span className="board-lamp-dot" />
+              </span>
+              <span className="board-indicator-label">BONUS</span>
+            </div>
+          </div>
+
+          {/* Center Period + Left/Right Possession Indicators */}
+          <div className="board-center-col">
+            <div className="board-period-heading">PERIOD</div>
+
+            <div className="board-period-cluster">
+              <div
+                className={`board-poss-unit${homePoss ? ' lit' : ''}`}
+                aria-label={`Home possession ${homePoss ? 'active' : 'inactive'}`}
+              >
+                <div className="board-poss-well" aria-hidden="true">
+                  <span className="board-poss-tri board-poss-tri--left" />
+                </div>
+                <span className="board-poss-label">POSS</span>
+              </div>
+
+              <div className="board-digit-well board-period-well" aria-label={`Period ${periodDisplay}`}>
+                <span className={`board-period-digits${isOvertime ? ' is-ot' : ''}`}>{periodDisplay}</span>
+              </div>
+
+              <div
+                className={`board-poss-unit${awayPoss ? ' lit' : ''}`}
+                aria-label={`Guest possession ${awayPoss ? 'active' : 'inactive'}`}
+              >
+                <div className="board-poss-well" aria-hidden="true">
+                  <span className="board-poss-tri board-poss-tri--right" />
+                </div>
+                <span className="board-poss-label">POSS</span>
               </div>
             </div>
           </div>
-        </section>
 
-        <div className="board-poss-column" aria-label="Event identity and possession indicator">
-          <div className="board-brand-lockup">
-            <img src="/iso.jpg" alt="ISO organizer crest" className="board-brand-crest" />
-            <span style={{ fontSize: '0.85rem', fontWeight: 600, letterSpacing: '-0.02em' }}>
-              iGames
-            </span>
-          </div>
-          <div className="board-meta-label">Poss</div>
-          <div className={`poss-arrow${clock.possession === 'home' ? ' active' : ''}`}>◀</div>
-          <div className={`poss-arrow${clock.possession === 'away' ? ' active' : ''}`}>▶</div>
-        </div>
-
-        <section
-          className="board-team-panel"
-          style={{ '--team-color': game.away_team.color } as React.CSSProperties}
-        >
-          <div className="board-team-head">
-            <span className="board-meta-label">Away</span>
-            <div className="board-team-name" style={{ textAlign: 'right' }}>
-              {game.away_team.name}
-            </div>
-          </div>
-
-          <div className="board-score-num">{game.away_points}</div>
-
-          <div className="board-indicators">
-            <div className="board-metric">
-              <span className="board-meta-label">TO</span>
-              <div className="timeout-pips" aria-label={`${awayToLeft} timeouts left`}>
-                {Array.from({ length: maxTo }, (_, i) => (
-                  <span key={i} className={`timeout-pip${i < awayToLeft ? ' avail' : ''}`} />
-                ))}
-              </div>
+          {/* Guest Score + Bonus */}
+          <div
+            className="board-score-col board-score-col--away"
+            style={{ '--team-color': game.away_team.color } as React.CSSProperties}
+          >
+            <div className="board-digit-well board-score-well" aria-label={`${game.away_team.name} score`}>
+              <span className="board-score-digits">{game.away_points}</span>
             </div>
 
-            <div className="board-metric">
-              <span className={`board-bonus-lamp${awayBonus ? ' lit' : ''}`}>BONUS</span>
-              <BoardFoulPips fouls={awayFouls} bonusAt={game.rules.team_foul_bonus} />
-              <span className="board-foul-num">{awayFouls}</span>
-              <span className="board-meta-label">Fouls</span>
+            <div
+              className={`board-bonus-row board-bonus-row--away${awayBonus ? ' lit' : ''}`}
+              aria-label={`Guest bonus ${awayBonus ? 'active' : 'inactive'}`}
+            >
+              <span className="board-indicator-label">BONUS</span>
+              <span className="board-lamp-well" aria-hidden="true">
+                <span className="board-lamp-dot" />
+              </span>
             </div>
           </div>
         </section>
       </main>
-
-      <footer className="board-lineups-strip" aria-label="Players on court">
-        <OnCourtStrip
-          players={homeFive}
-          box={box}
-          foulOutLimit={game.rules.foul_out}
-          teamColor={game.home_team.color}
-        />
-        <OnCourtStrip
-          players={awayFive}
-          box={box}
-          foulOutLimit={game.rules.foul_out}
-          teamColor={game.away_team.color}
-        />
-      </footer>
     </div>
   )
 }

@@ -1447,17 +1447,20 @@
 }
 
 /* ============================================================================
-   BIG-SCREEN SCOREBOARD (/board/:gameId) — DEEP CHARCOAL BROADCAST LED
+   BIG-SCREEN SCOREBOARD (/board/:gameId) — ARENA LED HARDWARE BOARD
+   Minimal high-legibility layout: Game Clock, Home/Guest Scores, Period,
+   Possession arrows, and Bonus lamps only. Designed to be read from across
+   the gym at a single glance.
    ============================================================================ */
 .board-screen {
+  height: 100dvh;
   min-height: 100dvh;
   background: var(--p-well);
   color: var(--p-ink);
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  padding: clamp(14px, 2.2vw, 28px);
-  gap: clamp(12px, 1.8vw, 20px);
+  display: flex;
+  padding: clamp(10px, 1.4vw, 22px);
   position: relative;
+  overflow: hidden;
   user-select: none;
 }
 
@@ -1468,8 +1471,8 @@
   z-index: 30;
   display: flex;
   gap: 8px;
-  opacity: 0.16;
-  transition: opacity 150ms var(--m-ease);
+  opacity: 0.08;
+  transition: opacity 160ms var(--m-ease);
 }
 
 .board-hover-bar:hover,
@@ -1477,258 +1480,402 @@
   opacity: 1;
 }
 
-.board-top-strip {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 18px;
-}
-
-.board-period-box {
-  justify-self: start;
-  padding: 10px 22px;
-  border-radius: var(--r-md);
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  text-align: center;
-}
-
-.board-meta-label {
-  font-size: clamp(0.78125rem, 0.95vw, 0.9rem);
-  font-weight: 500;
-  color: var(--p-muted);
-}
-
-.board-period-val {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-  font-size: clamp(1.7rem, 3.4vw, 2.8rem);
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.board-main-clock {
-  padding: 12px clamp(24px, 4vw, 52px);
-  border-radius: var(--r-md);
+.board-chassis {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   background: var(--p-bg);
-  border: 1px solid var(--p-line-strong);
-  text-align: center;
-}
-
-.board-main-clock.urgent {
-  border-color: var(--sig-shot);
-}
-
-.board-clock-val {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-  font-size: clamp(3.6rem, 9.2vw, 8rem);
-  font-weight: 700;
-  line-height: 0.96;
-  color: var(--sig-clock);
-  letter-spacing: -0.02em;
-}
-
-.board-main-clock.urgent .board-clock-val {
-  color: var(--sig-shot);
-}
-
-.board-shot-box {
-  justify-self: end;
-  padding: 10px 24px;
-  border-radius: var(--r-md);
-  background: var(--p-surface);
-  border: 1px solid rgba(255, 77, 79, 0.5);
-  text-align: center;
-  min-width: clamp(106px, 12vw, 172px);
-}
-
-.board-shot-val {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-  font-size: clamp(2.5rem, 5.8vw, 5rem);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--sig-shot);
-}
-
-.board-teams-grid {
+  border: 2px solid var(--p-line-strong);
+  border-radius: 4px;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: clamp(12px, 1.8vw, 24px);
+  grid-template-rows: minmax(0, 0.92fr) minmax(0, 1.18fr);
+  overflow: hidden;
+}
+
+/* Top Row: HOME header | Framed Center Clock Bay | GUEST header */
+.board-clock-bay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 1.6fr) minmax(0, 1fr);
   align-items: stretch;
+  min-height: 0;
 }
 
-.board-team-panel {
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-top: 6px solid var(--team-color, #0b6bcb);
-  border-radius: var(--r-md);
-  padding: clamp(16px, 2.2vw, 28px);
+.board-wing-label {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
+  justify-content: flex-end;
+  padding: clamp(12px, 1.8vw, 26px) clamp(14px, 2.2vw, 34px) clamp(10px, 1.4vh, 20px);
+  gap: clamp(4px, 0.8vh, 10px);
+  min-width: 0;
 }
 
-.board-team-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+.board-wing-label--home {
+  align-items: flex-start;
+  text-align: left;
 }
 
-.board-team-name {
-  font-family: var(--font-display);
-  font-size: clamp(1.55rem, 3.2vw, 2.9rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+.board-wing-label--away {
+  align-items: flex-end;
+  text-align: right;
 }
 
-.board-score-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-  font-size: clamp(5.2rem, 14.5vw, 12.5rem);
-  font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-  text-align: center;
-}
-
-.board-indicators {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--p-line);
-}
-
-.board-metric {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.board-foul-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-  font-size: clamp(1.35rem, 2.4vw, 2.1rem);
-  font-weight: 700;
-}
-
-.board-bonus-lamp {
-  padding: 4px 10px;
-  border-radius: var(--r-sm);
-  font-size: clamp(0.78125rem, 1vw, 0.95rem);
-  font-weight: 600;
-  background: var(--p-well);
-  color: var(--p-muted);
-  border: 1px solid var(--p-line);
-}
-
-.board-bonus-lamp.lit {
-  background: #dc2626;
-  color: #f8fafc;
-  border-color: #f87171;
-}
-
-.timeout-pips {
-  display: flex;
-  gap: 6px;
-}
-
-.timeout-pip {
-  width: clamp(11px, 1.4vw, 16px);
-  height: clamp(11px, 1.4vw, 16px);
+.board-team-stripe {
+  width: clamp(44px, 6vw, 96px);
+  height: clamp(5px, 0.7vh, 8px);
   border-radius: 1px;
-  background: var(--p-well);
-  border: 1px solid var(--p-line-strong);
+  display: block;
 }
 
-.timeout-pip.avail {
-  background: var(--sig-clock);
-  border-color: #fde68a;
-}
-
-.board-poss-column {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-width: 72px;
-}
-
-.poss-arrow {
-  width: 50px;
-  height: 50px;
-  border-radius: var(--r-sm);
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  color: var(--p-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.3rem;
-}
-
-.poss-arrow.active {
-  background: var(--p-action);
-  color: var(--p-action-ink);
-  border-color: var(--p-accent-text);
-}
-
-.board-lineups-strip {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(12px, 1.8vw, 24px);
-}
-
-.board-lineup-row {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-}
-
-.board-player-pill {
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--r-sm);
-  padding: 7px 9px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.board-player-pill.foul-out {
-  border-color: var(--sig-shot);
-  background: var(--sig-live-soft);
-}
-
-.board-player-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.board-side-kicker {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-  font-weight: 600;
-  font-size: 0.875rem;
+  font-size: clamp(0.75rem, min(2vh, 1.3vw), 1.35rem);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--p-muted);
+  line-height: 1;
 }
 
-.board-player-name {
-  font-size: var(--t-label);
-  color: var(--p-secondary);
-  white-space: nowrap;
+.board-team-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, min(6.2vh, 4.4vw), 4.6rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  line-height: 0.98;
+  color: #f8fafc;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Iconic U-framed top-center Game Clock aperture */
+.board-clock-frame {
+  display: flex;
+  padding: clamp(10px, 1.4vw, 20px);
+  border-left: 2px solid var(--p-line-strong);
+  border-right: 2px solid var(--p-line-strong);
+  border-bottom: 2px solid var(--p-line-strong);
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-clock-frame.urgent {
+  border-color: rgba(255, 77, 79, 0.75);
+}
+
+.board-digit-well {
+  background: #06080c;
+  border: 1px solid rgba(241, 245, 249, 0.16);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.board-clock-well {
+  width: 100%;
+  height: 100%;
+  padding: 0 clamp(10px, 1.6vw, 24px);
+}
+
+.board-clock-digits {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  font-size: clamp(3.6rem, min(27vh, 11.4vw), 20rem);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.025em;
+  color: var(--sig-clock);
+  white-space: nowrap;
+}
+
+.board-clock-frame.urgent .board-clock-digits {
+  color: var(--sig-shot);
+}
+
+/* Bottom Row: HOME SCORE + BONUS | PERIOD + POSS | GUEST SCORE + BONUS */
+.board-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.95fr) minmax(0, 1.15fr);
+  gap: clamp(12px, 1.8vw, 28px);
+  padding: clamp(10px, 1.4vh, 20px) clamp(14px, 2.2vw, 34px) clamp(14px, 2vh, 28px);
+  align-items: stretch;
+  min-height: 0;
+}
+
+.board-score-col {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(10px, 1.8vh, 22px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-score-well {
+  width: 100%;
+  height: 100%;
+  border-top: 4px solid var(--team-color, var(--p-accent));
+  padding: 0 clamp(10px, 1.4vw, 24px);
+}
+
+.board-score-digits {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  font-size: clamp(4.2rem, min(31vh, 15vw), 23rem);
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+
+/* Bonus lamp row under each team score */
+.board-bonus-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.2vw, 18px);
+}
+
+.board-bonus-row--home {
+  justify-content: flex-start;
+}
+
+.board-bonus-row--away {
+  justify-content: flex-end;
+}
+
+.board-lamp-well {
+  width: clamp(32px, min(5.4vh, 3.6vw), 56px);
+  height: clamp(32px, min(5.4vh, 3.6vw), 56px);
+  background: #06080c;
+  border: 1px solid rgba(241, 245, 249, 0.2);
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.board-lamp-dot {
+  width: 54%;
+  height: 54%;
+  border-radius: 50%;
+  background: rgba(241, 245, 249, 0.1);
+  transition: background-color 140ms var(--m-ease), box-shadow 140ms var(--m-ease);
+}
+
+.board-bonus-row.lit .board-lamp-well {
+  border-color: rgba(251, 191, 36, 0.7);
+}
+
+.board-bonus-row.lit .board-lamp-dot {
+  background: var(--sig-clock);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.7);
+}
+
+.board-indicator-label {
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, min(3.6vh, 2.5vw), 2.75rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--p-muted);
+  line-height: 1;
+  transition: color 140ms var(--m-ease);
+}
+
+.board-bonus-row.lit .board-indicator-label {
+  color: #f8fafc;
+}
+
+/* Center Column: PERIOD label + POSS arrows flanking giant PERIOD digit */
+.board-center-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.8vh, 22px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-period-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, min(3.8vh, 2.6vw), 2.85rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--p-secondary);
+  line-height: 1;
+}
+
+.board-period-cluster {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(8px, 1.2vw, 20px);
+}
+
+.board-period-well {
+  width: clamp(92px, min(19vh, 11.5vw), 210px);
+  height: clamp(112px, min(25vh, 14.5vw), 260px);
+  padding: 0 8px;
+}
+
+.board-period-digits {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  font-size: clamp(3.6rem, min(18vh, 9.6vw), 13rem);
+  font-weight: 800;
+  line-height: 0.9;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+
+.board-period-digits.is-ot {
+  font-size: clamp(2.1rem, min(9.5vh, 5vw), 7rem);
+  letter-spacing: -0.04em;
+}
+
+.board-poss-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(6px, 1.1vh, 12px);
+}
+
+.board-poss-well {
+  width: clamp(42px, min(7.2vh, 4.6vw), 76px);
+  height: clamp(42px, min(7.2vh, 4.6vw), 76px);
+  background: #06080c;
+  border: 1px solid rgba(241, 245, 249, 0.2);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 140ms var(--m-ease);
+}
+
+.board-poss-unit.lit .board-poss-well {
+  border-color: rgba(251, 191, 36, 0.75);
+}
+
+.board-poss-tri {
+  width: 0;
+  height: 0;
+  border-top: clamp(9px, 1.5vh, 16px) solid transparent;
+  border-bottom: clamp(9px, 1.5vh, 16px) solid transparent;
+  transition: border-color 140ms var(--m-ease), filter 140ms var(--m-ease);
+}
+
+.board-poss-tri--left {
+  border-right: clamp(14px, 2.3vh, 26px) solid rgba(241, 245, 249, 0.14);
+  margin-right: 2px;
+}
+
+.board-poss-tri--right {
+  border-left: clamp(14px, 2.3vh, 26px) solid rgba(241, 245, 249, 0.14);
+  margin-left: 2px;
+}
+
+.board-poss-unit.lit .board-poss-tri--left {
+  border-right-color: var(--sig-clock);
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.65));
+}
+
+.board-poss-unit.lit .board-poss-tri--right {
+  border-left-color: var(--sig-clock);
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.65));
+}
+
+.board-poss-label {
+  font-family: var(--font-display);
+  font-size: clamp(0.8rem, min(2.4vh, 1.6vw), 1.85rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--p-muted);
+  line-height: 1;
+  transition: color 140ms var(--m-ease);
+}
+
+.board-poss-unit.lit .board-poss-label {
+  color: #f8fafc;
+}
+
+@media (max-width: 820px) {
+  .board-screen {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .board-chassis {
+    height: auto;
+    grid-template-rows: auto auto;
+  }
+
+  .board-clock-bay {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      'clock clock'
+      'home away';
+  }
+
+  .board-clock-frame {
+    grid-area: clock;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .board-wing-label--home {
+    grid-area: home;
+  }
+
+  .board-wing-label--away {
+    grid-area: away;
+  }
+
+  .board-clock-digits {
+    font-size: clamp(3.6rem, 17vw, 6.5rem);
+    padding: 12px 0;
+  }
+
+  .board-stage {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      'home away'
+      'center center';
+  }
+
+  .board-score-col--home {
+    grid-area: home;
+  }
+
+  .board-score-col--away {
+    grid-area: away;
+  }
+
+  .board-center-col {
+    grid-area: center;
+    padding-top: 8px;
+    border-top: 1px solid var(--p-line);
+  }
+
+  .board-score-well {
+    min-height: 130px;
+  }
+
+  .board-score-digits {
+    font-size: clamp(3.8rem, 18vw, 6.8rem);
+  }
 }
 
 .foul-pips {
@@ -2570,10 +2717,7 @@
   .console-score-strip,
   .console-clocks-row,
   .qr-grid,
-  .roster-grid,
-  .board-teams-grid,
-  .board-lineups-strip,
-  .board-top-strip {
+  .roster-grid {
     grid-template-columns: 1fr;
   }
   .scorebug-team--away {
@@ -2599,16 +2743,6 @@
   }
   .leader-cell:last-child {
     border-bottom: 0;
-  }
-  .board-period-box,
-  .board-shot-box {
-    justify-self: stretch;
-  }
-  .board-poss-column {
-    flex-direction: row;
-  }
-  .board-lineup-row {
-    grid-template-columns: repeat(2, 1fr);
   }
   .console-primary-controls {
     grid-template-columns: 1fr;
