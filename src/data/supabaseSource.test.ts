@@ -3,11 +3,11 @@ import { supabaseSource } from './supabaseSource'
 
 type AuthUser = { id: string; email?: string }
 
-const { auth, from, select, eq, maybeSingle, insert, single, channel, removeChannel } = vi.hoisted(() => {
+const { auth, from, select, eq, maybeSingle, insert, single, rpc, channel, removeChannel } = vi.hoisted(() => {
   const maybeSingle = vi.fn()
-  const eq = vi.fn(() => ({ maybeSingle }))
-  const select = vi.fn(() => ({ eq }))
   const single = vi.fn()
+  const eq = vi.fn(() => ({ maybeSingle, single }))
+  const select = vi.fn(() => ({ eq }))
   const insert = vi.fn(() => ({ select: () => ({ single }) }))
   return {
     auth: {
@@ -21,6 +21,7 @@ const { auth, from, select, eq, maybeSingle, insert, single, channel, removeChan
     maybeSingle,
     insert,
     single,
+    rpc: vi.fn(),
     channel: { on: vi.fn().mockReturnThis(), subscribe: vi.fn().mockReturnThis() },
     removeChannel: vi.fn(),
   }
@@ -28,7 +29,7 @@ const { auth, from, select, eq, maybeSingle, insert, single, channel, removeChan
 
 vi.mock('../lib/supabase', () => ({
   supabaseConfigured: true,
-  supabase: { auth, from, channel: () => channel, removeChannel },
+  supabase: { auth, from, rpc, channel: () => channel, removeChannel },
 }))
 
 const onAuthChange = auth.onAuthStateChange.mock.calls[0][0]
@@ -143,4 +144,40 @@ test('refreshes local subscribers only after a successful admin write', async ()
   } finally {
     unsubscribe()
   }
+})
+
+test('records an explicit zero clock and empty lineups without loading the game', async () => {
+  const event = { type: 'timeout' as const, period: 4, clock_ms: 0, on_court_home: [], on_court_away: [] }
+  const row = { ...event, game_id: 'game', side: 'away', player_id: null, shot_x: null, shot_y: null }
+  single.mockResolvedValueOnce({ data: row, error: null })
+
+  await expect(supabaseSource.recordOrganizerEvent('game', 'away', event)).resolves.toEqual(row)
+  expect(from.mock.calls).toEqual([['game_events']])
+  expect(insert).toHaveBeenCalledExactlyOnceWith(row)
+})
+
+test('does not insert an event when its required game defaults cannot be loaded', async () => {
+  single.mockResolvedValueOnce({ data: null, error: { code: 'PGRST116', message: 'No rows' } })
+
+  await expect(supabaseSource.recordOrganizerEvent('missing', 'home', { type: 'timeout' }))
+    .rejects.toThrow('Not found')
+  expect(from.mock.calls).toEqual([['games']])
+  expect(insert).not.toHaveBeenCalled()
+})
+
+test('hides a cached PIN when the server returns no visible status', async () => {
+  rpc.mockResolvedValueOnce({ data: '0007', error: null })
+  await expect(supabaseSource.setScorerPin('cached-game', 'home')).resolves.toBe('0007')
+  const expiresAt = '2026-12-03T18:00:00Z'
+  maybeSingle.mockResolvedValueOnce({ data: { locked: false, expired: false, expires_at: expiresAt }, error: null })
+  rpc.mockReturnValueOnce({ maybeSingle })
+  expect(await supabaseSource.getScorerPinStatus('cached-game', 'home')).toMatchObject({
+    hasPin: true, expiresAt, lastGeneratedPin: '0007',
+  })
+
+  maybeSingle.mockResolvedValueOnce({ data: null, error: null })
+  rpc.mockReturnValueOnce({ maybeSingle })
+  expect(await supabaseSource.getScorerPinStatus('cached-game', 'home')).toEqual({
+    hasPin: false, locked: false, expired: false, expiresAt: null, lastGeneratedPin: null,
+  })
 })

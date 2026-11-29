@@ -242,6 +242,44 @@ test('the console runs a game: status, saved clock, PINs, timeouts and voids', a
   expect(bundle?.game).toMatchObject({ home_points: 0, away_points: 0 })
 })
 
+test('PIN status distinguishes the lockout threshold and expiry, and reissuing clears both', async () => {
+  const { game } = await consoleGame('PIN thresholds')
+  await ds.setScorerPin(game.id, 'home')
+  await ds.setScorerPin(game.id, 'away')
+
+  const updateHomePin = async (patch: { failed_attempts: number; expires_at?: string }) => {
+    const { error } = await admin.from('game_scorer_pins').update(patch).eq('game_id', game.id).eq('side', 'home')
+    if (error) throw error
+  }
+  await updateHomePin({ failed_attempts: 9 })
+  expect(await ds.getScorerPinStatus(game.id, 'home')).toMatchObject({ hasPin: true, locked: false, expired: false })
+  await updateHomePin({ failed_attempts: 10 })
+  expect(await ds.getScorerPinStatus(game.id, 'home')).toMatchObject({ hasPin: true, locked: true, expired: false })
+  await updateHomePin({ failed_attempts: 10, expires_at: '2000-01-01T00:00:00Z' })
+  expect(await ds.getScorerPinStatus(game.id, 'home')).toMatchObject({ hasPin: true, locked: true, expired: true })
+  expect(await ds.getScorerPinStatus(game.id, 'away')).toMatchObject({ hasPin: true, locked: false, expired: false })
+
+  const pin = await ds.setScorerPin(game.id, 'home')
+  expect(await ds.getScorerPinStatus(game.id, 'home')).toMatchObject({
+    hasPin: true, locked: false, expired: false, lastGeneratedPin: pin,
+  })
+})
+
+test('a timeout keeps explicit zero and empty values and fills only omitted fields', async () => {
+  const { game, h1, a1 } = await consoleGame('Timeout overrides')
+  await ds.updateGame(game.id, { status: 'live', period: 3, clock_ms: 125_000 })
+
+  const event = await ds.recordOrganizerEvent(game.id, 'home', { type: 'timeout', clock_ms: 0, on_court_home: [] })
+  const bundle = await ds.getGameBundle(game.id)
+  expect(bundle?.game).toMatchObject({ clock_ms: 125_000, on_court_home: [h1.id] })
+  expect(bundle?.events).toEqual([
+    expect.objectContaining({
+      id: event.id, side: 'home', type: 'timeout', period: 3, clock_ms: 0,
+      on_court_home: [], on_court_away: [a1.id], player_id: null, shot_x: null, shot_y: null,
+    }),
+  ])
+})
+
 test('a signed-out board receives the console clock over Realtime', async () => {
   const { game } = await consoleGame('Board')
   const board = createClient<Database>(API_URL, ANON_KEY, { auth: { persistSession: false } })
@@ -275,7 +313,9 @@ test('a signed-out console sees no PINs and cannot issue PINs or log events', as
   await ds.setScorerPin(game.id, 'home')
   await supabase.auth.signOut()
   try {
-    expect(await ds.getScorerPinStatus(game.id, 'home')).toMatchObject({ hasPin: false })
+    expect(await ds.getScorerPinStatus(game.id, 'home')).toEqual({
+      hasPin: false, locked: false, expired: false, expiresAt: null, lastGeneratedPin: null,
+    })
     await expect(ds.setScorerPin(game.id, 'away')).rejects.toThrow('Only organizers can make changes')
     await expect(ds.recordOrganizerEvent(game.id, 'home', { type: 'timeout', period: 1, clock_ms: 0 }))
       .rejects.toThrow('Only organizers can make changes')
