@@ -51,16 +51,9 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
                 </Link>
               )
             ) : (
-              <>
-                {liveGame && (
-                  <Link to={`/board/${liveGame.id}`} className="btn btn-sm btn-primary">
-                    Watch live
-                  </Link>
-                )}
-                <Link to="/admin" className="btn btn-sm btn-secondary">
-                  Sign in
-                </Link>
-              </>
+              <Link to="/admin" className="btn btn-sm btn-secondary">
+                Sign in
+              </Link>
             )}
           </div>
 

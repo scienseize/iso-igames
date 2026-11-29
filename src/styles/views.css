@@ -6592,3 +6592,287 @@
     min-height: 44px;
   }
 }
+
+/* ── Live game dashboard (public "Watch live") ─────────────────────────────── */
+.live-dash {
+  width: min(100% - 2 * var(--s-4), 720px);
+  /* Fixed size so Team Stats and Shot Chart open in the same window; content scrolls inside. */
+  height: min(92dvh, 880px);
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  border: 1px solid var(--p-line-strong);
+  border-radius: var(--r-lg);
+  background: var(--p-surface);
+  color: var(--p-ink);
+  overflow-y: auto;
+}
+.live-dash[open] {
+  display: flex;
+  flex-direction: column;
+}
+.live-dash::backdrop {
+  background: rgba(5, 7, 10, 0.72);
+}
+.live-dash-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: var(--s-4);
+}
+.live-dash-tabs {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--p-line);
+  border-radius: 999px;
+  background: var(--p-well);
+}
+.live-dash-tabs button {
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--p-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.live-dash-tabs button.active {
+  background: var(--p-ink);
+  color: var(--p-bg);
+}
+.live-dash-close {
+  position: absolute;
+  right: 0;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--p-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.live-dash-close:hover {
+  color: var(--p-ink);
+}
+.live-dash-empty {
+  margin: var(--s-6) 0;
+  text-align: center;
+  color: var(--p-muted);
+}
+
+.live-dash-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas:
+    'home mid away'
+    'hs   mid as';
+  align-items: center;
+  column-gap: var(--s-4);
+  row-gap: var(--s-2);
+  margin-bottom: var(--s-5);
+}
+.live-dash-team {
+  grid-area: home;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.15;
+  text-align: right;
+}
+.live-dash-team--away {
+  grid-area: away;
+  justify-content: flex-start;
+  text-align: left;
+}
+.live-dash-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.live-dash-mid {
+  grid-area: mid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+}
+.live-dash-status {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: var(--p-muted);
+}
+.live-dash-status.is-live {
+  color: #4ade80;
+}
+.live-dash-line {
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.live-dash-line th,
+.live-dash-line td {
+  padding: 2px 7px;
+  text-align: center;
+  font-weight: 400;
+  color: var(--p-secondary);
+}
+.live-dash-line thead th {
+  color: var(--p-muted);
+}
+.live-dash-line tbody th {
+  text-align: left;
+}
+.live-dash-line .live-dash-line-total {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+.live-dash-score {
+  grid-area: hs;
+  justify-self: end;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 9vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.live-dash-score--away {
+  grid-area: as;
+  justify-self: start;
+}
+.live-dash-score.is-trailing {
+  color: var(--p-muted);
+}
+
+.live-dash-stats {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.live-dash-stats th,
+.live-dash-stats td {
+  padding: 7px 6px;
+}
+.live-dash-stats th {
+  font-weight: 400;
+  text-align: center;
+  color: var(--p-secondary);
+  white-space: nowrap;
+}
+.live-dash-val {
+  width: 18%;
+  text-align: right;
+  font-size: 1.15rem;
+}
+.live-dash-val--away {
+  text-align: left;
+}
+.live-dash-stats td.live-dash-pct {
+  width: 12%;
+  font-size: 0.8rem;
+  color: var(--p-muted);
+}
+.live-dash-stats td.live-dash-pct:first-child {
+  text-align: right;
+}
+.live-dash-stats th .live-dash-pct {
+  color: var(--p-muted);
+}
+
+.live-dash-shots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.live-dash-shots > .court-pills {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.live-dash-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-top: auto; /* pinned to the bottom of the fixed-height window */
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--p-line);
+  font-size: 0.875rem;
+}
+.live-dash-foot a {
+  color: var(--p-accent-text);
+}
+
+@media (max-width: 600px) {
+  .live-dash {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    padding: calc(var(--s-3) + env(safe-area-inset-top)) var(--s-3) calc(var(--s-4) + env(safe-area-inset-bottom));
+  }
+  .live-dash-team {
+    font-size: 0.95rem;
+  }
+  .live-dash-stats td.live-dash-pct {
+    display: none;
+  }
+  .live-dash-val {
+    width: 22%;
+  }
+}
+
+/* Prominent "Watch live" call to action on the home page hero. */
+.btn-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: #dc2626;
+  color: #fff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+  animation: btn-live-ring 1.8s ease-out infinite;
+}
+.btn-live:hover {
+  background: #b91c1c;
+}
+.btn-live:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.btn-live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  animation: btn-live-blink 1.2s ease-in-out infinite;
+}
+@keyframes btn-live-ring {
+  70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+@keyframes btn-live-blink {
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-live,
+  .btn-live-dot {
+    animation: none;
+  }
+}

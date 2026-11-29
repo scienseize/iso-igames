@@ -13,6 +13,7 @@ import {
 } from '../components/GameStoryVisuals'
 import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
+import { LiveGameDashboard } from '../components/LiveGameDashboard'
 import { JerseyBadge, TeamBadge } from '../components/TeamBadge'
 import { computeGameStory } from '../data/gameStory'
 import {
@@ -84,6 +85,7 @@ export function GamesPage() {
     prefersReducedMotion() ? '__all__' : null,
   )
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [dashboardOpen, setDashboardOpen] = useState(false)
   const [marqueePaused, setMarqueePaused] = useState(false)
   const [archiveFilter, setArchiveFilter] = useState<'all' | GameStatus>('all')
   const [archiveQuery, setArchiveQuery] = useState('')
@@ -396,6 +398,7 @@ export function GamesPage() {
 
   return (
     <AppShell bleed>
+      {dashboardOpen && <LiveGameDashboard gameId={game.id} onClose={() => setDashboardOpen(false)} />}
       {showCurtain && (
         <StoryIntroCurtain
           key={game.id}
@@ -678,6 +681,12 @@ export function GamesPage() {
             {/* Bottom Hero Action & Past-Game Recap Strip */}
             <div className="story-hero-bottom hero-anim-4">
               <div className="story-hero-actions">
+                {isLive && (
+                  <button type="button" className="btn btn-live" onClick={() => setDashboardOpen(true)}>
+                    <span className="btn-live-dot" aria-hidden="true" />
+                    Watch live
+                  </button>
+                )}
                 <a href="#chapter-origin" className="btn btn-primary">
                   {isFinal ? 'Unfold recap ↓' : 'Unfold game ↓'}
                 </a>
