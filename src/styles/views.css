@@ -4179,3 +4179,552 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================================
+   BAM83 IMMERSIVE SCROLL CHOREOGRAPHY & CINEMATIC MOTION LAYER
+   Zero-rerender CSS-variable scroll scrubbing (--page-p, --hero-p, --hoop-p,
+   --q-p, --st-p), GPU-only transforms/opacities, full reduced-motion safety.
+   ============================================================================ */
+
+/* 0. Brief Quarter-Progression Intro Curtain */
+.story-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #0b0d11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: transform 520ms cubic-bezier(0.76, 0, 0.24, 1), opacity 420ms ease;
+}
+
+.story-curtain.exiting {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.story-curtain-meta {
+  position: absolute;
+  top: 28px;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--p-muted);
+}
+
+.story-curtain-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: curtainPop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.story-curtain-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  color: var(--p-muted);
+}
+
+.story-curtain-num {
+  font-family: var(--font-serif);
+  font-size: clamp(5rem, 15vw, 11rem);
+  line-height: 0.88;
+  color: #f0ebe1;
+  font-variant-numeric: tabular-nums;
+}
+
+.story-curtain-num.accent {
+  color: #e11d48;
+}
+
+.story-curtain-skip {
+  position: absolute;
+  bottom: 28px;
+  padding: 6px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--p-line);
+  background: transparent;
+  color: var(--p-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+
+.story-curtain-skip:hover {
+  color: #f0ebe1;
+  border-color: var(--p-line-strong);
+}
+
+@keyframes curtainPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Living subtle film-grain shimmer (low-cost stepped translation) */
+@keyframes grainShift {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2%, 1%); }
+  50% { transform: translate(1%, -2%); }
+  75% { transform: translate(-1%, 2%); }
+}
+
+.story-canvas::before {
+  inset: -4%;
+  animation: grainShift 0.85s steps(4) infinite;
+}
+
+/* Top 2px scroll rail driven directly by --page-p */
+.story-progress-fill {
+  transform: scaleX(var(--page-p, 0));
+  transition: none;
+  will-change: transform;
+}
+
+/* 1. Hero Entrance Stagger + Watermark Parallax + Chromatic Glitch Pulse */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-anim-1 { animation: heroRise 620ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both; }
+.hero-anim-2 { animation: heroRise 680ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both; }
+.hero-anim-3 { animation: heroRise 740ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both; }
+.hero-anim-4 { animation: heroRise 720ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both; }
+
+.story-hero-watermark {
+  transform: translate3d(0, calc(var(--hero-p, 0) * -90px), 0) scale(calc(1 + var(--hero-p, 0) * 0.08));
+  will-change: transform;
+}
+
+.monument-glitch {
+  position: relative;
+  display: inline-block;
+}
+
+.monument-glitch::before,
+.monument-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.monument-glitch::before {
+  color: #f43f5e;
+  animation: glitchRed 6.5s infinite;
+}
+
+.monument-glitch::after {
+  color: #38bdf8;
+  animation: glitchBlue 6.5s infinite;
+}
+
+@keyframes glitchRed {
+  0%, 92%, 100% { opacity: 0; transform: translate(0, 0); }
+  93% { opacity: 0.55; transform: translate(-4px, -1px); clip-path: inset(12% 0 58% 0); }
+  94.5% { opacity: 0.4; transform: translate(3px, 1px); clip-path: inset(62% 0 14% 0); }
+  96% { opacity: 0; transform: translate(0, 0); }
+}
+
+@keyframes glitchBlue {
+  0%, 92%, 100% { opacity: 0; transform: translate(0, 0); }
+  93.2% { opacity: 0.5; transform: translate(4px, 1px); clip-path: inset(48% 0 22% 0); }
+  95% { opacity: 0.35; transform: translate(-3px, -1px); clip-path: inset(16% 0 60% 0); }
+  96.2% { opacity: 0; transform: translate(0, 0); }
+}
+
+/* 2. Marquee Pause Control */
+.story-marquee {
+  position: relative;
+}
+
+.story-marquee.is-paused .story-marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-pause-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  padding: 3px 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--p-line-strong);
+  background: rgba(11, 14, 19, 0.92);
+  color: var(--p-secondary);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.marquee-pause-btn:hover {
+  color: #f0ebe1;
+  border-color: #f0ebe1;
+}
+
+/* 3. Pinned Scroll-Scrubbed Ball-Drop -> Swish -> Opening Narrative & Flow Draw */
+.story-origin-track {
+  position: relative;
+  min-height: 215vh;
+  border-bottom: 1px solid var(--p-line);
+}
+
+.story-origin-sticky {
+  position: sticky;
+  top: calc(var(--nav-h) + 50px);
+  min-height: calc(100svh - var(--nav-h) - 50px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px 0 36px;
+  overflow: hidden;
+}
+
+.story-origin-head {
+  margin-bottom: var(--s-5);
+}
+
+.hoop-stage {
+  position: relative;
+  width: 100%;
+  max-width: 290px;
+  display: grid;
+  place-items: center;
+}
+
+.hoop-ball-group {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translate(180px, calc(48px + var(--hoop-p, 0.58) * 195px))
+    rotate(calc(var(--hoop-p, 0.58) * 300deg))
+    scale(calc(0.92 + (1 - var(--hoop-p, 0.58)) * 0.12));
+  will-change: transform;
+}
+
+.hoop-net-group {
+  transform-origin: 180px 206px;
+  transform: scaleX(calc(1 + var(--swish, 0) * 0.08)) scaleY(calc(1 + var(--swish, 0) * 0.05));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hoop-swish-flash {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(240, 235, 225, 0.65);
+  background: radial-gradient(circle, rgba(225, 29, 72, 0.24) 0%, transparent 70%);
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.story-origin-track[data-swished='true'] .hoop-swish-flash {
+  animation: swishBurst 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes swishBurst {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.45);
+  }
+}
+
+.origin-reveal-left {
+  opacity: calc(0.2 + var(--origin-reveal, 1) * 0.8);
+  transform: translate3d(calc((1 - var(--origin-reveal, 1)) * -28px), 0, 0);
+  will-change: transform, opacity;
+}
+
+.origin-reveal-right {
+  opacity: calc(0.25 + var(--origin-reveal, 1) * 0.75);
+  transform: translate3d(calc((1 - var(--origin-reveal, 1)) * 28px), 0, 0);
+  will-change: transform, opacity;
+}
+
+/* Scroll-drawn SVG score flow curves (pathLength="1") */
+.flow-curve {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--flow-draw, 1));
+}
+
+.flow-end-dot {
+  opacity: calc(max(0, (var(--flow-draw, 1) - 0.85) / 0.15));
+}
+
+/* 4. Pinned Quarter Breakdown: Continuous Progress + Ghost Numeral + Staggered dotPop */
+.quarters-progress-fill {
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--q-p, 1));
+  transition: none;
+  will-change: transform;
+}
+
+.quarters-bg-num {
+  position: absolute;
+  right: 4vw;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-serif);
+  font-size: clamp(16rem, 32vw, 28rem);
+  line-height: 0.8;
+  color: rgba(240, 235, 225, 0.03);
+  pointer-events: none;
+  user-select: none;
+  animation: quarterNumIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes quarterNumIn {
+  from {
+    opacity: 0;
+    transform: translateY(-44%) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+}
+
+@keyframes dotPop {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.24);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.shot-dot-pop {
+  animation: dotPop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.quarter-story-col {
+  animation: quarterSlideIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes quarterSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* 5. Pinned Standouts Scroll Choreography (Bam83 Quotes-Inspired Stage) */
+.story-standouts-track {
+  position: relative;
+  min-height: 260vh;
+  border-bottom: 1px solid var(--p-line);
+}
+
+.story-standouts-sticky {
+  position: sticky;
+  top: calc(var(--nav-h) + 50px);
+  min-height: calc(100svh - var(--nav-h) - 50px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 36px 0;
+  overflow: hidden;
+}
+
+.standouts-stage-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.standouts-hero-head {
+  margin-bottom: 0;
+  opacity: var(--st-head-op, 1);
+  transform: scale(var(--st-head-scale, 1));
+  will-change: transform, opacity;
+}
+
+.standouts-parallax-grid {
+  opacity: var(--st-cards-exit, 1);
+  will-change: opacity;
+}
+
+.standout-wave {
+  will-change: transform, opacity;
+  transition: border-color 180ms var(--m-ease), background-color 180ms var(--m-ease);
+}
+
+.standout-wave--0 {
+  opacity: var(--c0, 1);
+  transform: translate3d(0, calc((1 - var(--c0, 1)) * 78px), 0);
+}
+
+.standout-wave--1 {
+  opacity: var(--c1, 1);
+  transform: translate3d(0, calc((1 - var(--c1, 1)) * 96px), 0);
+}
+
+.standout-wave--2 {
+  opacity: var(--c2, 1);
+  transform: translate3d(0, calc((1 - var(--c2, 1)) * 114px), 0);
+}
+
+.standout-wave:hover {
+  border-color: var(--p-line-strong);
+  background: var(--p-raised);
+}
+
+.standouts-punchline {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: var(--st-punch-op, 0);
+  transform: translate3d(0, calc((1 - var(--st-punch-op, 0)) * 20px), 0);
+  will-change: transform, opacity;
+}
+
+.standouts-punch-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+  color: var(--p-muted);
+}
+
+.standouts-punch-big {
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 4.2vw, 3.6rem);
+  line-height: 1;
+  color: #f0ebe1;
+}
+
+/* 6. Closing Leaders Curtain: Intersection Clip-Mask Reveal + hintPulse */
+.finale-name-clip {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 6px;
+}
+
+.story-finale .finale-name-btn {
+  display: inline-block;
+  transform: translateY(105%);
+  opacity: 0;
+  transition:
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fn-i, 0) * 120ms),
+    opacity 540ms ease calc(var(--fn-i, 0) * 120ms),
+    color 180ms var(--m-ease);
+}
+
+.story-finale.is-visible .finale-name-btn {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.finale-stat-readout {
+  animation: flashPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hintPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.finale-hint {
+  animation: hintPulse 3.2s ease-in-out infinite;
+}
+
+/* Responsive & Reduced-Motion Overrides for All New Scroll Stages */
+@media (max-width: 960px) {
+  .story-origin-track,
+  .story-standouts-track {
+    min-height: auto;
+  }
+  .story-origin-sticky,
+  .story-standouts-sticky {
+    position: static;
+    min-height: auto;
+    padding: 48px 0;
+  }
+  .standouts-punchline {
+    display: none;
+  }
+  .quarters-bg-num {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-curtain {
+    display: none;
+  }
+  .story-canvas::before,
+  .monument-glitch::before,
+  .monument-glitch::after,
+  .shot-dot-pop,
+  .quarter-story-col,
+  .quarters-bg-num,
+  .finale-hint,
+  .hero-anim-1,
+  .hero-anim-2,
+  .hero-anim-3,
+  .hero-anim-4 {
+    animation: none !important;
+  }
+  .story-origin-track,
+  .story-standouts-track {
+    min-height: auto;
+  }
+  .story-origin-sticky,
+  .story-standouts-sticky {
+    position: static;
+    min-height: auto;
+  }
+  .story-finale .finale-name-btn,
+  .origin-reveal-left,
+  .origin-reveal-right,
+  .standout-wave,
+  .standouts-hero-head,
+  .standouts-punchline {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .flow-curve {
+    stroke-dashoffset: 0 !important;
+  }
+  .flow-end-dot {
+    opacity: 1 !important;
+  }
+}

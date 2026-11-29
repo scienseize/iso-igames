@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   COURT_SVG_H,
   COURT_SVG_W,
@@ -7,7 +7,7 @@ import {
   generateFibaShotCoords,
   isFieldGoalType,
 } from '../data/courtSvg'
-import type { FlowPoint } from '../data/gameStory'
+import type { FlowPoint, QuarterSummary } from '../data/gameStory'
 import { EVENT_LABELS, formatPeriod } from '../data/rules'
 import type { GameEventRow, GameWithTeams, RosterPlayer, Side } from '../data/types'
 import { formatGameClock } from '../lib/clock'
@@ -15,7 +15,84 @@ import { shotDistance } from '../lib/court'
 import { FibaCourtLines } from './FibaHalfCourt'
 
 /* ============================================================================
-   1. Rotating Circular Scroll Stamp (Bam83 top-left signature)
+   0. Bam83-Inspired Quarter-Progression Intro Curtain (brief, skippable)
+   ============================================================================ */
+export function StoryIntroCurtain({
+  quarters,
+  isLive,
+  isFinal,
+  homeName,
+  awayName,
+  onDone,
+}: {
+  quarters: QuarterSummary[]
+  isLive: boolean
+  isFinal: boolean
+  homeName: string
+  awayName: string
+  onDone: () => void
+}) {
+  const steps = useMemo(() => {
+    const list = quarters.map((q, idx) => {
+      const isLast = idx === quarters.length - 1
+      const label =
+        isLast && isFinal
+          ? 'FINAL'
+          : isLast && isLive
+            ? `${q.label} • LIVE NOW`
+            : `${q.label} • ${q.ordinal}`
+      const score = `${q.cumHome}—${q.cumAway}`
+      return { label, score, accent: isLast }
+    })
+    return list.length > 0 ? list : [{ label: 'iGAMES', score: 'TIP-OFF', accent: true }]
+  }, [quarters, isLive, isFinal])
+
+  const [stepIdx, setStepIdx] = useState(0)
+  const [exiting, setExiting] = useState(false)
+
+  useEffect(() => {
+    const stepMs = Math.max(260, Math.min(380, Math.round(1150 / Math.max(1, steps.length))))
+    const timers: number[] = []
+
+    for (let i = 1; i < steps.length; i++) {
+      timers.push(window.setTimeout(() => setStepIdx(i), i * stepMs))
+    }
+    const exitAt = steps.length * stepMs + 280
+    timers.push(window.setTimeout(() => setExiting(true), exitAt))
+    timers.push(window.setTimeout(() => onDone(), exitAt + 520))
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id))
+    }
+  }, [steps.length, onDone])
+
+  const current = steps[Math.min(stepIdx, steps.length - 1)]
+
+  return (
+    <div
+      className={`story-curtain${exiting ? ' exiting' : ''}`}
+      role="status"
+      aria-label="Opening game progression"
+      onClick={onDone}
+    >
+      <div className="story-curtain-meta mono">
+        {homeName.toUpperCase()} VS {awayName.toUpperCase()}
+      </div>
+      <div key={stepIdx} className="story-curtain-step">
+        <span className="story-curtain-label mono">{current.label}</span>
+        <span className={`story-curtain-num${current.accent ? ' accent' : ''}`}>
+          {current.score}
+        </span>
+      </div>
+      <button type="button" className="story-curtain-skip mono" onClick={onDone}>
+        SKIP INTRO
+      </button>
+    </div>
+  )
+}
+
+/* ============================================================================
+   1. Rotating Circular Scroll Stamp
    ============================================================================ */
 export function ScrollStamp({ label = 'SCROLL TO UNFOLD THE GAME • ' }: { label?: string }) {
   return (
@@ -36,93 +113,111 @@ export function ScrollStamp({ label = 'SCROLL TO UNFOLD THE GAME • ' }: { labe
 }
 
 /* ============================================================================
-   2. Architectural Backboard, Hoop & Scroll-Linked Basketball SVG
+   2. Scroll-Scrubbed Architectural Backboard, Hoop & Basketball SVG
+      Driven purely by CSS custom property --hoop-p (0..1) on parent ref!
    ============================================================================ */
-export function HoopRevealSvg({ progress }: { progress: number }) {
-  const clamped = Math.max(0, Math.min(1, progress))
-  const ballY = 46 + clamped * 162
-  const ballScale = 0.88 + Math.sin(clamped * Math.PI) * 0.14
-  const netSway = Math.sin(Math.max(0, clamped - 0.45) * Math.PI * 2.2) * 5
-
+export function HoopRevealSvg() {
   return (
-    <svg
-      viewBox="0 0 360 320"
-      className="hoop-svg"
-      role="img"
-      aria-label="Stylized basketball hoop and ball dropping through the net"
-    >
-      <rect
-        x="34"
-        y="28"
-        width="292"
-        height="168"
-        rx="8"
-        fill="none"
-        stroke="rgba(240, 235, 225, 0.28)"
-        strokeWidth="2"
-      />
-      <rect
-        x="42"
-        y="36"
-        width="276"
-        height="152"
-        rx="4"
-        fill="none"
-        stroke="rgba(240, 235, 225, 0.12)"
-        strokeWidth="1"
-      />
-      <rect
-        x="128"
-        y="94"
-        width="104"
-        height="72"
-        rx="2"
-        fill="none"
-        stroke="rgba(240, 235, 225, 0.34)"
-        strokeWidth="1.6"
-      />
-      <line x1="180" y1="166" x2="180" y2="194" stroke="rgba(240, 235, 225, 0.5)" strokeWidth="3" />
+    <div className="hoop-stage">
+      {/* Radial swish burst ring triggered via CSS when --swish flips to 1 */}
+      <div className="hoop-swish-flash" aria-hidden="true" />
 
-      <g transform={`translate(180, ${ballY.toFixed(1)}) scale(${ballScale.toFixed(3)})`}>
-        <circle cx="0" cy="0" r="32" fill="#e6dfd1" stroke="#0f1217" strokeWidth="2" />
-        <line x1="-32" y1="0" x2="32" y2="0" stroke="#0f1217" strokeWidth="1.6" />
-        <line x1="0" y1="-32" x2="0" y2="32" stroke="#0f1217" strokeWidth="1.6" />
-        <path d="M -21 -24 Q -6 0 -21 24" fill="none" stroke="#0f1217" strokeWidth="1.5" />
-        <path d="M 21 -24 Q 6 0 21 24" fill="none" stroke="#0f1217" strokeWidth="1.5" />
-      </g>
+      <svg
+        viewBox="0 0 360 340"
+        className="hoop-svg"
+        role="img"
+        aria-label="Stylized basketball hoop and ball dropping through the net as you scroll"
+      >
+        {/* Backboard outer & inner frame */}
+        <rect
+          x="34"
+          y="36"
+          width="292"
+          height="168"
+          rx="8"
+          fill="none"
+          stroke="rgba(240, 235, 225, 0.3)"
+          strokeWidth="2"
+        />
+        <rect
+          x="42"
+          y="44"
+          width="276"
+          height="152"
+          rx="4"
+          fill="none"
+          stroke="rgba(240, 235, 225, 0.12)"
+          strokeWidth="1"
+        />
+        {/* Shooter's square */}
+        <rect
+          x="128"
+          y="102"
+          width="104"
+          height="72"
+          rx="2"
+          fill="none"
+          stroke="rgba(240, 235, 225, 0.36)"
+          strokeWidth="1.6"
+        />
+        {/* Rim bracket */}
+        <line x1="180" y1="174" x2="180" y2="202" stroke="rgba(240, 235, 225, 0.52)" strokeWidth="3" />
 
-      <g stroke="rgba(240, 235, 225, 0.35)" strokeWidth="1.2" fill="none">
-        {[-52, -35, -18, 0, 18, 35, 52].map((dx, i) => (
-          <path
-            key={i}
-            d={`M ${180 + dx} 198 Q ${180 + dx * 0.78 + netSway} 252 ${180 + dx * 0.62 + netSway * 0.5} 308`}
-          />
-        ))}
-        {[222, 248, 274, 298].map((y, i) => {
-          const half = 50 - i * 5
-          return (
+        {/* Back rim half */}
+        <ellipse
+          cx="180"
+          cy="204"
+          rx="62"
+          ry="7"
+          fill="none"
+          stroke="rgba(240, 235, 225, 0.35)"
+          strokeWidth="2"
+        />
+
+        {/* Scroll-driven basketball (zero React re-renders — pure GPU CSS vars!) */}
+        <g className="hoop-ball-group">
+          <circle cx="0" cy="0" r="32" fill="#ece5d8" stroke="#0f1217" strokeWidth="2" />
+          <line x1="-32" y1="0" x2="32" y2="0" stroke="#0f1217" strokeWidth="1.6" />
+          <line x1="0" y1="-32" x2="0" y2="32" stroke="#0f1217" strokeWidth="1.6" />
+          <path d="M -21 -24 Q -6 0 -21 24" fill="none" stroke="#0f1217" strokeWidth="1.5" />
+          <path d="M 21 -24 Q 6 0 21 24" fill="none" stroke="#0f1217" strokeWidth="1.5" />
+        </g>
+
+        {/* Net mesh with scroll-triggered swish flare */}
+        <g className="hoop-net-group" stroke="rgba(240, 235, 225, 0.38)" strokeWidth="1.2" fill="none">
+          {[-52, -35, -18, 0, 18, 35, 52].map((dx, i) => (
             <path
-              key={y}
-              d={`M ${180 - half + netSway * 0.3} ${y} Q ${180 + netSway} ${y + 6} ${180 + half + netSway * 0.3} ${y}`}
+              key={i}
+              d={`M ${180 + dx} 206 Q ${180 + dx * 0.78} 260 ${180 + dx * 0.62} 316`}
             />
-          )
-        })}
-      </g>
+          ))}
+          {[230, 256, 282, 306].map((y, i) => {
+            const half = 50 - i * 5
+            return (
+              <path
+                key={y}
+                d={`M ${180 - half} ${y} Q 180 ${y + 6} ${180 + half} ${y}`}
+              />
+            )
+          })}
+        </g>
 
-      <path
-        d="M 118 205 L 118 195 L 242 195 L 242 205"
-        fill="none"
-        stroke="#f0ebe1"
-        strokeWidth="4.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+        {/* Foreground rim bar */}
+        <path
+          d="M 118 213 L 118 203 L 242 203 L 242 213"
+          fill="none"
+          stroke="#f0ebe1"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
   )
 }
 
 /* ============================================================================
-   3. Cumulative Score Momentum Flow SVG
+   3. Scroll-Drawn Cumulative Score Momentum Flow SVG (pathLength="1")
    ============================================================================ */
 export function MomentumFlowChart({
   game,
@@ -226,10 +321,42 @@ export function MomentumFlowChart({
 
         {flowPoints.length > 1 && (
           <>
-            <path d={awayPath} fill="none" stroke={game.away_team.color} strokeWidth="2.2" strokeLinejoin="round" />
-            <path d={homePath} fill="none" stroke={game.home_team.color} strokeWidth="2.5" strokeLinejoin="round" />
-            <circle cx={xOf(last.progress)} cy={yOf(last.away)} r="4" fill={game.away_team.color} stroke="#0f1217" strokeWidth="1.5" />
-            <circle cx={xOf(last.progress)} cy={yOf(last.home)} r="4.5" fill={game.home_team.color} stroke="#0f1217" strokeWidth="1.5" />
+            <path
+              d={awayPath}
+              pathLength={1}
+              className="flow-curve flow-curve--away"
+              fill="none"
+              stroke={game.away_team.color}
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            <path
+              d={homePath}
+              pathLength={1}
+              className="flow-curve flow-curve--home"
+              fill="none"
+              stroke={game.home_team.color}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <circle
+              className="flow-end-dot"
+              cx={xOf(last.progress)}
+              cy={yOf(last.away)}
+              r="4"
+              fill={game.away_team.color}
+              stroke="#0f1217"
+              strokeWidth="1.5"
+            />
+            <circle
+              className="flow-end-dot"
+              cx={xOf(last.progress)}
+              cy={yOf(last.home)}
+              r="4.5"
+              fill={game.home_team.color}
+              stroke="#0f1217"
+              strokeWidth="1.5"
+            />
           </>
         )}
       </svg>
@@ -238,14 +365,13 @@ export function MomentumFlowChart({
 }
 
 /* ============================================================================
-   4. Exact FIBA Half-Court Shot & Free-Throw Map (wired to shot_x / shot_y)
+   4. Exact FIBA Half-Court Shot & Free-Throw Map with Staggered dotPop Entrance
    ============================================================================ */
 interface PlottedShot {
   event: GameEventRow
   sx: number
   sy: number
   distanceM: number | null
-  hasRecordedCoords: boolean
   kind: 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' | 'ft_made' | 'ft_miss'
   playerLabel: string
   teamName: string
@@ -259,6 +385,7 @@ export function QuarterShotCourtSvg({
   sideFilter,
   onSideFilter,
   title = 'FIBA HALF-COURT SHOT MAP',
+  animateKey,
 }: {
   game: GameWithTeams
   roster: RosterPlayer[]
@@ -266,6 +393,7 @@ export function QuarterShotCourtSvg({
   sideFilter: 'both' | Side
   onSideFilter: (next: 'both' | Side) => void
   title?: string
+  animateKey?: string | number
 }) {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const playerMap = useMemo(() => new Map(roster.map((p) => [p.id, p])), [roster])
@@ -277,7 +405,6 @@ export function QuarterShotCourtSvg({
 
     const out: PlottedShot[] = []
 
-    // Free throws plotted as crisp `+` tallies in rows inside the upper FT circle (y > 5.8m)
     const cols = 6
     const ftCenter = courtToSvg(0, FIBA_FT_LINE_Y + 0.85)
     ftList.forEach((e, idx) => {
@@ -295,7 +422,6 @@ export function QuarterShotCourtSvg({
         sx,
         sy,
         distanceM: null,
-        hasRecordedCoords: false,
         kind: e.type as PlottedShot['kind'],
         playerLabel: pl ? `#${pl.jersey_number} ${pl.name}` : team.name,
         teamName: team.name,
@@ -303,7 +429,6 @@ export function QuarterShotCourtSvg({
       })
     })
 
-    // Field goals use exact recorded shot_x/shot_y metres; fallback only for legacy null rows
     fgList.forEach((e) => {
       if (!isFieldGoalType(e.type)) return
       const hasRecordedCoords = e.shot_x !== null && e.shot_y !== null
@@ -319,7 +444,6 @@ export function QuarterShotCourtSvg({
         sx,
         sy,
         distanceM: shotDistance(pt.x, pt.y),
-        hasRecordedCoords,
         kind: e.type,
         playerLabel: pl ? `#${pl.jersey_number} ${pl.name}` : team.name,
         teamName: team.name,
@@ -367,92 +491,67 @@ export function QuarterShotCourtSvg({
         <svg viewBox={`0 0 ${COURT_SVG_W} ${COURT_SVG_H}`} className="court-svg" role="img" aria-label="FIBA half-court shot chart">
           <FibaCourtLines />
 
-          {plotted.map((s) => {
-            const isActive = hoveredId === s.event.id
-            if (s.kind === 'ft_made' || s.kind === 'ft_miss') {
-              const stroke = s.kind === 'ft_made' ? '#f0ebe1' : 'rgba(240, 235, 225, 0.34)'
-              return (
-                <g
-                  key={s.event.id}
-                  className="shot-mark"
-                  transform={`translate(${s.sx.toFixed(1)}, ${s.sy.toFixed(1)})`}
-                  onMouseEnter={() => setHoveredId(s.event.id)}
-                  onMouseLeave={() => setHoveredId(null)}
-                >
-                  <circle r="9" fill="transparent" />
-                  <line x1="-5" y1="0" x2="5" y2="0" stroke={stroke} strokeWidth={isActive ? 2.6 : 1.8} />
-                  <line x1="0" y1="-5" x2="0" y2="5" stroke={stroke} strokeWidth={isActive ? 2.6 : 1.8} />
-                </g>
-              )
-            }
+          <g key={animateKey ?? sideFilter}>
+            {plotted.map((s, idx) => {
+              const isActive = hoveredId === s.event.id
+              const popDelay = `${Math.min(idx, 24) * 34}ms`
 
-            if (s.kind === 'fg3_made') {
+              if (s.kind === 'ft_made' || s.kind === 'ft_miss') {
+                const stroke = s.kind === 'ft_made' ? '#f0ebe1' : 'rgba(240, 235, 225, 0.34)'
+                return (
+                  <g
+                    key={s.event.id}
+                    className="shot-mark shot-dot-pop"
+                    style={{
+                      transformOrigin: `${s.sx.toFixed(1)}px ${s.sy.toFixed(1)}px`,
+                      animationDelay: popDelay,
+                    }}
+                    onMouseEnter={() => setHoveredId(s.event.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                  >
+                    <g transform={`translate(${s.sx.toFixed(1)}, ${s.sy.toFixed(1)})`}>
+                      <circle r="9" fill="transparent" />
+                      <line x1="-5" y1="0" x2="5" y2="0" stroke={stroke} strokeWidth={isActive ? 2.6 : 1.8} />
+                      <line x1="0" y1="-5" x2="0" y2="5" stroke={stroke} strokeWidth={isActive ? 2.6 : 1.8} />
+                    </g>
+                  </g>
+                )
+              }
+
+              const isThree = s.kind === 'fg3_made' || s.kind === 'fg3_miss'
+              const isMade = s.kind === 'fg2_made' || s.kind === 'fg3_made'
+              const fill = isMade ? (isThree ? '#e11d48' : '#f0ebe1') : 'none'
+              const stroke = isThree
+                ? isMade && sideFilter === 'both'
+                  ? s.teamColor
+                  : '#e11d48'
+                : isMade
+                  ? sideFilter === 'both'
+                    ? s.teamColor
+                    : '#0f1217'
+                  : 'rgba(240, 235, 225, 0.56)'
+
               return (
                 <circle
                   key={s.event.id}
-                  className="shot-mark"
+                  className="shot-mark shot-dot-pop"
                   cx={s.sx}
                   cy={s.sy}
-                  r={isActive ? 9 : 6.8}
-                  fill="#e11d48"
-                  stroke={sideFilter === 'both' ? s.teamColor : '#f0ebe1'}
+                  r={isActive ? 9 : isMade ? 6.8 : 6.3}
+                  fill={fill}
+                  stroke={stroke}
+                  strokeOpacity={!isMade && isThree ? 0.72 : 1}
                   strokeWidth={isActive ? 2.4 : 1.6}
+                  style={{
+                    transformOrigin: `${s.sx.toFixed(1)}px ${s.sy.toFixed(1)}px`,
+                    animationDelay: popDelay,
+                  }}
                   onMouseEnter={() => setHoveredId(s.event.id)}
                   onMouseLeave={() => setHoveredId(null)}
                 />
               )
-            }
-
-            if (s.kind === 'fg3_miss') {
-              return (
-                <circle
-                  key={s.event.id}
-                  className="shot-mark"
-                  cx={s.sx}
-                  cy={s.sy}
-                  r={isActive ? 8.5 : 6.5}
-                  fill="none"
-                  stroke="#e11d48"
-                  strokeOpacity="0.72"
-                  strokeWidth={isActive ? 2.4 : 1.6}
-                  onMouseEnter={() => setHoveredId(s.event.id)}
-                  onMouseLeave={() => setHoveredId(null)}
-                />
-              )
-            }
-
-            if (s.kind === 'fg2_made') {
-              return (
-                <circle
-                  key={s.event.id}
-                  className="shot-mark"
-                  cx={s.sx}
-                  cy={s.sy}
-                  r={isActive ? 9 : 6.6}
-                  fill="#f0ebe1"
-                  stroke={sideFilter === 'both' ? s.teamColor : '#0f1217'}
-                  strokeWidth={isActive ? 2.4 : 1.6}
-                  onMouseEnter={() => setHoveredId(s.event.id)}
-                  onMouseLeave={() => setHoveredId(null)}
-                />
-              )
-            }
-
-            return (
-              <circle
-                key={s.event.id}
-                className="shot-mark"
-                cx={s.sx}
-                cy={s.sy}
-                r={isActive ? 8.5 : 6.2}
-                fill="none"
-                stroke="rgba(240, 235, 225, 0.56)"
-                strokeWidth={isActive ? 2.2 : 1.4}
-                onMouseEnter={() => setHoveredId(s.event.id)}
-                onMouseLeave={() => setHoveredId(null)}
-              />
-            )
-          })}
+            })}
+          </g>
         </svg>
 
         <div className="court-hover-readout mono" aria-live="polite">
