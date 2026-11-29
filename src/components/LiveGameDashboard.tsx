@@ -176,15 +176,13 @@ export function LiveGameDashboard({ gameId, onClose }: { gameId: string; onClose
                   shotEvents={shotEvents}
                   sideFilter={sideFilter}
                   onSideFilter={setSideFilter}
-                  title={period === 'all' ? 'SHOT CHART · ALL QUARTERS' : `SHOT CHART · ${formatPeriod(period, game.rules.periods)}`}
                 />
               </div>
             )}
           </div>
 
           <footer className="live-dash-foot">
-            <Link to={`/games/${game.id}`} onClick={() => dialogRef.current?.close()}>Full game page →</Link>
-            <Link to={`/board/${game.id}`} onClick={() => dialogRef.current?.close()}>Big screen ↗</Link>
+            <Link to={`/games/${game.id}`} onClick={() => dialogRef.current?.close()}>Full box score →</Link>
           </footer>
         </>
       )}

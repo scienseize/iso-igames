@@ -141,8 +141,8 @@ export function ConsolePage() {
               <Link to="/admin" className="btn btn-primary">
                 Sign in
               </Link>
-              <Link to={`/board/${game.id}`} className="btn btn-secondary">
-                Watch the board
+              <Link to={`/games/${game.id}`} className="btn btn-secondary">
+                View the box score
               </Link>
             </div>
           }

@@ -553,8 +553,8 @@ export function GamesPage() {
               <div className="story-org-lockup">
                 <img src="/iso.jpg" alt="ISO — iGames organizer emblem" className="story-org-crest" />
                 <div className="story-org-meta mono">
-                  <span>iGAMES · ANNUAL INTRAMURALS OF iACADEMY</span>
-                  <span className="story-org-sub">ORGANIZED BY ISO · OFFICIAL LIVE & RECAP CHRONICLE</span>
+                  <span>iGAMES</span>
+                  <span className="story-org-sub">ORGANIZED BY ISO</span>
                 </div>
               </div>
 
@@ -697,9 +697,6 @@ export function GamesPage() {
                 >
                   {pastGames.length > 0 ? `Watch past games (${pastGames.length})` : 'Switch game'}
                 </button>
-                <Link to={`/board/${game.id}`} className="btn btn-ghost">
-                  Big-screen board
-                </Link>
                 <Link to={`/games/${game.id}`} className="btn btn-ghost">
                   Standalone box score
                 </Link>
@@ -1058,15 +1055,13 @@ export function GamesPage() {
 
               <div className="story-ops-links mono">
                 {isOrganizer && (
-                  <Link to={`/console/${game.id}`} className="link">
-                    Console
-                  </Link>
-                )}
-                <Link to={`/board/${game.id}`} className="link">
-                  Big-screen board
-                </Link>
-                {isOrganizer && (
                   <>
+                    <Link to={`/console/${game.id}`} className="link">
+                      Console
+                    </Link>
+                    <Link to={`/board/${game.id}`} className="link">
+                      Big-screen board
+                    </Link>
                     <Link to={`/score/${game.id}/home`} className="link">
                       Home scorer
                     </Link>

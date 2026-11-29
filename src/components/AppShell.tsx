@@ -59,7 +59,7 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
 
           {/* Slim iPhone Top Meta (clean single-line, no duplicate score badge) */}
           <div className="nav-mobile-meta mono">
-            {liveGame ? (
+            {liveGame && isOrganizer ? (
               <Link to={`/board/${liveGame.id}`} className="nav-mobile-board">
                 Board ↗
               </Link>

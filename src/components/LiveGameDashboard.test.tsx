@@ -40,7 +40,9 @@ async function openDashboard() {
   await store.signOutOrganizer()
   const bundle = (await store.getGameBundle(SEED_IDS.games.live))!
   renderWithStore(store, <GamesPage />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Watch live' }))
+  const watchLive = await screen.findByRole('button', { name: 'Watch live' })
+  expect(document.querySelectorAll('a[href^="/board/"]')).toHaveLength(0) // no board button on the home page
+  fireEvent.click(watchLive)
   const dialog = screen.getByRole('dialog', { name: 'Live game dashboard' })
   await within(dialog).findByRole('table', { name: 'Team stats' })
   return { dialog: within(dialog), events: bundle.events, game: bundle.game, store }
@@ -55,6 +57,9 @@ test('Watch live on the home page opens team stats that add up from the event lo
   expect(within(row).getByText(`${fgm}-${fga}`)).toBeTruthy()
   expect(dialog.getByRole('table', { name: 'Score by period' })).toBeTruthy()
   expect(dialog.getByText(/Q3 · /)).toBeTruthy() // the seeded live game is in the 3rd quarter
+  // The footer links to the full box score, not the big-screen board.
+  expect(dialog.getByRole('link', { name: 'Full box score →' }).getAttribute('href')).toBe(`/games/${SEED_IDS.games.live}`)
+  expect(document.querySelectorAll('.live-dash a[href^="/board/"]')).toHaveLength(0)
 })
 
 test('the shot chart filters by quarter and by team', async () => {

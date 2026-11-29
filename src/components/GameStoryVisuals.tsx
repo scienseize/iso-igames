@@ -384,7 +384,7 @@ export function QuarterShotCourtSvg({
   shotEvents,
   sideFilter,
   onSideFilter,
-  title = 'FIBA HALF-COURT SHOT MAP',
+  title,
   animateKey,
 }: {
   game: GameWithTeams
@@ -459,7 +459,7 @@ export function QuarterShotCourtSvg({
   return (
     <div className="court-stage">
       <div className="court-filter-row">
-        <span className="story-eyebrow">{title}</span>
+        {title && <span className="story-eyebrow">{title}</span>}
         <div className="court-pills" role="group" aria-label="Filter shot map by team">
           <button
             type="button"

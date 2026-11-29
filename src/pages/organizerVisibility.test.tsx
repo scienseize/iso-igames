@@ -35,9 +35,11 @@ async function renderAt(path: string, organizer: boolean) {
 
 const linkTo = (href: string) => document.querySelectorAll(`a[href="${href}"]`).length
 
-test('the public sees no organizer tools on a game page, but keeps the board', async () => {
+test('the public sees no organizer tools or big-screen board links on a game page', async () => {
   await renderAt(`/games/${live}`, false)
-  expect(await screen.findByText('Big-screen board')).toBeTruthy()
+  expect(await screen.findByText('← All games')).toBeTruthy()
+  expect(screen.queryByText('Big-screen board')).toBeNull()
+  expect(linkTo(`/board/${live}`)).toBe(0)
   expect(screen.queryByText('Admin')).toBeNull()
   expect(screen.queryByText('Manage games')).toBeNull()
   expect(screen.queryByText('Open console')).toBeNull()
@@ -75,6 +77,7 @@ test('an organizer gets the management tabs on /admin', async () => {
 test('the console asks non-organizers to sign in instead of showing the desk', async () => {
   await renderAt(`/console/${live}`, false)
   expect(await screen.findByText('Organizer sign-in required')).toBeTruthy()
-  expect(linkTo(`/board/${live}`)).toBe(1)
+  expect(linkTo(`/board/${live}`)).toBe(0)
+  expect(linkTo(`/games/${live}`)).toBe(1)
   expect(screen.queryByText('Game buzzer')).toBeNull()
 })
