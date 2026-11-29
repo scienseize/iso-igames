@@ -166,14 +166,10 @@ export function AdminPage() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           {isOrganizer && user ? (
-            <>
-              <span className="section-meta">
-                Signed in as <strong style={{ color: 'var(--p-ink)' }}>{user.email}</strong>
-              </span>
-              <button type="button" className="btn btn-sm btn-secondary" onClick={() => void signOut()}>
-                Sign out
-              </button>
-            </>
+            // Sign out lives in the header for organizers.
+            <span className="section-meta">
+              Signed in as <strong style={{ color: 'var(--p-ink)' }}>{user.email}</strong>
+            </span>
           ) : user ? (
             <>
               <span className="section-meta">

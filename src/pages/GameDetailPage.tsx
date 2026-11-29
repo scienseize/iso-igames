@@ -107,15 +107,13 @@ export function GameDetailPage() {
         </Link>
         <div className="detail-ops-links">
           {isOrganizer && (
-            <Link to={`/console/${game.id}`} className="link">
-              Open console
-            </Link>
-          )}
-          <Link to={`/board/${game.id}`} className="link">
-            Big-screen board
-          </Link>
-          {isOrganizer && (
             <>
+              <Link to={`/console/${game.id}`} className="link">
+                Open console
+              </Link>
+              <Link to={`/board/${game.id}`} className="link">
+                Big-screen board
+              </Link>
               <Link to={`/score/${game.id}/home`} className="link">
                 Home scorer
               </Link>
@@ -313,7 +311,6 @@ export function GameDetailPage() {
         ) : activeTab === 'shots' ? (
           <section className="panel detail-shot-panel">
             <div className="detail-shot-bar">
-              <span className="section-meta mono">FIBA 15m × 14m half-court · Exact shot_x / shot_y telemetry</span>
               <div className="tabs" role="tablist" aria-label="Filter shot chart by period">
                 <button
                   type="button"

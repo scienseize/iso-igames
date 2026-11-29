@@ -6,7 +6,7 @@ import { QrPinCard } from '../components/QrPinCard'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
 import type { ScorerPinStatus, Side } from '../data/types'
-import { formatGameClock, formatShotClock } from '../lib/clock'
+import { formatGameClock, formatShotClock, formatTimeoutClock } from '../lib/clock'
 import { useConsoleClocks, useDataSource, useGame, useOrganizerAuth } from '../state/hooks'
 
 function ConsoleFoulPips({ fouls, bonusAt }: { fouls: number; bonusAt: number }) {
@@ -89,6 +89,9 @@ export function ConsolePage() {
       } else if (e.key.toLowerCase() === 'e') {
         e.preventDefault()
         clocks.resetShotClock(game.rules.shot_reset_ms)
+      } else if (e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        clocks.toggleShotClock()
       } else if (e.key.toLowerCase() === 'p') {
         e.preventDefault()
         clocks.togglePossession()
@@ -138,8 +141,8 @@ export function ConsolePage() {
               <Link to="/admin" className="btn btn-primary">
                 Sign in
               </Link>
-              <Link to={`/board/${game.id}`} className="btn btn-secondary">
-                Watch the board
+              <Link to={`/games/${game.id}`} className="btn btn-secondary">
+                View the box score
               </Link>
             </div>
           }
@@ -160,7 +163,7 @@ export function ConsolePage() {
 
   const handleRecordTimeout = async (side: Side) => {
     try {
-      clocks.stopBoth()
+      clocks.startTimeout(side) // stops both clocks and starts the 1-minute countdown
       await ds.recordOrganizerEvent(game.id, side, {
         type: 'timeout',
         player_id: null,
@@ -216,7 +219,7 @@ export function ConsolePage() {
       {/* Slim Single-Line Architectural Header */}
       <header className="desk-topbar">
         <div className="desk-topbar-left">
-          <Link to={`/games/${game.id}`} className="desk-back-link mono" aria-label="Back to game">
+          <Link to="/admin" className="desk-back-link mono" aria-label="Back to admin">
             ←
           </Link>
           <img src="/iso.jpg" alt="ISO" className="desk-crest" />
@@ -320,9 +323,21 @@ export function ConsolePage() {
             <div className="desk-section-bar mono">
               <span>01 · TIMING</span>
               <span className="desk-shortcuts">
-                Space Run · R {shotFullSec}s · E {shotResetSec}s · P Poss · B Buzz
+                Space Run · R {shotFullSec}s · E {shotResetSec}s · S Shot · P Poss · B Buzz
               </span>
             </div>
+
+            {clocks.timeoutSide && (
+              <div className="desk-timeout-strip" role="status" aria-label="Timeout running">
+                <span className="mono">
+                  TIMEOUT · {(clocks.timeoutSide === 'home' ? game.home_team : game.away_team).name.toUpperCase()}
+                </span>
+                <span className="desk-timeout-digits mono">{formatTimeoutClock(clocks.timeoutMs)}</span>
+                <button type="button" className="desk-key" onClick={clocks.endTimeout}>
+                  End timeout
+                </button>
+              </div>
+            )}
 
             <div className="desk-led-split">
               <div className={`desk-led-cell${clocks.gameRunning ? ' running' : ''}${clocks.gameMs === 0 ? ' expired' : ''}`}>
@@ -386,7 +401,7 @@ export function ConsolePage() {
                   Shot horn
                 </button>
                 <button type="button" className="desk-key" onClick={clocks.toggleShotClock}>
-                  {clocks.shotRunning ? 'Hold shot' : 'Run shot'}
+                  {clocks.shotRunning ? 'Hold shot' : 'Run shot'} [S]
                 </button>
               </div>
 

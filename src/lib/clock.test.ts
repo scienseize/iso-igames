@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { expired, formatGameClock, formatShotClock, fromSnapshot, remaining, set, snapshot, start, stop, stopped } from './clock'
+import { expired, formatGameClock, formatShotClock, formatTimeoutClock, fromSnapshot, remaining, set, snapshot, start, stop, stopped } from './clock'
 
 test('counts down from start time, not from ticks', () => {
   const c = start(stopped(600_000), 1_000)
@@ -44,4 +44,13 @@ test('display formats', () => {
   expect(formatShotClock(24_000)).toBe('24')
   expect(formatShotClock(5_000)).toBe('5')
   expect(formatShotClock(4_999)).toBe('4.9')
+})
+
+test('formatTimeoutClock reads M:SS, 1:00 at the start and 0:00 only at the end', () => {
+  expect(formatTimeoutClock(60_000)).toBe('1:00')
+  expect(formatTimeoutClock(59_001)).toBe('1:00')
+  expect(formatTimeoutClock(59_000)).toBe('0:59')
+  expect(formatTimeoutClock(9_400)).toBe('0:10')
+  expect(formatTimeoutClock(1)).toBe('0:01')
+  expect(formatTimeoutClock(0)).toBe('0:00')
 })

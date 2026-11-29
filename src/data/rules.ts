@@ -52,6 +52,10 @@ export const RULE_PRESETS: Record<string, { label: string; rules: GameRules }> =
   },
 }
 
+/** FIBA team timeout: 1 minute, with a warning signal when 50 seconds have passed. */
+export const TIMEOUT_MS = 60_000
+export const TIMEOUT_WARNING_MS = 10_000 // remaining time at the 50-second warning
+
 export function normalizeRules(partial?: Partial<GameRules> | null): GameRules {
   return { ...DEFAULT_FIBA_RULES, ...(partial ?? {}) }
 }
