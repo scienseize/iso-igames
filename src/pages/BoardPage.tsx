@@ -5,6 +5,13 @@ import { formatPeriod, isTeamInBonus } from '../data/rules'
 import { formatGameClock } from '../lib/clock'
 import { useBoardClock, useGame } from '../state/hooks'
 
+function scoreLenClass(points: number): string {
+  const len = String(points).length
+  if (len >= 3) return 'is-3digit'
+  if (len === 2) return 'is-2digit'
+  return 'is-1digit'
+}
+
 export function BoardPage() {
   const { gameId } = useParams<{ gameId: string }>()
   const { game, teamTotals, loading, error } = useGame(gameId)
@@ -62,6 +69,7 @@ export function BoardPage() {
   const homeBonus = isTeamInBonus(homeFouls, game.rules)
   const awayBonus = isTeamInBonus(awayFouls, game.rules)
 
+  const clockText = formatGameClock(clock.gameMs)
   const clockUrgent = clock.gameMs <= 10_000
   const homePoss = clock.possession === 'home'
   const awayPoss = clock.possession === 'away'
@@ -81,62 +89,43 @@ export function BoardPage() {
       </div>
 
       <main className="board-chassis">
-        {/* Top-Center Framed Clock Bay */}
-        <header className="board-clock-bay">
-          <div className="board-wing-label board-wing-label--home">
-            <span
-              className="board-team-stripe"
-              style={{ background: game.home_team.color }}
-              aria-hidden="true"
-            />
+        {/* Left Full-Height Column: HOME + Score + Bonus */}
+        <section
+          className="board-team-col board-team-col--home"
+          style={{ '--team-color': game.home_team.color } as React.CSSProperties}
+          aria-label={`Home team ${game.home_team.name}`}
+        >
+          <header className="board-wing-label board-wing-label--home">
             <span className="board-side-kicker">HOME</span>
             <h1 className="board-team-title">{game.home_team.name}</h1>
+          </header>
+
+          <div className="board-digit-well board-score-well" aria-label={`${game.home_team.name} score`}>
+            <span className={`board-score-digits ${scoreLenClass(game.home_points)}`}>{game.home_points}</span>
           </div>
 
           <div
-            className={`board-clock-frame${clockUrgent ? ' urgent' : ''}`}
-            aria-label="Game clock"
+            className={`board-bonus-row board-bonus-row--home${homeBonus ? ' lit' : ''}`}
+            aria-label={`Home bonus ${homeBonus ? 'active' : 'inactive'}`}
           >
+            <span className="board-lamp-well" aria-hidden="true">
+              <span className="board-lamp-dot" />
+            </span>
+            <span className="board-indicator-label">BONUS</span>
+          </div>
+        </section>
+
+        {/* Center Full-Height Column: Framed Game Clock (Top) + Period & Poss (Bottom) */}
+        <section className="board-center-stack" aria-label="Game clock, period, and possession">
+          <div className={`board-clock-frame${clockUrgent ? ' urgent' : ''}`} aria-label="Game clock">
             <div className="board-digit-well board-clock-well">
-              <span className="board-clock-digits">{formatGameClock(clock.gameMs)}</span>
-            </div>
-          </div>
-
-          <div className="board-wing-label board-wing-label--away">
-            <span
-              className="board-team-stripe"
-              style={{ background: game.away_team.color }}
-              aria-hidden="true"
-            />
-            <span className="board-side-kicker">GUEST</span>
-            <h1 className="board-team-title">{game.away_team.name}</h1>
-          </div>
-        </header>
-
-        {/* Main 3-Column Scoreboard Stage: HOME SCORE | POSS + PERIOD + POSS | GUEST SCORE */}
-        <section className="board-stage" aria-label="Scores, period, possession, and bonus">
-          {/* Home Score + Bonus */}
-          <div
-            className="board-score-col board-score-col--home"
-            style={{ '--team-color': game.home_team.color } as React.CSSProperties}
-          >
-            <div className="board-digit-well board-score-well" aria-label={`${game.home_team.name} score`}>
-              <span className="board-score-digits">{game.home_points}</span>
-            </div>
-
-            <div
-              className={`board-bonus-row board-bonus-row--home${homeBonus ? ' lit' : ''}`}
-              aria-label={`Home bonus ${homeBonus ? 'active' : 'inactive'}`}
-            >
-              <span className="board-lamp-well" aria-hidden="true">
-                <span className="board-lamp-dot" />
+              <span className={`board-clock-digits${clockText.length >= 5 ? ' is-5char' : ''}`}>
+                {clockText}
               </span>
-              <span className="board-indicator-label">BONUS</span>
             </div>
           </div>
 
-          {/* Center Period + Left/Right Possession Indicators */}
-          <div className="board-center-col">
+          <div className="board-period-bay">
             <div className="board-period-heading">PERIOD</div>
 
             <div className="board-period-cluster">
@@ -165,25 +154,31 @@ export function BoardPage() {
               </div>
             </div>
           </div>
+        </section>
 
-          {/* Guest Score + Bonus */}
+        {/* Right Full-Height Column: GUEST + Score + Bonus */}
+        <section
+          className="board-team-col board-team-col--away"
+          style={{ '--team-color': game.away_team.color } as React.CSSProperties}
+          aria-label={`Guest team ${game.away_team.name}`}
+        >
+          <header className="board-wing-label board-wing-label--away">
+            <span className="board-side-kicker">GUEST</span>
+            <h1 className="board-team-title">{game.away_team.name}</h1>
+          </header>
+
+          <div className="board-digit-well board-score-well" aria-label={`${game.away_team.name} score`}>
+            <span className={`board-score-digits ${scoreLenClass(game.away_points)}`}>{game.away_points}</span>
+          </div>
+
           <div
-            className="board-score-col board-score-col--away"
-            style={{ '--team-color': game.away_team.color } as React.CSSProperties}
+            className={`board-bonus-row board-bonus-row--away${awayBonus ? ' lit' : ''}`}
+            aria-label={`Guest bonus ${awayBonus ? 'active' : 'inactive'}`}
           >
-            <div className="board-digit-well board-score-well" aria-label={`${game.away_team.name} score`}>
-              <span className="board-score-digits">{game.away_points}</span>
-            </div>
-
-            <div
-              className={`board-bonus-row board-bonus-row--away${awayBonus ? ' lit' : ''}`}
-              aria-label={`Guest bonus ${awayBonus ? 'active' : 'inactive'}`}
-            >
-              <span className="board-indicator-label">BONUS</span>
-              <span className="board-lamp-well" aria-hidden="true">
-                <span className="board-lamp-dot" />
-              </span>
-            </div>
+            <span className="board-indicator-label">BONUS</span>
+            <span className="board-lamp-well" aria-hidden="true">
+              <span className="board-lamp-dot" />
+            </span>
           </div>
         </section>
       </main>

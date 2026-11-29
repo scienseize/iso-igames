@@ -1449,8 +1449,8 @@
 /* ============================================================================
    BIG-SCREEN SCOREBOARD (/board/:gameId) — ARENA LED HARDWARE BOARD
    Minimal high-legibility layout: Game Clock, Home/Guest Scores, Period,
-   Possession arrows, and Bonus lamps only. Designed to be read from across
-   the gym at a single glance.
+   Possession arrows, and Bonus lamps only. Full-height 3-column grid with
+   container-query digit scaling so every aperture fills edge-to-edge.
    ============================================================================ */
 .board-screen {
   height: 100dvh;
@@ -1458,7 +1458,7 @@
   background: var(--p-well);
   color: var(--p-ink);
   display: flex;
-  padding: clamp(10px, 1.4vw, 22px);
+  padding: clamp(6px, 0.8vw, 14px);
   position: relative;
   overflow: hidden;
   user-select: none;
@@ -1466,8 +1466,8 @@
 
 .board-hover-bar {
   position: fixed;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
   z-index: 30;
   display: flex;
   gap: 8px;
@@ -1480,6 +1480,7 @@
   opacity: 1;
 }
 
+/* Unified Full-Height 3-Column Arena Grid: HOME | CLOCK + PERIOD | GUEST */
 .board-chassis {
   width: 100%;
   height: 100%;
@@ -1488,24 +1489,25 @@
   border: 2px solid var(--p-line-strong);
   border-radius: 4px;
   display: grid;
-  grid-template-rows: minmax(0, 0.92fr) minmax(0, 1.18fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.48fr) minmax(0, 1.05fr);
+  align-items: stretch;
   overflow: hidden;
 }
 
-/* Top Row: HOME header | Framed Center Clock Bay | GUEST header */
-.board-clock-bay {
+/* Left & Right Full-Height Team Columns */
+.board-team-col {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 1.6fr) minmax(0, 1fr);
-  align-items: stretch;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: clamp(10px, 1.5vh, 22px) clamp(12px, 1.5vw, 24px);
+  gap: clamp(8px, 1.3vh, 16px);
+  min-width: 0;
   min-height: 0;
 }
 
 .board-wing-label {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: clamp(12px, 1.8vw, 26px) clamp(14px, 2.2vw, 34px) clamp(10px, 1.4vh, 20px);
-  gap: clamp(4px, 0.8vh, 10px);
+  gap: clamp(4px, 0.7vh, 8px);
   min-width: 0;
 }
 
@@ -1520,15 +1522,15 @@
 }
 
 .board-team-stripe {
-  width: clamp(44px, 6vw, 96px);
-  height: clamp(5px, 0.7vh, 8px);
+  width: 100%;
+  height: clamp(5px, 0.75vh, 9px);
   border-radius: 1px;
   display: block;
 }
 
 .board-side-kicker {
   font-family: var(--font-mono);
-  font-size: clamp(0.75rem, min(2vh, 1.3vw), 1.35rem);
+  font-size: clamp(0.8rem, min(2.2vh, 1.35vw), 1.45rem);
   font-weight: 700;
   letter-spacing: 0.22em;
   color: var(--p-muted);
@@ -1538,11 +1540,11 @@
 .board-team-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.7rem, min(6.2vh, 4.4vw), 4.6rem);
+  font-size: clamp(1.75rem, min(6.6vh, 4vw), 4.8rem);
   font-weight: 800;
   letter-spacing: -0.025em;
   text-transform: uppercase;
-  line-height: 0.98;
+  line-height: 0.96;
   color: #f8fafc;
   max-width: 100%;
   overflow: hidden;
@@ -1550,93 +1552,50 @@
   white-space: nowrap;
 }
 
-/* Iconic U-framed top-center Game Clock aperture */
-.board-clock-frame {
-  display: flex;
-  padding: clamp(10px, 1.4vw, 20px);
-  border-left: 2px solid var(--p-line-strong);
-  border-right: 2px solid var(--p-line-strong);
-  border-bottom: 2px solid var(--p-line-strong);
-  min-width: 0;
-  min-height: 0;
-}
-
-.board-clock-frame.urgent {
-  border-color: rgba(255, 77, 79, 0.75);
-}
-
+/* Recessed LED Apertures with Container-Query Digit Auto-Fit */
 .board-digit-well {
+  container-type: size;
   background: #06080c;
   border: 1px solid rgba(241, 245, 249, 0.16);
   border-radius: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-.board-clock-well {
-  width: 100%;
-  height: 100%;
-  padding: 0 clamp(10px, 1.6vw, 24px);
-}
-
-.board-clock-digits {
-  font-family: var(--font-display);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-  font-size: clamp(3.6rem, min(27vh, 11.4vw), 20rem);
-  font-weight: 800;
-  line-height: 0.88;
-  letter-spacing: -0.025em;
-  color: var(--sig-clock);
-  white-space: nowrap;
-}
-
-.board-clock-frame.urgent .board-clock-digits {
-  color: var(--sig-shot);
-}
-
-/* Bottom Row: HOME SCORE + BONUS | PERIOD + POSS | GUEST SCORE + BONUS */
-.board-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.95fr) minmax(0, 1.15fr);
-  gap: clamp(12px, 1.8vw, 28px);
-  padding: clamp(10px, 1.4vh, 20px) clamp(14px, 2.2vw, 34px) clamp(14px, 2vh, 28px);
-  align-items: stretch;
-  min-height: 0;
-}
-
-.board-score-col {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: clamp(10px, 1.8vh, 22px);
-  min-width: 0;
-  min-height: 0;
-}
-
 .board-score-well {
-  width: 100%;
-  height: 100%;
-  border-top: 4px solid var(--team-color, var(--p-accent));
-  padding: 0 clamp(10px, 1.4vw, 24px);
+  border-top: clamp(5px, 0.8vh, 9px) solid var(--team-color, var(--p-accent));
 }
 
 .board-score-digits {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
-  font-size: clamp(4.2rem, min(31vh, 15vw), 23rem);
   font-weight: 800;
-  line-height: 0.86;
+  line-height: 0.85;
   letter-spacing: -0.035em;
   color: #f8fafc;
   white-space: nowrap;
 }
 
-/* Bonus lamp row under each team score */
+.board-score-digits.is-1digit {
+  font-size: min(102cqh, 118cqw);
+}
+
+.board-score-digits.is-2digit {
+  font-size: min(98cqh, 68cqw);
+}
+
+.board-score-digits.is-3digit {
+  font-size: min(94cqh, 46cqw);
+}
+
+/* Bonus Indicator Footer Row */
 .board-bonus-row {
   display: flex;
   align-items: center;
@@ -1652,10 +1611,10 @@
 }
 
 .board-lamp-well {
-  width: clamp(32px, min(5.4vh, 3.6vw), 56px);
-  height: clamp(32px, min(5.4vh, 3.6vw), 56px);
+  width: clamp(36px, min(6.2vh, 3.8vw), 62px);
+  height: clamp(36px, min(6.2vh, 3.8vw), 62px);
   background: #06080c;
-  border: 1px solid rgba(241, 245, 249, 0.2);
+  border: 1px solid rgba(241, 245, 249, 0.22);
   border-radius: 3px;
   display: inline-flex;
   align-items: center;
@@ -1664,25 +1623,25 @@
 }
 
 .board-lamp-dot {
-  width: 54%;
-  height: 54%;
+  width: 56%;
+  height: 56%;
   border-radius: 50%;
   background: rgba(241, 245, 249, 0.1);
   transition: background-color 140ms var(--m-ease), box-shadow 140ms var(--m-ease);
 }
 
 .board-bonus-row.lit .board-lamp-well {
-  border-color: rgba(251, 191, 36, 0.7);
+  border-color: rgba(251, 191, 36, 0.75);
 }
 
 .board-bonus-row.lit .board-lamp-dot {
   background: var(--sig-clock);
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.7);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.75);
 }
 
 .board-indicator-label {
   font-family: var(--font-display);
-  font-size: clamp(1.1rem, min(3.6vh, 2.5vw), 2.75rem);
+  font-size: clamp(1.2rem, min(4.2vh, 2.7vw), 3rem);
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--p-muted);
@@ -1694,54 +1653,95 @@
   color: #f8fafc;
 }
 
-/* Center Column: PERIOD label + POSS arrows flanking giant PERIOD digit */
-.board-center-col {
+/* Center Full-Height Stack: Framed Clock Bay (Top) + Period & Poss (Bottom) */
+.board-center-stack {
+  display: grid;
+  grid-template-rows: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  border-left: 2px solid var(--p-line-strong);
+  border-right: 2px solid var(--p-line-strong);
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-clock-frame {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 1.8vh, 22px);
+  padding: clamp(10px, 1.3vw, 20px);
+  border-bottom: 2px solid var(--p-line-strong);
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-clock-frame.urgent {
+  border-bottom-color: rgba(255, 77, 79, 0.8);
+}
+
+.board-clock-frame.urgent .board-clock-well {
+  border-color: rgba(255, 77, 79, 0.65);
+}
+
+.board-clock-digits {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  font-size: min(98cqh, 38cqw);
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.025em;
+  color: var(--sig-clock);
+  white-space: nowrap;
+}
+
+.board-clock-digits.is-5char {
+  font-size: min(94cqh, 30.5cqw);
+}
+
+.board-clock-frame.urgent .board-clock-digits {
+  color: var(--sig-shot);
+}
+
+/* Lower Center Bay: PERIOD label + POSS arrows + tall PERIOD digit well */
+.board-period-bay {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: clamp(10px, 1.5vh, 22px) clamp(12px, 1.5vw, 24px);
+  gap: clamp(8px, 1.2vh, 16px);
   min-width: 0;
   min-height: 0;
 }
 
 .board-period-heading {
   font-family: var(--font-display);
-  font-size: clamp(1.15rem, min(3.8vh, 2.6vw), 2.85rem);
+  font-size: clamp(1.25rem, min(4.4vh, 2.7vw), 3.1rem);
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   color: var(--p-secondary);
+  text-align: center;
   line-height: 1;
 }
 
 .board-period-cluster {
   width: 100%;
+  height: 100%;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  justify-items: center;
-  gap: clamp(8px, 1.2vw, 20px);
-}
-
-.board-period-well {
-  width: clamp(92px, min(19vh, 11.5vw), 210px);
-  height: clamp(112px, min(25vh, 14.5vw), 260px);
-  padding: 0 8px;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.26fr) minmax(0, 0.72fr);
+  align-items: stretch;
+  gap: clamp(8px, 1.2vw, 18px);
 }
 
 .board-period-digits {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
-  font-size: clamp(3.6rem, min(18vh, 9.6vw), 13rem);
+  font-size: min(96cqh, 108cqw);
   font-weight: 800;
-  line-height: 0.9;
+  line-height: 0.85;
   color: #f8fafc;
   white-space: nowrap;
 }
 
 .board-period-digits.is-ot {
-  font-size: clamp(2.1rem, min(9.5vh, 5vw), 7rem);
+  font-size: min(76cqh, 46cqw);
   letter-spacing: -0.04em;
 }
 
@@ -1749,14 +1749,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(6px, 1.1vh, 12px);
+  justify-content: center;
+  gap: clamp(6px, 1.2vh, 14px);
+  min-width: 0;
 }
 
 .board-poss-well {
-  width: clamp(42px, min(7.2vh, 4.6vw), 76px);
-  height: clamp(42px, min(7.2vh, 4.6vw), 76px);
+  width: clamp(48px, min(9.5vh, 5.6vw), 96px);
+  height: clamp(48px, min(9.5vh, 5.6vw), 96px);
   background: #06080c;
-  border: 1px solid rgba(241, 245, 249, 0.2);
+  border: 1px solid rgba(241, 245, 249, 0.22);
   border-radius: 3px;
   display: flex;
   align-items: center;
@@ -1771,34 +1773,34 @@
 .board-poss-tri {
   width: 0;
   height: 0;
-  border-top: clamp(9px, 1.5vh, 16px) solid transparent;
-  border-bottom: clamp(9px, 1.5vh, 16px) solid transparent;
+  border-top: clamp(11px, 2vh, 21px) solid transparent;
+  border-bottom: clamp(11px, 2vh, 21px) solid transparent;
   transition: border-color 140ms var(--m-ease), filter 140ms var(--m-ease);
 }
 
 .board-poss-tri--left {
-  border-right: clamp(14px, 2.3vh, 26px) solid rgba(241, 245, 249, 0.14);
-  margin-right: 2px;
+  border-right: clamp(18px, 3.2vh, 34px) solid rgba(241, 245, 249, 0.14);
+  margin-right: 3px;
 }
 
 .board-poss-tri--right {
-  border-left: clamp(14px, 2.3vh, 26px) solid rgba(241, 245, 249, 0.14);
-  margin-left: 2px;
+  border-left: clamp(18px, 3.2vh, 34px) solid rgba(241, 245, 249, 0.14);
+  margin-left: 3px;
 }
 
 .board-poss-unit.lit .board-poss-tri--left {
   border-right-color: var(--sig-clock);
-  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.65));
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.7));
 }
 
 .board-poss-unit.lit .board-poss-tri--right {
   border-left-color: var(--sig-clock);
-  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.65));
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.7));
 }
 
 .board-poss-label {
   font-family: var(--font-display);
-  font-size: clamp(0.8rem, min(2.4vh, 1.6vw), 1.85rem);
+  font-size: clamp(0.95rem, min(3vh, 1.8vw), 2.1rem);
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--p-muted);
@@ -1819,62 +1821,53 @@
 
   .board-chassis {
     height: auto;
-    grid-template-rows: auto auto;
-  }
-
-  .board-clock-bay {
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
     grid-template-areas:
-      'clock clock'
+      'center center'
       'home away';
   }
 
+  .board-center-stack {
+    grid-area: center;
+    display: contents;
+  }
+
   .board-clock-frame {
-    grid-area: clock;
+    grid-column: 1 / -1;
+    grid-row: 1;
     border-left: 0;
     border-right: 0;
   }
 
-  .board-wing-label--home {
-    grid-area: home;
+  .board-clock-well {
+    height: 24dvh;
+    min-height: 140px;
   }
 
-  .board-wing-label--away {
-    grid-area: away;
+  .board-team-col--home {
+    grid-column: 1;
+    grid-row: 2;
   }
 
-  .board-clock-digits {
-    font-size: clamp(3.6rem, 17vw, 6.5rem);
-    padding: 12px 0;
-  }
-
-  .board-stage {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      'home away'
-      'center center';
-  }
-
-  .board-score-col--home {
-    grid-area: home;
-  }
-
-  .board-score-col--away {
-    grid-area: away;
-  }
-
-  .board-center-col {
-    grid-area: center;
-    padding-top: 8px;
-    border-top: 1px solid var(--p-line);
+  .board-team-col--away {
+    grid-column: 2;
+    grid-row: 2;
   }
 
   .board-score-well {
-    min-height: 130px;
+    height: 28dvh;
+    min-height: 165px;
   }
 
-  .board-score-digits {
-    font-size: clamp(3.8rem, 18vw, 6.8rem);
+  .board-period-bay {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    border-top: 2px solid var(--p-line-strong);
+  }
+
+  .board-period-well {
+    height: 120px;
   }
 }
 
