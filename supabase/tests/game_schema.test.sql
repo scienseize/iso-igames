@@ -66,7 +66,7 @@ select is(
   (select count(*) from player_career_stats where player_id = :'home_player'),
   0::bigint, 'scheduled games do not count toward career stats'
 );
-select is((select count(*) from game_scorer_pins where game_id = :'game'), 0::bigint, 'PIN rows are private');
+select throws_ok('select count(*) from public.game_scorer_pins', '42501', null, 'PIN rows are private: no table access at all');
 select throws_ok(
   format('select public.set_scorer_pin(%L, %L)', :'game', 'home'),
   'P0001', 'not an organizer', 'anonymous scorers cannot issue PINs'

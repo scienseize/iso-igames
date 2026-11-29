@@ -73,6 +73,7 @@ Put the values that `db:start` prints into `.env.local`, using `.env.example` as
 - **Stats are an event log.** Each stat is one row in `game_events`, and an undo sets `voided = true`. Never store totals.
 - **Two box-score implementations must agree.** `src/lib/stats.ts` has to match the SQL views (`player_game_stats`, `team_period_stats`, `game_score`). Change both together.
 - **Schema changes go in a new migration.** Never edit an applied migration. Run `db:types` afterwards.
+- **New tables and views need explicit grants** for `anon` and `authenticated`, as in `20261207000000_explicit_grants.sql`. A hosted project grants nothing by default, even though the local stack grants everything.
 - **Access rules:**
   - Anyone can read every table except `game_scorer_pins`.
   - Only users listed in `organizers` can write (`is_organizer()`).
