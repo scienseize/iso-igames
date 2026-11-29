@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MockGameStore } from '../data/mockStore'
+import { SEED_IDS } from '../data/seed'
 import { DataSourceProvider } from '../state/DataContext'
 import { GamesPage } from './GamesPage'
 
@@ -11,19 +12,15 @@ vi.mock('../lib/buzzer', () => ({ buzz: vi.fn(), unlockAudio: vi.fn() }))
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 test('renders the intro curtain immediately on frame 0 before data resolves so no empty skeleton flashes', async () => {
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })),
-  })
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
 
   const store = new MockGameStore({ enableBroadcastChannel: false })
   let resolveGames!: (value: Awaited<ReturnType<MockGameStore['listGames']>>) => void
@@ -44,6 +41,7 @@ test('renders the intro curtain immediately on frame 0 before data resolves so n
   // Frame 0 while loading: curtain is already covering the viewport, no skeleton blocks shown.
   expect(screen.getByRole('status', { name: 'Opening game progression' })).toBeTruthy()
   expect(container.querySelector('.skeleton')).toBeNull()
+  expect(container.querySelector('.story-hero-watermark')).toBeNull()
 
   resolveGames(realGames)
 
@@ -55,5 +53,42 @@ test('renders the intro curtain immediately on frame 0 before data resolves so n
   expect(container.querySelector('.story-switcher-bar')).toBeNull()
   expect(container.querySelector('.story-marquee')).toBeNull()
   expect(container.querySelector('.story-scroll-rail')).toBeTruthy()
-  expect(container.querySelector('.story-hero-watermark img')?.getAttribute('src')).toBe('/iso.jpg')
+  const watermark = container.querySelector('.story-hero-watermark')
+  expect(watermark?.getAttribute('aria-hidden')).toBe('true')
+  expect(watermark?.querySelector('img')?.getAttribute('alt')).toBe('')
+  expect(watermark?.querySelector('img')?.getAttribute('src')).toBe('/iso.jpg')
+  expect(watermark?.textContent).toBe('')
+})
+
+test('the hero keeps one ISO watermark when switching from a scheduled game to a recap and back to live', async () => {
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const store = new MockGameStore({ enableBroadcastChannel: false })
+  await store.signOutOrganizer()
+  const final = (await store.getGameBundle(SEED_IDS.games.final))!.game
+  render(
+    <DataSourceProvider source={store}>
+      <MemoryRouter initialEntries={[`/?game=${SEED_IDS.games.scheduled}`]}>
+        <GamesPage />
+      </MemoryRouter>
+    </DataSourceProvider>,
+  )
+
+  const expectHero = async (matchup: RegExp, display: string) => {
+    const hero = within(await screen.findByRole('region', { name: matchup }))
+    const watermarks = hero.getAllByAltText('')
+    expect(watermarks).toHaveLength(1)
+    expect(watermarks[0].getAttribute('src')).toBe('/iso.jpg')
+    expect(hero.getByText(display, { selector: '.monument-figure' })).toBeTruthy()
+  }
+
+  const switcher = () => within(screen.getByRole('region', { name: 'Game mode and past games switcher' }))
+  await expectHero(/Harbor Falcons\s+vs\s+Northside Wolves/, 'VS')
+  fireEvent.click(switcher().getByRole('button', { name: /^Past games/ }))
+  const drawer = within(screen.getByRole('dialog', { name: 'Choose a live game or past game recap' }))
+  fireEvent.click(drawer.getByRole('button', { name: /Watch recap/ }))
+  await expectHero(/Ravens\s+vs\s+Harbor Falcons/, String(Math.max(final.home_points, final.away_points)))
+
+  fireEvent.click(switcher().getByRole('button', { name: 'Back to live' }))
+  await expectHero(/Ravens\s+vs\s+Hornets/, '4:18')
 })
