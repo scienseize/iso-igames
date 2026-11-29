@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
-import { formatPeriod, isTeamInBonus } from '../data/rules'
+import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
 import { formatGameClock } from '../lib/clock'
 import { useBoardClock, useGame } from '../state/hooks'
 
@@ -71,9 +71,10 @@ function BoardTeamFoulCircles({
   const clamped = Math.min(Math.max(fouls, 0), BOARD_FOUL_SLOTS)
   return (
     <div
-      className={`board-fouls-row board-fouls-row--${side}${inBonus ? ' penalty' : ''}`}
+      className={`board-meta-group board-fouls-group board-fouls-group--${side}${inBonus ? ' penalty' : ''}`}
       aria-label={`${teamName} team fouls: ${fouls} of ${BOARD_FOUL_SLOTS}`}
     >
+      <span className="board-meta-label">FOULS</span>
       <div className="board-foul-circles" aria-hidden="true">
         {Array.from({ length: BOARD_FOUL_SLOTS }, (_, idx) => {
           const lit = idx < clamped
@@ -83,6 +84,35 @@ function BoardTeamFoulCircles({
               className={`board-foul-circle${lit ? (inBonus ? ' lit penalty' : ' lit') : ''}`}
             />
           )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function BoardTeamTimeouts({
+  side,
+  teamName,
+  remaining,
+  total,
+}: {
+  side: 'home' | 'away'
+  teamName: string
+  remaining: number
+  total: number
+}) {
+  const slots = Math.max(total, 0)
+  const clamped = Math.min(Math.max(remaining, 0), slots)
+  return (
+    <div
+      className={`board-meta-group board-timeouts-group board-timeouts-group--${side}`}
+      aria-label={`${teamName} timeouts remaining: ${clamped} of ${slots}`}
+    >
+      <span className="board-meta-label">TIMEOUTS</span>
+      <div className="board-timeout-pills" aria-hidden="true">
+        {Array.from({ length: slots }, (_, idx) => {
+          const lit = idx < clamped
+          return <span key={idx} className={`board-timeout-pill${lit ? ' lit' : ''}`} />
         })}
       </div>
     </div>
@@ -170,6 +200,9 @@ export function BoardPage() {
   const awayFouls = teamTotals.away.fouls[period] ?? 0
   const homeBonus = isTeamInBonus(homeFouls, game.rules)
   const awayBonus = isTeamInBonus(awayFouls, game.rules)
+  const maxTimeouts = timeoutsAllowance(period, game.rules)
+  const homeTimeoutsLeft = timeoutsRemaining(teamTotals.home.timeouts, period, game.rules)
+  const awayTimeoutsLeft = timeoutsRemaining(teamTotals.away.timeouts, period, game.rules)
 
   const clockText = formatGameClock(clock.gameMs)
   const clockUrgent = clock.gameMs <= 10_000
@@ -202,7 +235,7 @@ export function BoardPage() {
           <span className="board-clock-digits">{clockText}</span>
         </section>
 
-        {/* Bottom Left Panel: Home Team Name, 3-Digit-Sized Score, Possession Arrow, 5 Foul Dots */}
+        {/* Bottom Left Panel: Home Header + Poss Arrow, 3-Digit Score, Fouls & Timeouts Footer */}
         <section
           className="board-card board-team-panel board-team-panel--home"
           style={
@@ -215,30 +248,38 @@ export function BoardPage() {
         >
           <header className="board-team-header board-team-header--home">
             <h1 className="board-team-title">{game.home_team.name}</h1>
+            <BoardPossessionArrow side="home" teamName={game.home_team.name} active={homePoss} />
           </header>
 
-          <div className="board-score-row board-score-row--home">
-            <div className="board-score-well" aria-label={`${game.home_team.name} score`}>
-              <span className="board-score-digits">{game.home_points}</span>
-            </div>
-            <BoardPossessionArrow side="home" teamName={game.home_team.name} active={homePoss} />
+          <div className="board-score-well" aria-label={`${game.home_team.name} score`}>
+            <span className="board-score-digits">{game.home_points}</span>
           </div>
 
-          <BoardTeamFoulCircles
-            side="home"
-            teamName={game.home_team.name}
-            fouls={homeFouls}
-            inBonus={homeBonus}
-          />
+          <footer className="board-team-footer board-team-footer--home">
+            <BoardTeamFoulCircles
+              side="home"
+              teamName={game.home_team.name}
+              fouls={homeFouls}
+              inBonus={homeBonus}
+            />
+            <BoardTeamTimeouts
+              side="home"
+              teamName={game.home_team.name}
+              remaining={homeTimeoutsLeft}
+              total={maxTimeouts}
+            />
+          </footer>
         </section>
 
         {/* Bottom Center Panel: Period */}
         <section className="board-card board-period-panel" aria-label={`Period ${periodDisplay}`}>
           <span className="board-period-heading">PERIOD</span>
-          <span className={`board-period-digits${isOvertime ? ' is-ot' : ''}`}>{periodDisplay}</span>
+          <div className="board-period-body">
+            <span className={`board-period-digits${isOvertime ? ' is-ot' : ''}`}>{periodDisplay}</span>
+          </div>
         </section>
 
-        {/* Bottom Right Panel: Away Team Name, Possession Arrow, 3-Digit-Sized Score, 5 Foul Dots */}
+        {/* Bottom Right Panel: Away Poss Arrow + Header, 3-Digit Score, Timeouts & Fouls Footer */}
         <section
           className="board-card board-team-panel board-team-panel--away"
           style={
@@ -250,22 +291,28 @@ export function BoardPage() {
           aria-label={`Away team ${game.away_team.name}`}
         >
           <header className="board-team-header board-team-header--away">
+            <BoardPossessionArrow side="away" teamName={game.away_team.name} active={awayPoss} />
             <h1 className="board-team-title">{game.away_team.name}</h1>
           </header>
 
-          <div className="board-score-row board-score-row--away">
-            <BoardPossessionArrow side="away" teamName={game.away_team.name} active={awayPoss} />
-            <div className="board-score-well" aria-label={`${game.away_team.name} score`}>
-              <span className="board-score-digits">{game.away_points}</span>
-            </div>
+          <div className="board-score-well" aria-label={`${game.away_team.name} score`}>
+            <span className="board-score-digits">{game.away_points}</span>
           </div>
 
-          <BoardTeamFoulCircles
-            side="away"
-            teamName={game.away_team.name}
-            fouls={awayFouls}
-            inBonus={awayBonus}
-          />
+          <footer className="board-team-footer board-team-footer--away">
+            <BoardTeamTimeouts
+              side="away"
+              teamName={game.away_team.name}
+              remaining={awayTimeoutsLeft}
+              total={maxTimeouts}
+            />
+            <BoardTeamFoulCircles
+              side="away"
+              teamName={game.away_team.name}
+              fouls={awayFouls}
+              inBonus={awayBonus}
+            />
+          </footer>
         </section>
       </main>
     </div>
