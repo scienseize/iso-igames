@@ -1,5 +1,5 @@
-// Admin CRUD against the local Supabase stack (npm run db:start), so RLS, foreign keys and
-// cascades are the real ones. Run with `npm run test:admin`; `npm test` skips this file.
+// Organizer writes (admin CRUD, console) against the local Supabase stack (npm run db:start), so
+// RLS, foreign keys, cascades and Realtime are the real ones. Run with `npm run test:admin`; `npm test` skips this file.
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
@@ -7,6 +7,7 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import type { Database } from '../lib/database.types'
 import { supabase } from '../lib/supabase'
 import { supabaseSource as ds } from './supabaseSource'
+import type { ClockBroadcast } from './types'
 
 const { API_URL, ANON_KEY, SERVICE_ROLE_KEY } = JSON.parse(
   execFileSync('npx', ['supabase', 'status', '-o', 'json'], { encoding: 'utf8' }),
@@ -197,6 +198,91 @@ test('removing or moving a player prunes them from the saved lineup, keeping ord
     { player_id: a1.id, side: 'away' },
     { player_id: h2.id, side: 'away' },
   ]))
+})
+
+async function consoleGame(label: string) {
+  const home = await ds.createTeam({ name: `${label} Home ${tag}` })
+  const away = await ds.createTeam({ name: `${label} Away ${tag}` })
+  const h1 = await ds.createPlayer({ name: `${label} H1 ${tag}`, team_id: home.id })
+  const a1 = await ds.createPlayer({ name: `${label} A1 ${tag}`, team_id: away.id })
+  return { game: await ds.createGame({ home_team_id: home.id, away_team_id: away.id }), h1, a1 }
+}
+
+test('the console runs a game: status, saved clock, PINs, timeouts and voids', async () => {
+  const { game, h1, a1 } = await consoleGame('Console')
+  expect(await ds.getScorerPinStatus(game.id, 'home')).toMatchObject({ hasPin: false, lastGeneratedPin: null })
+
+  const live = await ds.updateGame(game.id, { status: 'live', period: 2, clock_ms: 312_000, shot_clock_ms: 9_000 })
+  expect(live).toMatchObject({ status: 'live', period: 2, clock_ms: 312_000 })
+
+  const first = await ds.setScorerPin(game.id, 'home')
+  expect(first).toMatch(/^\d{4}$/)
+  const second = await ds.setScorerPin(game.id, 'home')
+  const status = await ds.getScorerPinStatus(game.id, 'home')
+  expect(status).toMatchObject({ hasPin: true, locked: false, expired: false, lastGeneratedPin: second })
+  expect(Date.parse(status.expiresAt!)).toBeGreaterThan(Date.now())
+  expect((await ds.getScorerPinStatus(game.id, 'away')).hasPin).toBe(false)
+
+  // No clock or lineup passed: the event takes the game's saved state, as record_event does.
+  const timeout = await ds.recordOrganizerEvent(game.id, 'away', { type: 'timeout' })
+  expect(timeout).toMatchObject({
+    side: 'away', player_id: null, period: 2, clock_ms: 312_000,
+    on_court_home: [h1.id], on_court_away: [a1.id], voided: false,
+  })
+  const shot = await ds.recordOrganizerEvent(game.id, 'home', {
+    type: 'fg3_made', player_id: h1.id, period: 2, clock_ms: 300_000,
+    on_court_home: [h1.id], on_court_away: [a1.id], shot_x: 0, shot_y: 9,
+  })
+  await expect(ds.recordOrganizerEvent(game.id, 'home', { type: 'ft_made', player_id: h1.id, shot_x: 0, shot_y: 2 }))
+    .rejects.toThrow('Only field goals take a shot location')
+
+  expect((await ds.voidOrganizerEvent(shot.id)).voided).toBe(true)
+  const bundle = await ds.getGameBundle(game.id)
+  expect(bundle?.events.map((e) => [e.type, e.voided])).toEqual([['timeout', false], ['fg3_made', true]])
+  expect(bundle?.game).toMatchObject({ home_points: 0, away_points: 0 })
+})
+
+test('a signed-out board receives the console clock over Realtime', async () => {
+  const { game } = await consoleGame('Board')
+  const board = createClient<Database>(API_URL, ANON_KEY, { auth: { persistSession: false } })
+  const received = new Promise<ClockBroadcast>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('no clock broadcast within 8s')), 8_000)
+    board.channel(`game:${game.id}`)
+      .on('broadcast', { event: 'clock' }, ({ payload }) => {
+        clearTimeout(timer)
+        resolve(payload as ClockBroadcast)
+      })
+      .subscribe()
+  })
+  // The console sends every ~250ms; do the same until the board has joined and hears one.
+  const sub = ds.joinGame(game.id, {})
+  const clock: ClockBroadcast = {
+    game: { remainingMs: 431_000, running: true }, shot: { remainingMs: 17_000, running: true },
+    period: 3, possession: 'away',
+  }
+  const sender = setInterval(() => sub.sendClock(clock), 250)
+  try {
+    expect(await received).toEqual(clock)
+  } finally {
+    clearInterval(sender)
+    sub.leave()
+    await board.removeAllChannels()
+  }
+})
+
+test('a signed-out console sees no PINs and cannot issue PINs or log events', async () => {
+  const { game } = await consoleGame('Locked')
+  await ds.setScorerPin(game.id, 'home')
+  await supabase.auth.signOut()
+  try {
+    expect(await ds.getScorerPinStatus(game.id, 'home')).toMatchObject({ hasPin: false })
+    await expect(ds.setScorerPin(game.id, 'away')).rejects.toThrow('Only organizers can make changes')
+    await expect(ds.recordOrganizerEvent(game.id, 'home', { type: 'timeout', period: 1, clock_ms: 0 }))
+      .rejects.toThrow('Only organizers can make changes')
+    await expect(ds.updateGame(game.id, { status: 'final' })).rejects.toThrow('not signed in as an organizer')
+  } finally {
+    await supabase.auth.signInWithPassword({ email, password })
+  }
 })
 
 test('a signed-out visitor cannot write', async () => {

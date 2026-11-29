@@ -296,6 +296,11 @@ isOneToOne: false
             "check_scorer_pin":
 { Args: { "p_game_id": string,"p_pin": string,"p_side": Database["public"]['Enums']["side"] }; Returns: boolean
                            },
+"get_scorer_pin_status":
+{ Args: { "p_game_id": string,"p_side": Database["public"]['Enums']["side"] }; Returns: {
+              "expired": boolean,"expires_at": string,"locked": boolean
+            }[]
+                           },
 "is_organizer":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

@@ -1,5 +1,5 @@
-// GameDataSource backed by Supabase: public reads, realtime, organizer sign-in and admin CRUD.
-// Console and scorer writes still run on the mock store (see App.tsx) and throw here.
+// GameDataSource backed by Supabase: public reads, realtime, organizer sign-in, admin CRUD and
+// the console's writes. Scorer-phone writes still run on the mock store (see App.tsx) and throw here.
 import { joinGame } from '../lib/realtime'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import { normalizeRules } from './rules'
@@ -15,6 +15,7 @@ import type {
   PlayerGameLogEntry,
   PlayerWithCareer,
   RosterPlayer,
+  ScorerPinStatus,
 } from './types'
 
 function must<T>({ data, error }: { data: T | null; error: unknown }): T {
@@ -28,7 +29,10 @@ const NOT_ALLOWED = 'Not found, or you are not signed in as an organizer.'
 
 /** Postgres/PostgREST errors as messages the admin page can show. */
 function friendly(error: DbError, msgs: Friendly = {}) {
-  if (error.code === '42501') return new Error('Only organizers can make changes. Sign in on /admin.')
+  // set_scorer_pin (init migration) raises 'not an organizer' without a SQLSTATE of its own.
+  if (error.code === '42501' || error.message === 'not an organizer') {
+    return new Error('Only organizers can make changes. Sign in on /admin.')
+  }
   if (error.code === 'PGRST116') return new Error(NOT_ALLOWED)
   return new Error(msgs[error.code as keyof Friendly] ?? error.message)
 }
@@ -48,6 +52,11 @@ function requireName(name: string, label: string) {
 
 const JERSEY: Friendly = { '23514': 'Jersey number must be between 0 and 99.', '23503': 'That team no longer exists.' }
 const withRules = (row: { rules: unknown }) => ({ ...row, rules: row.rules as GameRules }) as GameRow
+
+// Plain PINs exist only in the response to set_scorer_pin (the table stores a hash), so the console
+// keeps them in memory to show on the QR card. After a reload the card says to issue a new PIN.
+const issuedPins = new Map<string, string>()
+const NO_PIN: ScorerPinStatus = { hasPin: false, locked: false, expired: false, expiresAt: null, lastGeneratedPin: null }
 
 const notYet = (name: string) => () => Promise.reject(new Error(`${name} is not wired to Supabase yet`))
 
@@ -314,10 +323,62 @@ export const supabaseSource: GameDataSource = {
     notify()
   },
 
-  recordOrganizerEvent: notYet('recordOrganizerEvent'),
-  voidOrganizerEvent: notYet('voidOrganizerEvent'),
-  setScorerPin: notYet('setScorerPin'),
-  getScorerPinStatus: notYet('getScorerPinStatus'),
+  async recordOrganizerEvent(gameId, side, event) {
+    // Organizers write game_events directly (RLS); the table's checks cover player and shot rules.
+    // Missing clock or lineup fields default to the game's saved state, as in record_event.
+    const { period, clock_ms, on_court_home, on_court_away } = event
+    const saved =
+      period === undefined || clock_ms === undefined || !on_court_home || !on_court_away
+        ? written(
+            await supabase.from('games').select('period, clock_ms, on_court_home, on_court_away').eq('id', gameId).single(),
+          )
+        : null
+    const row = written(
+      await supabase
+        .from('game_events')
+        .insert({
+          game_id: gameId,
+          side,
+          type: event.type,
+          player_id: event.player_id ?? null,
+          period: period ?? saved!.period,
+          clock_ms: clock_ms ?? saved!.clock_ms,
+          on_court_home: on_court_home ?? saved!.on_court_home,
+          on_court_away: on_court_away ?? saved!.on_court_away,
+          shot_x: event.shot_x ?? null,
+          shot_y: event.shot_y ?? null,
+        })
+        .select()
+        .single(),
+      { '23514': 'Only field goals take a shot location, and every stat except a timeout needs a player.' },
+    )
+    return row
+  },
+
+  async voidOrganizerEvent(eventId) {
+    return written(await supabase.from('game_events').update({ voided: true }).eq('id', eventId).select().single())
+  },
+
+  async setScorerPin(gameId, side) {
+    const pin = written(await supabase.rpc('set_scorer_pin', { p_game_id: gameId, p_side: side }))
+    issuedPins.set(`${gameId}:${side}`, pin)
+    return pin
+  },
+
+  async getScorerPinStatus(gameId, side) {
+    const { data, error } = await supabase
+      .rpc('get_scorer_pin_status', { p_game_id: gameId, p_side: side })
+      .maybeSingle()
+    if (error) throw friendly(error)
+    if (!data) return NO_PIN // no PIN yet, or not an organizer
+    return {
+      hasPin: true,
+      locked: data.locked,
+      expired: data.expired,
+      expiresAt: data.expires_at,
+      lastGeneratedPin: issuedPins.get(`${gameId}:${side}`) ?? null,
+    }
+  },
   verifyScorerPin: notYet('verifyScorerPin'),
   recordEvent: notYet('recordEvent'),
   voidEvent: notYet('voidEvent'),
