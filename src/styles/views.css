@@ -1529,10 +1529,10 @@
 }
 
 .board-side-kicker {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: clamp(0.8rem, min(2.2vh, 1.35vw), 1.45rem);
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   color: var(--p-muted);
   line-height: 1;
 }
@@ -1545,7 +1545,7 @@
   letter-spacing: -0.025em;
   text-transform: uppercase;
   line-height: 0.96;
-  color: #f8fafc;
+  color: var(--team-ink, #f8fafc);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1569,30 +1569,24 @@
 }
 
 .board-score-well {
-  border-top: clamp(5px, 0.8vh, 9px) solid var(--team-color, var(--p-accent));
+  border-top: clamp(5px, 0.8vh, 9px) solid var(--team-ink, var(--team-color, var(--p-accent)));
 }
 
+/* Uniform score size across both teams (0-99 identical; synchronized step-down on 100+) */
 .board-score-digits {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
+  font-size: min(90cqh, 66cqw);
   font-weight: 800;
   line-height: 0.85;
   letter-spacing: -0.035em;
-  color: #f8fafc;
+  color: var(--team-ink, #f8fafc);
   white-space: nowrap;
 }
 
-.board-score-digits.is-1digit {
-  font-size: min(102cqh, 118cqw);
-}
-
-.board-score-digits.is-2digit {
-  font-size: min(98cqh, 68cqw);
-}
-
-.board-score-digits.is-3digit {
-  font-size: min(94cqh, 46cqw);
+.board-chassis.has-3digit-score .board-score-digits {
+  font-size: min(88cqh, 46cqw);
 }
 
 /* 5-Circle Team Fouls Footer Row */
@@ -1692,20 +1686,17 @@
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
-  font-size: min(94cqh, 40cqw);
+  font-size: min(92cqh, 31.5cqw);
   font-weight: 800;
   line-height: 0.85;
   letter-spacing: -0.025em;
-  color: var(--sig-clock);
+  color: #ff3b3f;
   white-space: nowrap;
 }
 
-.board-clock-digits.is-5char {
-  font-size: min(90cqh, 31.5cqw);
-}
-
 .board-clock-frame.urgent .board-clock-digits {
-  color: var(--sig-shot);
+  color: #ff3b3f;
+  text-shadow: 0 0 28px rgba(255, 59, 63, 0.35);
 }
 
 /* Lower Center Bay: Compact PERIOD well flanked by POSS arrows */

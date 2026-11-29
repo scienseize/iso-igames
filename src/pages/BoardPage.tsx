@@ -7,11 +7,54 @@ import { useBoardClock, useGame } from '../state/hooks'
 
 const BOARD_FOUL_SLOTS = 5
 
-function scoreLenClass(points: number): string {
-  const len = String(points).length
-  if (len >= 3) return 'is-3digit'
-  if (len === 2) return 'is-2digit'
-  return 'is-1digit'
+/**
+ * Calibrate a hex team color for high-contrast LED legibility on #06080c while
+ * preserving the team's true hue (lifts dark navies/crimsons/blacks cleanly).
+ */
+function boardTeamInk(hex: string): string {
+  const m = hex.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+  if (!m) return hex
+  const raw = m[1]
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw
+  let r = parseInt(full.slice(0, 2), 16) / 255
+  let g = parseInt(full.slice(2, 4), 16) / 255
+  let b = parseInt(full.slice(4, 6), 16) / 255
+
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const d = max - min
+  let h = 0
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6
+    else if (max === g) h = ((b - r) / d + 2) / 6
+    else h = ((r - g) / d + 4) / 6
+  }
+  let l = (max + min) / 2
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+
+  // Ensure LED-grade contrast on dark #06080c wells without washing out bright colors
+  const minLightness = s < 0.12 ? 0.84 : h > 0.55 && h < 0.78 ? 0.64 : 0.56
+  if (l < minLightness) l = minLightness
+  const sat = s > 0.08 ? Math.min(1, Math.max(s, 0.72)) : s
+
+  const hue2rgb = (p: number, q: number, t: number) => {
+    const tt = t < 0 ? t + 1 : t > 1 ? t - 1 : t
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt
+    if (tt < 1 / 2) return q
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6
+    return p
+  }
+  const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat
+  const p = 2 * l - q
+  r = sat === 0 ? l : hue2rgb(p, q, h + 1 / 3)
+  g = sat === 0 ? l : hue2rgb(p, q, h)
+  b = sat === 0 ? l : hue2rgb(p, q, h - 1 / 3)
+
+  const toHex = (v: number) =>
+    Math.round(Math.max(0, Math.min(255, v * 255)))
+      .toString(16)
+      .padStart(2, '0')
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
 }
 
 function BoardTeamFoulCircles({
@@ -107,6 +150,10 @@ export function BoardPage() {
   const clockUrgent = clock.gameMs <= 10_000
   const homePoss = clock.possession === 'home'
   const awayPoss = clock.possession === 'away'
+  const hasThreeDigitScore = game.home_points >= 100 || game.away_points >= 100
+
+  const homeInk = boardTeamInk(game.home_team.color)
+  const awayInk = boardTeamInk(game.away_team.color)
 
   return (
     <div className="board-screen" aria-label={`${game.home_team.name} vs ${game.away_team.name} scoreboard`}>
@@ -122,11 +169,16 @@ export function BoardPage() {
         </Link>
       </div>
 
-      <main className="board-chassis">
-        {/* Left Full-Height Column: HOME + Score + Bonus */}
+      <main className={`board-chassis${hasThreeDigitScore ? ' has-3digit-score' : ''}`}>
+        {/* Left Full-Height Column: HOME + Score + 5 Foul Circles */}
         <section
           className="board-team-col board-team-col--home"
-          style={{ '--team-color': game.home_team.color } as React.CSSProperties}
+          style={
+            {
+              '--team-color': game.home_team.color,
+              '--team-ink': homeInk,
+            } as React.CSSProperties
+          }
           aria-label={`Home team ${game.home_team.name}`}
         >
           <header className="board-wing-label board-wing-label--home">
@@ -135,19 +187,17 @@ export function BoardPage() {
           </header>
 
           <div className="board-digit-well board-score-well" aria-label={`${game.home_team.name} score`}>
-            <span className={`board-score-digits ${scoreLenClass(game.home_points)}`}>{game.home_points}</span>
+            <span className="board-score-digits">{game.home_points}</span>
           </div>
 
           <BoardTeamFoulCircles side="home" fouls={homeFouls} inBonus={homeBonus} />
         </section>
 
-        {/* Center Full-Height Column: Framed Game Clock (Top) + Period & Poss (Bottom) */}
+        {/* Center Full-Height Column: Framed Red Game Clock (Top) + Period & Poss (Bottom) */}
         <section className="board-center-stack" aria-label="Game clock, period, and possession">
           <div className={`board-clock-frame${clockUrgent ? ' urgent' : ''}`} aria-label="Game clock">
             <div className="board-digit-well board-clock-well">
-              <span className={`board-clock-digits${clockText.length >= 5 ? ' is-5char' : ''}`}>
-                {clockText}
-              </span>
+              <span className="board-clock-digits">{clockText}</span>
             </div>
           </div>
 
@@ -182,10 +232,15 @@ export function BoardPage() {
           </div>
         </section>
 
-        {/* Right Full-Height Column: GUEST + Score + Bonus */}
+        {/* Right Full-Height Column: GUEST + Score + 5 Foul Circles */}
         <section
           className="board-team-col board-team-col--away"
-          style={{ '--team-color': game.away_team.color } as React.CSSProperties}
+          style={
+            {
+              '--team-color': game.away_team.color,
+              '--team-ink': awayInk,
+            } as React.CSSProperties
+          }
           aria-label={`Guest team ${game.away_team.name}`}
         >
           <header className="board-wing-label board-wing-label--away">
@@ -194,7 +249,7 @@ export function BoardPage() {
           </header>
 
           <div className="board-digit-well board-score-well" aria-label={`${game.away_team.name} score`}>
-            <span className={`board-score-digits ${scoreLenClass(game.away_points)}`}>{game.away_points}</span>
+            <span className="board-score-digits">{game.away_points}</span>
           </div>
 
           <BoardTeamFoulCircles side="away" fouls={awayFouls} inBonus={awayBonus} />
