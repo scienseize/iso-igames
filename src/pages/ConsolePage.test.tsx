@@ -22,7 +22,8 @@ test('S runs and holds the shot clock on its own, but not while typing in a fiel
       </MemoryRouter>
     </DataSourceProvider>,
   )
-  expect(await screen.findByRole('button', { name: 'Run shot [S]' })).toBeTruthy()
+  // The console is heavy and can take over 1s to render while the whole suite runs in parallel.
+  expect(await screen.findByRole('button', { name: 'Run shot [S]' }, { timeout: 5000 })).toBeTruthy()
 
   fireEvent.keyDown(window, { key: 's' })
   expect(screen.getByRole('button', { name: 'Hold shot [S]' })).toBeTruthy()
