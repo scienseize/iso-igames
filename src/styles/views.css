@@ -5756,3 +5756,585 @@
     flex-wrap: nowrap;
   }
 }
+
+/* ============================================================================
+   ZERO-SCROLL SINGLE-SCREEN MOBILE SCORER CONSOLE (<= 900px)
+   Locks cleanly to 100dvh on all iPhone sizes (SE 667px -> Pro Max 932px)
+   ============================================================================ */
+.scorer-mini-btn,
+.armed-undo-btn,
+.scorer-sheet-bar,
+.scorer-sheet-close {
+  display: none;
+}
+
+.scorer-sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.armed-strip-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.shot-picker-canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .scorer-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .scorer-console {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-width: 560px;
+    padding: calc(6px + env(safe-area-inset-top)) 6px calc(6px + env(safe-area-inset-bottom));
+    gap: 5px;
+    overflow: hidden;
+  }
+
+  /* Row 1: Single-line telemetry topbar */
+  .scorer-topbar {
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    gap: 6px;
+    flex-shrink: 0;
+    border-left-width: 4px;
+    overflow: hidden;
+  }
+
+  .scorer-topbar-team {
+    gap: 1px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .scorer-team-name {
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .scorer-team-meta {
+    font-size: 0.65rem;
+    gap: 6px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .scorer-team-meta span {
+    white-space: nowrap;
+  }
+
+  .scorer-side-pill,
+  .scorer-opp-label,
+  .scorer-box-link {
+    display: none;
+  }
+
+  .scorer-topbar-clock {
+    padding: 3px 7px;
+    gap: 6px;
+    order: 0;
+    flex-shrink: 0;
+  }
+
+  .scorer-period-tag {
+    font-size: 0.68rem;
+    padding-right: 5px;
+  }
+
+  .scorer-clock-readout {
+    font-size: 0.95rem;
+  }
+
+  .scorer-shot-readout {
+    font-size: 0.85rem;
+    padding-left: 5px;
+  }
+
+  .scorer-topbar-score {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .scorer-score-pill {
+    font-size: 0.98rem;
+  }
+
+  .scorer-score-sep {
+    margin: 0 2px;
+  }
+
+  .scorer-topbar-actions {
+    gap: 4px;
+  }
+
+  .scorer-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 0 7px;
+    border-radius: 2px;
+    border: 1px solid var(--p-line-strong);
+    background: var(--p-raised);
+    color: var(--p-secondary);
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .scorer-mini-btn.active {
+    background: #f0ebe1;
+    border-color: #f0ebe1;
+    color: #0b0e13;
+  }
+
+  .scorer-lock-btn {
+    min-height: 30px !important;
+    padding: 0 7px !important;
+    font-size: 0.66rem !important;
+  }
+
+  /* PIN gate fits cleanly inside 100dvh */
+  .pin-gate-card {
+    margin: auto;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .pin-digit-box {
+    width: 44px;
+    height: 48px;
+    font-size: 1.4rem;
+  }
+
+  .pin-key {
+    height: 46px;
+    font-size: 1.15rem;
+  }
+
+  /* Main locked 100dvh flex stack */
+  .scorer-deck-layout {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .scorer-deck-primary {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow: hidden;
+  }
+
+  .deck-zone-head--desktop {
+    display: none;
+  }
+
+  .deck-zone {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 5px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  /* Row 2: Compact 5-player on-court strip */
+  .scorer-court-grid {
+    width: 100%;
+    gap: 4px;
+  }
+
+  .scorer-player-tile {
+    min-width: 0;
+    min-height: 52px;
+    padding: 4px 4px;
+    gap: 2px;
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+  }
+
+  .scorer-jersey {
+    font-size: 0.96rem;
+  }
+
+  .scorer-pname {
+    font-size: 0.68rem;
+  }
+
+  .scorer-tile-foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .scorer-pmeta {
+    font-size: 0.64rem;
+  }
+
+  .foul-pip {
+    width: 4px;
+    height: 4px;
+  }
+
+  /* Row 3: Compact armed player + instant flash + 1-tap Undo */
+  .armed-strip {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 4px 8px;
+    min-height: 32px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .armed-player-info {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .armed-badge {
+    display: none;
+  }
+
+  .armed-jersey {
+    font-size: 0.84rem;
+    flex-shrink: 0;
+  }
+
+  .armed-name {
+    font-size: 0.8rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .armed-line {
+    display: none;
+  }
+
+  .armed-strip-right {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 1;
+    overflow: hidden;
+  }
+
+  .armed-strip[class*='flash-'] .armed-player-info {
+    display: none;
+  }
+
+  .armed-strip[class*='flash-'] .armed-strip-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .flash-pill {
+    font-size: 0.66rem;
+    padding: 1px 6px;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .armed-undo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 26px;
+    padding: 0 8px;
+    border-radius: 2px;
+    border: 1px solid rgba(225, 29, 72, 0.7);
+    background: rgba(225, 29, 72, 0.18);
+    color: #fda4af;
+    font-size: 0.66rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  /* Row 4: Flexible FIBA Court + Paired +1/+2/+3 Scoring */
+  .deck-zone-scoring {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .scoring-bank-layout {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    overflow: hidden;
+  }
+
+  .shot-picker {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 4px 5px;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .shot-picker-head {
+    min-height: 18px;
+    flex-shrink: 0;
+  }
+
+  .shot-picker-status {
+    font-size: 0.62rem;
+  }
+
+  .shot-picker-canvas {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .shot-picker-svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: block;
+  }
+
+  .shot-picker-commit {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    z-index: 6;
+    background: rgba(11, 14, 19, 0.92);
+    padding: 4px;
+    border: 1px solid var(--p-line-strong);
+    border-radius: 2px;
+  }
+
+  .shot-commit-btn {
+    min-height: 40px !important;
+    padding: 4px 6px;
+  }
+
+  .scoring-columns {
+    width: 100%;
+    flex-shrink: 0;
+    gap: 5px;
+  }
+
+  .scoring-col {
+    gap: 4px;
+  }
+
+  .console-key.key-score {
+    min-height: 46px;
+    padding: 4px;
+  }
+
+  .console-key.key-miss {
+    min-height: 32px;
+    padding: 2px 4px;
+  }
+
+  .key-big {
+    font-size: 1.2rem;
+  }
+
+  .key-mid {
+    font-size: 0.86rem;
+  }
+
+  .key-sub {
+    font-size: 0.64rem;
+  }
+
+  /* Row 5A: 5-column single horizontal stats bar (OREB | DREB | AST | STL | BLK) */
+  .deck-zone-stats {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .deck-zone-stats .zone-grid-2,
+  .deck-zone-stats .zone-grid-3 {
+    gap: 4px;
+  }
+
+  .deck-zone-stats .console-key {
+    min-height: 44px;
+    padding: 4px 2px;
+  }
+
+  .deck-zone-stats .key-sub {
+    display: none;
+  }
+
+  /* Row 5B: 3-column bottom control bar (TOV | FOUL | T.O.) */
+  .deck-zone-control .zone-grid-3 {
+    gap: 5px;
+  }
+
+  .deck-zone-control .console-key {
+    min-height: 44px;
+    padding: 4px;
+  }
+
+  /* Mobile Overlay Sheets for Substitutions & Full Event Tape */
+  .scorer-sub-drawer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    max-height: 55dvh;
+    overflow-y: auto;
+    background: var(--p-surface);
+    border-top: 2px solid var(--p-accent-text);
+    padding: 12px 12px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .scorer-sheet-close {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 2px;
+    border: 1px solid var(--p-line-strong);
+    background: var(--p-raised);
+    color: #f0ebe1;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .scorer-deck-tape {
+    display: none;
+  }
+
+  .scorer-deck-tape.is-open {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 75;
+    background: var(--p-bg);
+    padding: calc(10px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    gap: 10px;
+  }
+
+  .scorer-deck-tape.is-open .scorer-sheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--p-line-strong);
+    font-size: 0.74rem;
+    letter-spacing: 0.1em;
+    color: var(--p-secondary);
+  }
+}
+
+@media (max-width: 400px) {
+  .scorer-topbar {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .scorer-team-name {
+    font-size: 0.84rem;
+  }
+
+  .scorer-team-meta {
+    font-size: 0.6rem;
+    gap: 4px;
+  }
+
+  .scorer-topbar-clock {
+    padding: 2px 5px;
+    gap: 4px;
+  }
+
+  .scorer-period-tag {
+    font-size: 0.64rem;
+    padding-right: 4px;
+  }
+
+  .scorer-clock-readout {
+    font-size: 0.86rem;
+  }
+
+  .scorer-shot-readout {
+    font-size: 0.78rem;
+    padding-left: 4px;
+  }
+
+  .scorer-score-pill {
+    font-size: 0.9rem;
+  }
+
+  .scorer-topbar-score {
+    gap: 4px;
+  }
+
+  .scorer-mini-btn,
+  .scorer-lock-btn {
+    padding: 0 5px !important;
+    font-size: 0.62rem !important;
+  }
+}

@@ -37,6 +37,7 @@ export function ScorerPage() {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
   const [subMode, setSubMode] = useState(false)
   const [subOutId, setSubOutId] = useState<string | null>(null)
+  const [tapeOpenMobile, setTapeOpenMobile] = useState(false)
   const [armedShot, setArmedShot] = useState<CourtPoint | null>(null)
   const [pendingFgType, setPendingFgType] = useState<'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' | null>(null)
   const [flash, setFlash] = useState<FlashFeedback | null>(null)
@@ -349,13 +350,36 @@ export function ScorerPage() {
             </div>
             <div className="scorer-topbar-actions">
               <span className="scorer-opp-label">vs {oppTeam.name}</span>
-              <Link to={`/games/${game.id}`} className="link" style={{ fontSize: 'var(--t-label)' }}>
+              <Link to={`/games/${game.id}`} className="link scorer-box-link" style={{ fontSize: 'var(--t-label)' }}>
                 Box ↗
               </Link>
               {scorer.pinVerified && (
-                <button type="button" className="btn btn-sm btn-arena" onClick={scorer.lockSession}>
-                  Lock
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className={`scorer-mini-btn mono${subMode ? ' active' : ''}`}
+                    onClick={() => {
+                      setSubMode((s) => !s)
+                      setSubOutId(null)
+                      setTapeOpenMobile(false)
+                    }}
+                  >
+                    Sub
+                  </button>
+                  <button
+                    type="button"
+                    className={`scorer-mini-btn mono${tapeOpenMobile ? ' active' : ''}`}
+                    onClick={() => {
+                      setTapeOpenMobile((t) => !t)
+                      setSubMode(false)
+                    }}
+                  >
+                    Log
+                  </button>
+                  <button type="button" className="btn btn-sm btn-arena scorer-lock-btn" onClick={scorer.lockSession}>
+                    Lock
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -455,11 +479,11 @@ export function ScorerPage() {
 
               {/* Zone 0: On-Court 5 Player Selector Deck */}
               <section
-                className="deck-zone"
+                className="deck-zone deck-zone-roster"
                 style={{ '--team-color': team.color } as React.CSSProperties}
                 aria-label="Active on-court players"
               >
-                <div className="deck-zone-head">
+                <div className="deck-zone-head deck-zone-head--desktop">
                   <span className="deck-zone-title">
                     1. Select active player ({onCourtPlayers.length}/5 on court)
                   </span>
@@ -521,10 +545,22 @@ export function ScorerPage() {
 
                 {subMode && (
                   <div className="scorer-sub-drawer">
-                    <div className="scorer-sub-hint">
-                      {subOutId
-                        ? `Tap bench player to sub in for #${playerMap.get(subOutId)?.jersey_number ?? '—'} ${playerMap.get(subOutId)?.name ?? ''}`
-                        : 'Step 1: Tap a player on court above. Step 2: Tap a bench player below.'}
+                    <div className="scorer-sub-head">
+                      <span className="scorer-sub-hint">
+                        {subOutId
+                          ? `Sub in for #${playerMap.get(subOutId)?.jersey_number ?? '—'} ${shortLastName(playerMap.get(subOutId)?.name ?? '')}`
+                          : 'Tap on-court player above, then tap bench player:'}
+                      </span>
+                      <button
+                        type="button"
+                        className="scorer-sheet-close mono"
+                        onClick={() => {
+                          setSubMode(false)
+                          setSubOutId(null)
+                        }}
+                      >
+                        Done
+                      </button>
                     </div>
                     {benchPlayers.length === 0 ? (
                       <div style={{ fontSize: 'var(--t-small)', color: 'var(--p-muted)' }}>
@@ -586,16 +622,28 @@ export function ScorerPage() {
                   )}
                 </div>
 
-                {flash && (
-                  <span key={flash.seq} className={`flash-pill flash-pill-${flash.category}`}>
-                    ✓ {flash.label} · {flash.subject}
-                  </span>
-                )}
+                <div className="armed-strip-right">
+                  {flash && (
+                    <span key={flash.seq} className={`flash-pill flash-pill-${flash.category}`}>
+                      ✓ {flash.label} · {flash.subject}
+                    </span>
+                  )}
+                  {lastRecordedEvent && (
+                    <button
+                      type="button"
+                      className="armed-undo-btn mono"
+                      disabled={scorer.submitting}
+                      onClick={() => void scorer.undoEvent(lastRecordedEvent.id)}
+                    >
+                      Undo {EVENT_LABELS[lastRecordedEvent.type].short.split(' ')[0]}
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Zone 1: +1 / +2 / +3 Scoring Bank + Interactive FIBA Shot Location Picker */}
-              <section className="deck-zone" aria-label="Scoring action zone">
-                <div className="deck-zone-head">
+              <section className="deck-zone deck-zone-scoring" aria-label="Scoring action zone">
+                <div className="deck-zone-head deck-zone-head--desktop">
                   <span className="deck-zone-title">2. Scoring (+1 / +2 / +3) & Shot Location</span>
                   <span className="deck-zone-sub">
                     {pendingFgType
@@ -698,9 +746,9 @@ export function ScorerPage() {
               </section>
 
               {/* Zone 2: Rebounds & Playmaking / Defense */}
-              <div className="deck-zone-split">
+              <div className="deck-zone-split deck-zone-stats">
                 <section className="deck-zone" aria-label="Rebounds action zone">
-                  <div className="deck-zone-head">
+                  <div className="deck-zone-head deck-zone-head--desktop">
                     <span className="deck-zone-title">3. Rebounds</span>
                   </div>
                   <div className="zone-grid-2">
@@ -728,7 +776,7 @@ export function ScorerPage() {
                 </section>
 
                 <section className="deck-zone" aria-label="Playmaking and defense action zone">
-                  <div className="deck-zone-head">
+                  <div className="deck-zone-head deck-zone-head--desktop">
                     <span className="deck-zone-title">4. Assists & Defense</span>
                   </div>
                   <div className="zone-grid-3">
@@ -767,8 +815,8 @@ export function ScorerPage() {
               </div>
 
               {/* Zone 3: Turnovers, Fouls & Team Timeout */}
-              <section className="deck-zone" aria-label="Turnovers, fouls, and timeouts zone">
-                <div className="deck-zone-head">
+              <section className="deck-zone deck-zone-control" aria-label="Turnovers, fouls, and timeouts zone">
+                <div className="deck-zone-head deck-zone-head--desktop">
                   <span className="deck-zone-title">5. Turnovers, Fouls & Team Control</span>
                   <span className="deck-zone-sub mono">
                     Foul-out {game.rules.foul_out} · Bonus {game.rules.team_foul_bonus}
@@ -810,8 +858,21 @@ export function ScorerPage() {
               </section>
             </div>
 
-            {/* Secondary Tape Column: Instant 1-Tap Undo + Chronological Team Event Tape */}
-            <aside className="scorer-deck-tape" aria-label="Team event tape and undo">
+            {/* Secondary Tape Column: Desktop right rail / Mobile overlay sheet */}
+            <aside
+              className={`scorer-deck-tape${tapeOpenMobile ? ' is-open' : ''}`}
+              aria-label="Team event tape and undo"
+            >
+              <div className="scorer-sheet-bar">
+                <span className="mono">{team.name.toUpperCase()} EVENT TAPE</span>
+                <button
+                  type="button"
+                  className="scorer-sheet-close mono"
+                  onClick={() => setTapeOpenMobile(false)}
+                >
+                  Close
+                </button>
+              </div>
               {lastRecordedEvent && (
                 <div className="undo-toast">
                   <div className="undo-toast-text">
