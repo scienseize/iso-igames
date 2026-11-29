@@ -141,44 +141,46 @@ export function LiveGameDashboard({ gameId, onClose }: { gameId: string; onClose
             </span>
           </header>
 
-          {tab === 'stats' ? (
-            <table className="live-dash-stats" aria-label="Team stats">
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.label}>
-                    <td className="live-dash-pct">{r.homePct}</td>
-                    <td className="live-dash-val">{r.home}</td>
-                    <th scope="row">{r.label}{r.homePct !== undefined && <span className="live-dash-pct"> (%)</span>}</th>
-                    <td className="live-dash-val live-dash-val--away">{r.away}</td>
-                    <td className="live-dash-pct">{r.awayPct}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <div className="live-dash-shots">
-              <div className="court-pills" role="group" aria-label="Filter shot chart by quarter">
-                <button type="button" className={`court-pill${period === 'all' ? ' active' : ''}`}
-                  aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>
-                  All
-                </button>
-                {lineScore.periods.map((p) => (
-                  <button key={p} type="button" className={`court-pill${period === p ? ' active' : ''}`}
-                    aria-pressed={period === p} onClick={() => setPeriod(p)}>
-                    {formatPeriod(p, game.rules.periods)}
+          <div className="live-dash-body">
+            {tab === 'stats' ? (
+              <table className="live-dash-stats" aria-label="Team stats">
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.label}>
+                      <td className="live-dash-pct">{r.homePct}</td>
+                      <td className="live-dash-val">{r.home}</td>
+                      <th scope="row">{r.label}{r.homePct !== undefined && <span className="live-dash-pct"> (%)</span>}</th>
+                      <td className="live-dash-val live-dash-val--away">{r.away}</td>
+                      <td className="live-dash-pct">{r.awayPct}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="live-dash-shots">
+                <div className="court-pills" role="group" aria-label="Filter shot chart by quarter">
+                  <button type="button" className={`court-pill${period === 'all' ? ' active' : ''}`}
+                    aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>
+                    All
                   </button>
-                ))}
+                  {lineScore.periods.map((p) => (
+                    <button key={p} type="button" className={`court-pill${period === p ? ' active' : ''}`}
+                      aria-pressed={period === p} onClick={() => setPeriod(p)}>
+                      {formatPeriod(p, game.rules.periods)}
+                    </button>
+                  ))}
+                </div>
+                <QuarterShotCourtSvg
+                  game={game}
+                  roster={roster}
+                  shotEvents={shotEvents}
+                  sideFilter={sideFilter}
+                  onSideFilter={setSideFilter}
+                  title={period === 'all' ? 'SHOT CHART · ALL QUARTERS' : `SHOT CHART · ${formatPeriod(period, game.rules.periods)}`}
+                />
               </div>
-              <QuarterShotCourtSvg
-                game={game}
-                roster={roster}
-                shotEvents={shotEvents}
-                sideFilter={sideFilter}
-                onSideFilter={setSideFilter}
-                title={period === 'all' ? 'SHOT CHART · ALL QUARTERS' : `SHOT CHART · ${formatPeriod(period, game.rules.periods)}`}
-              />
-            </div>
-          )}
+            )}
+          </div>
 
           <footer className="live-dash-foot">
             <Link to={`/games/${game.id}`} onClick={() => dialogRef.current?.close()}>Full game page →</Link>
