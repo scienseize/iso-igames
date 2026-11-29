@@ -89,7 +89,8 @@ export interface GameDataSource {
 
   // Auth / organizer session
   getOrganizerUser(): OrganizerUser | null
-  signInOrganizer(email: string): Promise<OrganizerUser>
+  /** Resolves to the user when signed in at once (mock), or null when a magic link was emailed. */
+  signInOrganizer(email: string): Promise<OrganizerUser | null>
   signOutOrganizer(): Promise<void>
 
   // Public reads

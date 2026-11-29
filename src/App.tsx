@@ -12,8 +12,9 @@ import { PlayersPage } from './pages/PlayersPage'
 import { ScorerPage } from './pages/ScorerPage'
 import { DataSourceProvider } from './state/DataContext'
 
-// Public pages read Supabase when .env.local is set. Organizer, console, board and scorer pages stay
-// on the mock store until supabaseSource implements the writes (the board needs the console's clock).
+// Public pages and /admin use Supabase when .env.local is set (admin writes are wired slice by slice).
+// Console, board and scorer pages stay on the mock store until supabaseSource implements their writes
+// (the board needs the console's clock).
 const publicSource = supabaseConfigured ? supabaseSource : undefined
 
 export default function App() {
@@ -32,9 +33,9 @@ export default function App() {
             <Route path="/games/:id" element={<GameDetailPage />} />
             <Route path="/players" element={<PlayersPage />} />
             <Route path="/players/:id" element={<PlayerDetailPage />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
           <Route path="/index.html" element={<Navigate to="/" replace />} />
-          <Route path="/admin" element={<AdminPage />} />
           <Route path="/console/:gameId" element={<ConsolePage />} />
           <Route path="/board/:gameId" element={<BoardPage />} />
           <Route path="/score/:gameId/:side" element={<ScorerPage />} />

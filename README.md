@@ -43,11 +43,16 @@ Start the database with `npm run db:start` before running the integration tests.
 
 Local Supabase Studio runs at http://127.0.0.1:54323. Magic-link emails go to Mailpit at http://127.0.0.1:54324.
 
-To make yourself an organizer, sign in once, then run this in Studio's SQL editor:
+Organizers sign in on `/admin` with a magic link. Sign-ups are off, so a link only goes to accounts you created. To add an organizer:
+
+1. Create the account. Locally: Studio → Authentication → Add user, enter their email. Hosted: Dashboard → Authentication → Users → Invite user.
+2. Give the account edit rights in the SQL editor:
 
 ```sql
-insert into organizers (user_id) select id from auth.users where email = 'you@example.com';
+insert into organizers (user_id) select id from auth.users where email = 'organizer@example.com';
 ```
+
+An account that isn't in `organizers` can sign in but can't change anything.
 
 ## Deploying
 
@@ -56,5 +61,5 @@ insert into organizers (user_id) select id from auth.users where email = 'you@ex
    npx supabase link --project-ref <ref>
    npx supabase db push
    ```
-2. **Set the auth URLs.** In the Supabase dashboard, go to Auth → URL Configuration and set the Site URL to your Vercel URL.
+2. **Set up auth.** In the Supabase dashboard, go to Auth → URL Configuration. Set the Site URL to your Vercel URL and add `https://<your-app>.vercel.app/**` to the Redirect URLs. Then, under Auth → Sign In / Providers, turn off "Allow new users to sign up". `db push` doesn't carry over `config.jsonc` auth settings, so do this by hand.
 3. **Deploy on Vercel.** Import the repo with the Vite preset, then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. `vercel.json` already rewrites every path to `/index.html`, so deep links work.

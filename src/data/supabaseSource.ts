@@ -1,8 +1,9 @@
 // GameDataSource backed by Supabase. Public reads + realtime only for now; the
 // organizer/scorer writes still run on the mock store (see App.tsx) and throw here.
 import { joinGame } from '../lib/realtime'
-import { supabase } from '../lib/supabase'
+import { supabase, supabaseConfigured } from '../lib/supabase'
 import type {
+  OrganizerUser,
   GameChannelHandlers,
   GameDataSource,
   GameEventRow,
@@ -58,12 +59,46 @@ const notifyAll = () => {
   debounce = setTimeout(() => listeners.forEach((l) => l()), 1000)
 }
 
+// Organizer session. Sign-ups are off (supabase/config.jsonc), so only invited accounts get a link;
+// write access still comes from the organizers table (RLS), this flag only drives the UI.
+let organizer: OrganizerUser | null = null
+const setOrganizer = (next: OrganizerUser | null) => {
+  const same = next?.id === organizer?.id && next?.email === organizer?.email && next?.isOrganizer === organizer?.isOrganizer
+  if (same) return // keep the snapshot stable for useSyncExternalStore
+  organizer = next
+  listeners.forEach((l) => l())
+}
+
+if (supabaseConfigured) {
+  supabase.auth.onAuthStateChange((_event, session) => {
+    const user = session?.user
+    if (!user) return setOrganizer(null)
+    // Defer: awaiting a query inside this callback deadlocks supabase-js's auth lock.
+    setTimeout(async () => {
+      const { data } = await supabase.from('organizers').select('user_id').eq('user_id', user.id).maybeSingle()
+      setOrganizer({ id: user.id, email: user.email ?? '', isOrganizer: Boolean(data) })
+    }, 0)
+  })
+}
+
 export const supabaseSource: GameDataSource = {
   mode: 'supabase',
 
-  getOrganizerUser: () => null,
-  signInOrganizer: notYet('signInOrganizer'),
-  signOutOrganizer: notYet('signOutOrganizer'),
+  getOrganizerUser: () => organizer,
+
+  async signInOrganizer(email) {
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/admin` },
+    })
+    if (error) throw new Error(error.code === 'otp_disabled' ? 'This email is not an organizer account.' : error.message)
+    return null
+  },
+
+  async signOutOrganizer() {
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
+  },
 
   listTeams: async () => must(await supabase.from('teams').select('*').order('name')),
   listPlayers: async () => must(await supabase.from('players').select('*')).sort(byJersey),

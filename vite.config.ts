@@ -4,6 +4,6 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  // Port 3000 matches auth.site_url in supabase/config.jsonc (magic-link redirects).
+  // 3000 is the default; Vite moves to the next free port if taken, and config.jsonc allows any localhost port for magic links.
   server: { port: 3000 },
 })

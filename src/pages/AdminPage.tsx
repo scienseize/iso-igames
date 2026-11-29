@@ -48,8 +48,8 @@ export function AdminPage() {
   const handleSignIn = async (e: FormEvent) => {
     e.preventDefault()
     try {
-      await signIn(loginEmail)
-      showMessage('success', 'Signed in as organizer.')
+      const signedIn = await signIn(loginEmail)
+      showMessage('success', signedIn ? 'Signed in as organizer.' : `Check ${loginEmail.trim()} for a sign-in link.`)
     } catch (err) {
       showMessage('error', err instanceof Error ? err.message : 'Sign-in failed.')
     }
@@ -173,13 +173,22 @@ export function AdminPage() {
                 Sign out
               </button>
             </>
+          ) : user ? (
+            <>
+              <span className="section-meta">
+                Signed in as <strong style={{ color: 'var(--p-ink)' }}>{user.email}</strong>, not an organizer
+              </span>
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => void signOut()}>
+                Sign out
+              </button>
+            </>
           ) : (
             <span className="status-badge status-scheduled">Read-only mode</span>
           )}
         </div>
       </div>
 
-      {!isOrganizer && (
+      {!user && (
         <section className="panel panel-pad" style={{ marginBottom: 24 }}>
           <h2 className="panel-title" style={{ marginBottom: 8 }}>
             Organizer sign-in
@@ -199,7 +208,7 @@ export function AdminPage() {
               style={{ flex: 1 }}
             />
             <button type="submit" className="btn btn-primary">
-              Sign in as organizer
+              {ds.mode === 'mock' ? 'Sign in as organizer' : 'Email me a sign-in link'}
             </button>
           </form>
         </section>

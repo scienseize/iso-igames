@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(29);
+select plan(31);
 
 \set game '10000000-0000-4000-8000-000000000001'
 \set home_team '10000000-0000-4000-8000-000000000002'
@@ -32,9 +32,14 @@ select throws_ok(
   $$insert into public.teams (name) values ('TAP Unauthorized')$$,
   '42501', null, 'a signed-in spectator cannot create a team'
 );
+select is((select count(*)::int from organizers), 0, 'a non-organizer sees no organizers rows');
 
 set local request.jwt.claim.sub = :'organizer';
 select is(public.is_organizer(), true, 'the organizer is recognized');
+select is(
+  array(select user_id from organizers), array[:'organizer'::uuid],
+  'an organizer sees only their own organizers row (the app reads it to unlock /admin)'
+);
 select public.set_scorer_pin(:'game', 'home') as home_pin \gset
 select public.set_scorer_pin(:'game', 'away') as away_pin \gset
 select matches(:'home_pin'::text, '^[0-9]{4}$', 'an organizer can issue a four-digit PIN');
