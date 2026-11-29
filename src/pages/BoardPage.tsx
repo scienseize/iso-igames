@@ -59,21 +59,21 @@ function boardTeamInk(hex: string): string {
 
 function BoardTeamFoulCircles({
   side,
+  teamName,
   fouls,
   inBonus,
 }: {
   side: 'home' | 'away'
+  teamName: string
   fouls: number
   inBonus: boolean
 }) {
   const clamped = Math.min(Math.max(fouls, 0), BOARD_FOUL_SLOTS)
-  const label = side === 'home' ? 'Home' : 'Guest'
   return (
     <div
       className={`board-fouls-row board-fouls-row--${side}${inBonus ? ' penalty' : ''}`}
-      aria-label={`${label} team fouls: ${fouls} of ${BOARD_FOUL_SLOTS}`}
+      aria-label={`${teamName} team fouls: ${fouls} of ${BOARD_FOUL_SLOTS}`}
     >
-      <span className="board-indicator-label">FOULS</span>
       <div className="board-foul-circles" aria-hidden="true">
         {Array.from({ length: BOARD_FOUL_SLOTS }, (_, idx) => {
           const lit = idx < clamped
@@ -86,6 +86,31 @@ function BoardTeamFoulCircles({
         })}
       </div>
     </div>
+  )
+}
+
+function BoardPossessionArrow({
+  side,
+  teamName,
+  active,
+}: {
+  side: 'home' | 'away'
+  teamName: string
+  active: boolean
+}) {
+  return (
+    <span
+      className={`board-poss-arrow board-poss-arrow--${side}${active ? ' lit' : ''}`}
+      aria-label={`${teamName} possession ${active ? 'active' : 'inactive'}`}
+    >
+      <svg viewBox="0 0 24 34" aria-hidden="true" focusable="false">
+        {side === 'home' ? (
+          <polygon points="22,2 2,17 22,32" />
+        ) : (
+          <polygon points="2,2 22,17 2,32" />
+        )}
+      </svg>
+    </span>
   )
 }
 
@@ -150,7 +175,6 @@ export function BoardPage() {
   const clockUrgent = clock.gameMs <= 10_000
   const homePoss = clock.possession === 'home'
   const awayPoss = clock.possession === 'away'
-  const hasThreeDigitScore = game.home_points >= 100 || game.away_points >= 100
 
   const homeInk = boardTeamInk(game.home_team.color)
   const awayInk = boardTeamInk(game.away_team.color)
@@ -169,10 +193,18 @@ export function BoardPage() {
         </Link>
       </div>
 
-      <main className={`board-chassis${hasThreeDigitScore ? ' has-3digit-score' : ''}`}>
-        {/* Left Full-Height Column: HOME + Score + 5 Foul Circles */}
+      <main className="board-chassis">
+        {/* Top Full-Width Panel: Game Clock */}
         <section
-          className="board-team-col board-team-col--home"
+          className={`board-card board-clock-panel${clockUrgent ? ' urgent' : ''}`}
+          aria-label="Game clock"
+        >
+          <span className="board-clock-digits">{clockText}</span>
+        </section>
+
+        {/* Bottom Left Panel: Home Team Name, 3-Digit-Sized Score, Possession Arrow, 5 Foul Dots */}
+        <section
+          className="board-card board-team-panel board-team-panel--home"
           style={
             {
               '--team-color': game.home_team.color,
@@ -181,78 +213,59 @@ export function BoardPage() {
           }
           aria-label={`Home team ${game.home_team.name}`}
         >
-          <header className="board-wing-label board-wing-label--home">
-            <span className="board-side-kicker">HOME</span>
+          <header className="board-team-header board-team-header--home">
             <h1 className="board-team-title">{game.home_team.name}</h1>
           </header>
 
-          <div className="board-digit-well board-score-well" aria-label={`${game.home_team.name} score`}>
-            <span className="board-score-digits">{game.home_points}</span>
+          <div className="board-score-row board-score-row--home">
+            <div className="board-score-well" aria-label={`${game.home_team.name} score`}>
+              <span className="board-score-digits">{game.home_points}</span>
+            </div>
+            <BoardPossessionArrow side="home" teamName={game.home_team.name} active={homePoss} />
           </div>
 
-          <BoardTeamFoulCircles side="home" fouls={homeFouls} inBonus={homeBonus} />
+          <BoardTeamFoulCircles
+            side="home"
+            teamName={game.home_team.name}
+            fouls={homeFouls}
+            inBonus={homeBonus}
+          />
         </section>
 
-        {/* Center Full-Height Column: Framed Red Game Clock (Top) + Period & Poss (Bottom) */}
-        <section className="board-center-stack" aria-label="Game clock, period, and possession">
-          <div className={`board-clock-frame${clockUrgent ? ' urgent' : ''}`} aria-label="Game clock">
-            <div className="board-digit-well board-clock-well">
-              <span className="board-clock-digits">{clockText}</span>
-            </div>
-          </div>
-
-          <div className="board-period-bay">
-            <div className="board-period-heading">PERIOD</div>
-
-            <div className="board-period-cluster">
-              <div
-                className={`board-poss-unit${homePoss ? ' lit' : ''}`}
-                aria-label={`Home possession ${homePoss ? 'active' : 'inactive'}`}
-              >
-                <div className="board-poss-well" aria-hidden="true">
-                  <span className="board-poss-tri board-poss-tri--left" />
-                </div>
-                <span className="board-poss-label">POSS</span>
-              </div>
-
-              <div className="board-digit-well board-period-well" aria-label={`Period ${periodDisplay}`}>
-                <span className={`board-period-digits${isOvertime ? ' is-ot' : ''}`}>{periodDisplay}</span>
-              </div>
-
-              <div
-                className={`board-poss-unit${awayPoss ? ' lit' : ''}`}
-                aria-label={`Guest possession ${awayPoss ? 'active' : 'inactive'}`}
-              >
-                <div className="board-poss-well" aria-hidden="true">
-                  <span className="board-poss-tri board-poss-tri--right" />
-                </div>
-                <span className="board-poss-label">POSS</span>
-              </div>
-            </div>
-          </div>
+        {/* Bottom Center Panel: Period */}
+        <section className="board-card board-period-panel" aria-label={`Period ${periodDisplay}`}>
+          <span className="board-period-heading">PERIOD</span>
+          <span className={`board-period-digits${isOvertime ? ' is-ot' : ''}`}>{periodDisplay}</span>
         </section>
 
-        {/* Right Full-Height Column: GUEST + Score + 5 Foul Circles */}
+        {/* Bottom Right Panel: Away Team Name, Possession Arrow, 3-Digit-Sized Score, 5 Foul Dots */}
         <section
-          className="board-team-col board-team-col--away"
+          className="board-card board-team-panel board-team-panel--away"
           style={
             {
               '--team-color': game.away_team.color,
               '--team-ink': awayInk,
             } as React.CSSProperties
           }
-          aria-label={`Guest team ${game.away_team.name}`}
+          aria-label={`Away team ${game.away_team.name}`}
         >
-          <header className="board-wing-label board-wing-label--away">
-            <span className="board-side-kicker">GUEST</span>
+          <header className="board-team-header board-team-header--away">
             <h1 className="board-team-title">{game.away_team.name}</h1>
           </header>
 
-          <div className="board-digit-well board-score-well" aria-label={`${game.away_team.name} score`}>
-            <span className="board-score-digits">{game.away_points}</span>
+          <div className="board-score-row board-score-row--away">
+            <BoardPossessionArrow side="away" teamName={game.away_team.name} active={awayPoss} />
+            <div className="board-score-well" aria-label={`${game.away_team.name} score`}>
+              <span className="board-score-digits">{game.away_points}</span>
+            </div>
           </div>
 
-          <BoardTeamFoulCircles side="away" fouls={awayFouls} inBonus={awayBonus} />
+          <BoardTeamFoulCircles
+            side="away"
+            teamName={game.away_team.name}
+            fouls={awayFouls}
+            inBonus={awayBonus}
+          />
         </section>
       </main>
     </div>
