@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Two views: the public sees Games, Players and box scores; organizers see Admin plus the live
 // game's Console, Board and Box score. Renders the real pages on the mock store.
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MockGameStore } from '../data/mockStore'
@@ -10,6 +10,7 @@ import { DataSourceProvider } from '../state/DataContext'
 import { AdminPage } from './AdminPage'
 import { ConsolePage } from './ConsolePage'
 import { GameDetailPage } from './GameDetailPage'
+import { GamesPage } from './GamesPage'
 
 vi.mock('../lib/buzzer', () => ({ buzz: vi.fn(), unlockAudio: vi.fn() }))
 afterEach(cleanup)
@@ -25,6 +26,7 @@ async function renderAt(path: string, organizer: boolean, prepare?: (store: Mock
     <DataSourceProvider source={store}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
+          <Route path="/" element={<GamesPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/console/:gameId" element={<ConsolePage />} />
           <Route path="/games/:id" element={<GameDetailPage />} />
@@ -32,6 +34,7 @@ async function renderAt(path: string, organizer: boolean, prepare?: (store: Mock
       </MemoryRouter>
     </DataSourceProvider>,
   )
+  return store
 }
 
 const linkTo = (href: string) => document.querySelectorAll(`a[href="${href}"]`).length
@@ -71,6 +74,27 @@ test('with no live game, the organizer header is just Admin', async () => {
   expect(primaryNav()).toEqual({ Admin: '/admin' })
 })
 
+test('the home page updates board links as organizer access changes', async () => {
+  const store = await renderAt('/', false)
+  const header = within(screen.getByRole('banner'))
+  const ledger = within(await screen.findByRole('region', { name: 'Full box score & play-by-play' }))
+  expect(screen.getByText('iGAMES', { exact: true })).toBeTruthy()
+  expect(screen.getByText('ORGANIZED BY ISO', { exact: true })).toBeTruthy()
+  expect(linkTo(`/board/${live}`)).toBe(0)
+
+  await act(async () => { await store.signInOrganizer('coach@league.org') })
+
+  expect(header.getAllByRole('link', { name: 'Board ↗' }).map((link) => link.getAttribute('href')))
+    .toEqual([`/board/${live}`, `/board/${live}`])
+  expect(ledger.getByRole('link', { name: 'Big-screen board' }).getAttribute('href')).toBe(`/board/${live}`)
+  expect(linkTo(`/board/${live}`)).toBe(3) // The hero has no board link, even for an organizer.
+
+  await act(async () => { await store.signOutOrganizer() })
+
+  expect(linkTo(`/board/${live}`)).toBe(0)
+  expect(screen.getByRole('button', { name: 'Watch live' })).toBeTruthy()
+})
+
 test('the public sees no organizer tools or big-screen board links on a game page', async () => {
   await renderAt(`/games/${live}`, false)
   expect(await screen.findByText('← All games')).toBeTruthy()
@@ -95,6 +119,14 @@ test('an organizer sees Admin, the console and scorer links', async () => {
   expect(linkTo(`/score/${live}/home`)).toBeGreaterThan(0)
   expect(screen.queryByText('Organizer sign-in')).toBeNull()
   expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
+})
+
+test('the public box score keeps period controls and the court without telemetry copy', async () => {
+  await renderAt(`/games/${live}`, false)
+  fireEvent.click(await screen.findByRole('tab', { name: /^Shot chart/ }))
+  expect(screen.getByRole('tablist', { name: 'Filter shot chart by period' })).toBeTruthy()
+  expect(screen.getByRole('img', { name: 'FIBA half-court shot chart' })).toBeTruthy()
+  expect(screen.queryByText(/shot_x \/ shot_y telemetry/i)).toBeNull()
 })
 
 test('signed out, /admin shows only the sign-in form', async () => {
