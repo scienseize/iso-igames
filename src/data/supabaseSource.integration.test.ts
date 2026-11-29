@@ -282,7 +282,7 @@ test('a timeout keeps explicit zero and empty values and fills only omitted fiel
 
 const joined = (channel: ReturnType<typeof supabase.channel>) =>
   new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`${channel.topic} did not join within 8s`)), 8_000)
+    const timer = setTimeout(() => reject(new Error(`${channel.topic} did not join within 18s`)), 18_000)
     channel.subscribe((state, err) => {
       if (state === 'SUBSCRIBED') { clearTimeout(timer); resolve() }
       if (state === 'CHANNEL_ERROR') { clearTimeout(timer); reject(err ?? new Error(state)) }
@@ -312,7 +312,7 @@ test('only an organizer console drives the board clock; the board still gets tab
   const clocks: unknown[] = []
   const events: string[] = []
   const boardChannel = board
-    .channel(topic, { config: { private: true } })
+    .channel(topic, { config: { private: true, postgres_changes_options: { wait: true } } })
     .on('broadcast', { event: 'clock' }, ({ payload }) => clocks.push(payload))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_events', filter: `game_id=eq.${game.id}` },
       (p) => events.push((p.new as { type: string }).type))
@@ -350,7 +350,7 @@ test('only an organizer console drives the board clock; the board still gets tab
     await Promise.all([board.removeAllChannels(), stranger.removeAllChannels()])
     await admin.auth.admin.deleteUser(strangerUser.data.user.id)
   }
-})
+}, 40_000) // Allow the database subscription to start before testing clock and table delivery.
 
 test('a signed-out console sees no PINs and cannot issue PINs or log events', async () => {
   const { game } = await consoleGame('Locked')
