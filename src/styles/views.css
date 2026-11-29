@@ -2942,17 +2942,20 @@
 
 .story-serif-title {
   margin: 10px 0 0;
-  font-family: var(--font-serif);
-  font-weight: 400;
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: clamp(2.4rem, 5vw, 4.4rem);
-  line-height: 0.96;
-  letter-spacing: -0.02em;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
   color: #f0ebe1;
+  padding-bottom: 2px;
 }
 
 .story-serif-title em {
   font-style: italic;
-  color: rgba(240, 235, 225, 0.62);
+  font-weight: 600;
+  color: rgba(240, 235, 225, 0.58);
 }
 
 .story-serif-title--xl {
@@ -2993,13 +2996,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: clamp(16rem, 38vw, 34rem);
   line-height: 0.8;
   color: rgba(240, 235, 225, 0.035);
   pointer-events: none;
   user-select: none;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
 }
 
 .story-hero-inner {
@@ -3136,9 +3140,11 @@
 }
 
 .editorial-team-pts {
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: clamp(2.8rem, 5vw, 4.4rem);
   line-height: 0.9;
+  letter-spacing: -0.02em;
   color: #f0ebe1;
   font-variant-numeric: tabular-nums;
 }
@@ -3166,10 +3172,11 @@
 }
 
 .monument-figure {
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: clamp(5.5rem, 13vw, 11.5rem);
   line-height: 0.84;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   color: #f0ebe1;
   font-variant-numeric: tabular-nums;
 }
@@ -3312,12 +3319,15 @@
 }
 
 .origin-italic-callout {
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-style: italic;
   font-size: clamp(3.4rem, 6.4vw, 5.8rem);
-  line-height: 0.92;
+  line-height: 1.04;
+  padding-bottom: 4px;
+  text-transform: uppercase;
   color: #f0ebe1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 .origin-lead {
@@ -3350,8 +3360,9 @@
 }
 
 .origin-metric-val {
-  font-family: var(--font-serif);
-  font-size: 2.2rem;
+  font-family: var(--font-headline);
+  font-weight: 700;
+  font-size: 2.3rem;
   line-height: 0.95;
   color: #f0ebe1;
   font-variant-numeric: tabular-nums;
@@ -3601,10 +3612,11 @@
   display: flex;
   align-items: baseline;
   gap: 14px;
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: clamp(4.2rem, 8.5vw, 7.6rem);
   line-height: 0.88;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   color: #f0ebe1;
   font-variant-numeric: tabular-nums;
 }
@@ -3676,7 +3688,8 @@
 }
 
 .quarter-split-val {
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: clamp(1.9rem, 3.2vw, 2.7rem);
   line-height: 0.95;
   color: #f0ebe1;
@@ -3801,7 +3814,8 @@
 }
 
 .standout-pts {
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: 3.4rem;
   line-height: 0.85;
   color: #f0ebe1;
@@ -3921,10 +3935,12 @@
   border: 0;
   padding: 4px 6px;
   cursor: pointer;
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
+  text-transform: uppercase;
   font-size: clamp(2.8rem, 7vw, 6.2rem);
-  line-height: 0.94;
-  letter-spacing: -0.02em;
+  line-height: 0.96;
+  letter-spacing: -0.015em;
   color: rgba(240, 235, 225, 0.42);
   transition: color 180ms var(--m-ease), transform 180ms var(--m-ease);
 }
@@ -4230,9 +4246,11 @@
 }
 
 .story-curtain-num {
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: clamp(5rem, 15vw, 11rem);
   line-height: 0.88;
+  letter-spacing: -0.02em;
   color: #f0ebe1;
   font-variant-numeric: tabular-nums;
 }
@@ -4491,7 +4509,8 @@
   right: 4vw;
   top: 50%;
   transform: translateY(-50%);
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: clamp(16rem, 32vw, 28rem);
   line-height: 0.8;
   color: rgba(240, 235, 225, 0.03);
@@ -4618,16 +4637,19 @@
 }
 
 .standouts-punch-sub {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-style: italic;
-  font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
   color: var(--p-muted);
 }
 
 .standouts-punch-big {
-  font-family: var(--font-serif);
+  font-family: var(--font-headline);
+  font-weight: 700;
+  text-transform: uppercase;
   font-size: clamp(2.1rem, 4.2vw, 3.6rem);
-  line-height: 1;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
   color: #f0ebe1;
 }
 
