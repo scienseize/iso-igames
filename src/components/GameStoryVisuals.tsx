@@ -15,24 +15,31 @@ import { shotDistance } from '../lib/court'
 import { FibaCourtLines } from './FibaHalfCourt'
 
 /* ============================================================================
-   0. Bam83-Inspired Quarter-Progression Intro Curtain (brief, skippable)
+   0. Frame-0 Quarter-Progression Intro Curtain (mounts immediately, skippable)
    ============================================================================ */
 export function StoryIntroCurtain({
+  ready,
   quarters,
   isLive,
   isFinal,
   homeName,
   awayName,
+  onRevealStart,
   onDone,
 }: {
+  ready: boolean
   quarters: QuarterSummary[]
   isLive: boolean
   isFinal: boolean
   homeName: string
   awayName: string
+  onRevealStart?: () => void
   onDone: () => void
 }) {
   const steps = useMemo(() => {
+    if (!ready) {
+      return [{ label: 'iACADEMY · ORGANIZED BY ISO', score: 'iGAMES', accent: false }]
+    }
     const list = quarters.map((q, idx) => {
       const isLast = idx === quarters.length - 1
       const label =
@@ -45,26 +52,32 @@ export function StoryIntroCurtain({
       return { label, score, accent: isLast }
     })
     return list.length > 0 ? list : [{ label: 'iGAMES', score: 'TIP-OFF', accent: true }]
-  }, [quarters, isLive, isFinal])
+  }, [ready, quarters, isLive, isFinal])
 
   const [stepIdx, setStepIdx] = useState(0)
   const [exiting, setExiting] = useState(false)
 
   useEffect(() => {
-    const stepMs = Math.max(260, Math.min(380, Math.round(1150 / Math.max(1, steps.length))))
+    if (!ready) return
+    const stepMs = Math.max(240, Math.min(340, Math.round(1020 / Math.max(1, steps.length))))
     const timers: number[] = []
 
     for (let i = 1; i < steps.length; i++) {
       timers.push(window.setTimeout(() => setStepIdx(i), i * stepMs))
     }
-    const exitAt = steps.length * stepMs + 280
-    timers.push(window.setTimeout(() => setExiting(true), exitAt))
-    timers.push(window.setTimeout(() => onDone(), exitAt + 520))
+    const exitAt = steps.length * stepMs + 240
+    timers.push(
+      window.setTimeout(() => {
+        setExiting(true)
+        onRevealStart?.()
+      }, exitAt),
+    )
+    timers.push(window.setTimeout(() => onDone(), exitAt + 480))
 
     return () => {
       timers.forEach((id) => window.clearTimeout(id))
     }
-  }, [steps.length, onDone])
+  }, [ready, steps.length, onDone, onRevealStart])
 
   const current = steps[Math.min(stepIdx, steps.length - 1)]
 
@@ -73,18 +86,31 @@ export function StoryIntroCurtain({
       className={`story-curtain${exiting ? ' exiting' : ''}`}
       role="status"
       aria-label="Opening game progression"
-      onClick={onDone}
+      onClick={() => {
+        onRevealStart?.()
+        onDone()
+      }}
     >
       <div className="story-curtain-meta mono">
-        {homeName.toUpperCase()} VS {awayName.toUpperCase()}
+        {ready && homeName && awayName
+          ? `${homeName.toUpperCase()} VS ${awayName.toUpperCase()}`
+          : 'iGAMES BASKETBALL · COURTSIDE FEED'}
       </div>
-      <div key={stepIdx} className="story-curtain-step">
+      <div key={`${ready ? 'r' : 'w'}-${stepIdx}`} className="story-curtain-step">
         <span className="story-curtain-label mono">{current.label}</span>
         <span className={`story-curtain-num${current.accent ? ' accent' : ''}`}>
           {current.score}
         </span>
       </div>
-      <button type="button" className="story-curtain-skip mono" onClick={onDone}>
+      <button
+        type="button"
+        className="story-curtain-skip mono"
+        onClick={(e) => {
+          e.stopPropagation()
+          onRevealStart?.()
+          onDone()
+        }}
+      >
         SKIP INTRO
       </button>
     </div>
