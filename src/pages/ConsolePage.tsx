@@ -219,7 +219,7 @@ export function ConsolePage() {
       {/* Slim Single-Line Architectural Header */}
       <header className="desk-topbar">
         <div className="desk-topbar-left">
-          <Link to={`/games/${game.id}`} className="desk-back-link mono" aria-label="Back to game">
+          <Link to="/admin" className="desk-back-link mono" aria-label="Back to admin">
             ←
           </Link>
           <img src="/iso.jpg" alt="ISO" className="desk-crest" />
