@@ -369,6 +369,70 @@ test('a signed-out console sees no PINs and cannot issue PINs or log events', as
   }
 })
 
+test('scorer phones log in, save lineups, record and undo stats with only a PIN', async () => {
+  const { game, h1, a1 } = await consoleGame('Phone')
+  const h2 = await ds.createPlayer({ name: `Phone H2 ${tag}`, team_id: game.home_team_id })
+  await ds.replaceGameRosters(game.id, { homePlayerIds: [h1.id, h2.id], awayPlayerIds: [a1.id] })
+  const homePin = await ds.setScorerPin(game.id, 'home')
+  const awayPin = await ds.setScorerPin(game.id, 'away')
+  const wrong = (pin: string) => (pin === '0000' ? '1111' : '0000')
+
+  // Phones are not signed in.
+  await supabase.auth.signOut()
+  try {
+    expect(await ds.verifyScorerPin(game.id, 'home', wrong(homePin))).toEqual({ ok: false, reason: 'invalid' })
+    expect(await ds.verifyScorerPin(game.id, 'home', homePin)).toEqual({ ok: true })
+    await expect(ds.recordEvent(game.id, 'home', homePin, { type: 'timeout' }))
+      .rejects.toThrow("The game isn't live. Wait for the console to start it.")
+
+    await supabase.auth.signInWithPassword({ email, password })
+    await ds.updateGame(game.id, { status: 'live', period: 1, clock_ms: 500_000 })
+    await supabase.auth.signOut()
+
+    // Home subs h1 out; the away phone's next stat snapshots that saved lineup for +/-.
+    expect(await ds.setScorerLineup(game.id, 'home', homePin, [h2.id])).toBe(true)
+    expect(await ds.setScorerLineup(game.id, 'home', wrong(homePin), [h1.id])).toBeNull()
+    await expect(ds.setScorerLineup(game.id, 'home', homePin, [a1.id]))
+      .rejects.toThrow("That player isn't on this team's roster for this game.")
+    const shotId = await ds.recordEvent(game.id, 'away', awayPin, {
+      type: 'fg3_made', player_id: a1.id, on_court_away: [a1.id], shot_x: 0, shot_y: 9,
+    })
+    expect(shotId).toEqual(expect.any(String))
+    await expect(ds.recordEvent(game.id, 'away', awayPin, { type: 'fg2_miss', player_id: a1.id }))
+      .rejects.toThrow('Tap where the shot was taken.')
+    await expect(ds.recordEvent(game.id, 'away', awayPin, { type: 'fg2_made', player_id: h1.id, shot_x: 0, shot_y: 3 }))
+      .rejects.toThrow("That player isn't on this team's roster for this game.")
+    expect(await ds.recordEvent(game.id, 'away', wrong(awayPin), { type: 'timeout' })).toBeNull()
+
+    // Only the side's own PIN can undo its stat.
+    expect(await ds.voidEvent(shotId!, homePin)).toBeNull()
+    expect(await ds.voidEvent(shotId!, awayPin)).toBe(true)
+
+    const { data: events, error } = await admin.from('game_events').select('*').eq('game_id', game.id)
+    if (error) throw error
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({
+      side: 'away', type: 'fg3_made', period: 1, clock_ms: 500_000,
+      on_court_home: [h2.id], on_court_away: [a1.id], voided: true,
+    })
+  } finally {
+    await supabase.auth.signInWithPassword({ email, password })
+  }
+})
+
+test('scorer login explains a missing, locked or expired PIN', async () => {
+  const { game } = await consoleGame('Reasons')
+  expect(await ds.verifyScorerPin(game.id, 'away', '1234')).toEqual({ ok: false, reason: 'missing' })
+  const pin = await ds.setScorerPin(game.id, 'home')
+  await admin.from('game_scorer_pins').update({ expires_at: new Date(Date.now() - 60_000).toISOString() })
+    .eq('game_id', game.id).eq('side', 'home')
+  expect(await ds.verifyScorerPin(game.id, 'home', pin)).toEqual({ ok: false, reason: 'expired' })
+  await admin.from('game_scorer_pins').update({ expires_at: new Date(Date.now() + 3_600_000).toISOString(), failed_attempts: 9 })
+    .eq('game_id', game.id).eq('side', 'home')
+  expect(await ds.verifyScorerPin(game.id, 'home', pin === '0000' ? '1111' : '0000')).toEqual({ ok: false, reason: 'locked' })
+  expect(await ds.verifyScorerPin(game.id, 'home', pin)).toEqual({ ok: false, reason: 'locked' })
+})
+
 test('a signed-out visitor cannot write', async () => {
   const team = await ds.createTeam({ name: `Kept ${tag}` })
   await supabase.auth.signOut()

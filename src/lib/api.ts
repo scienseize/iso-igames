@@ -45,7 +45,7 @@ function unwrap<T>({ data, error }: { data: T | null; error: Error | null }): T 
   return data
 }
 
-/** Phone login; false means wrong PIN (counts toward lockout). */
+/** Phone login: 'ok' | 'invalid' | 'locked' | 'expired' | 'missing'. A wrong PIN counts toward lockout. */
 export const verifyPin = async (gameId: string, side: Side, pin: string) =>
   unwrap(await supabase.rpc('verify_scorer_pin', { p_game_id: gameId, p_side: side, p_pin: pin }))
 

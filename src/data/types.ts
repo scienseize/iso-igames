@@ -137,6 +137,8 @@ export interface GameDataSource {
   verifyScorerPin(gameId: string, side: Side, pin: string): Promise<{ ok: boolean; reason?: 'invalid' | 'locked' | 'expired' | 'missing' }>
   recordEvent(gameId: string, side: Side, pin: string, event: RecordEventInput): Promise<string | null>
   voidEvent(eventId: string, pin: string): Promise<boolean | null>
+  /** Save this side's on-court players (0-5 from its roster) so the other phone's stats snapshot them. */
+  setScorerLineup(gameId: string, side: Side, pin: string, playerIds: string[]): Promise<boolean | null>
 
   // Realtime channel (events, game updates, and ephemeral clock broadcasts)
   joinGame(gameId: string, handlers: GameChannelHandlers): GameChannelSubscription

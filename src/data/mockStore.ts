@@ -815,8 +815,9 @@ export class MockGameStore implements GameDataSource {
       type: event.type,
       period: event.period ?? game.period,
       clock_ms: event.clock_ms ?? game.clock_ms,
-      on_court_home: event.on_court_home ?? [],
-      on_court_away: event.on_court_away ?? [],
+      // Like record_event: an omitted side takes the game's saved lineup.
+      on_court_home: event.on_court_home ?? game.on_court_home,
+      on_court_away: event.on_court_away ?? game.on_court_away,
       shot_x: event.shot_x ?? null,
       shot_y: event.shot_y ?? null,
       voided: false,
@@ -836,6 +837,22 @@ export class MockGameStore implements GameDataSource {
     const updated: GameEventRow = { ...ev, voided: true }
     this.events[idx] = updated
     this.emitEvent(updated)
+    return true
+  }
+
+  // Mirrors set_lineup.
+  async setScorerLineup(gameId: string, side: Side, pin: string, playerIds: string[]): Promise<boolean | null> {
+    if (!this.checkScorerPinInternal(gameId, side, pin).ok) return null
+    if (playerIds.length > 5 || new Set(playerIds).size !== playerIds.length) {
+      throw new Error('lineup must be up to 5 distinct players')
+    }
+    if (!playerIds.every((id) => this.gamePlayers.some((gp) => gp.game_id === gameId && gp.player_id === id && gp.side === side))) {
+      throw new Error("player is not on this team's roster")
+    }
+    const idx = this.games.findIndex((g) => g.id === gameId)
+    if (idx < 0) throw new Error('game not found')
+    this.games[idx] = { ...this.games[idx], [side === 'home' ? 'on_court_home' : 'on_court_away']: [...playerIds] }
+    this.emitGame(this.games[idx])
     return true
   }
 

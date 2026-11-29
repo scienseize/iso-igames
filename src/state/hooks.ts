@@ -788,6 +788,25 @@ export function useScorerSession(
     return defaultSideLineup
   }, [lineupOverride, lineupKey, sideRoster, defaultSideLineup])
 
+  // Save this phone's lineup whenever the scorer changes it, so stats from the other phone
+  // (and the console) snapshot the right five for +/-.
+  const savedLineup = lineupOverride && lineupOverride.key === lineupKey ? onCourtSide : null
+  const savedLineupKey = savedLineup?.join(',')
+  useEffect(() => {
+    if (!gameId || !pin || !pinVerified || !savedLineup) return
+    void ds
+      .setScorerLineup(gameId, side, pin, savedLineup)
+      .then((ok) => {
+        if (ok === null) {
+          setPinVerified(false)
+          setPinError('PIN rejected while saving the lineup. Re-enter the current PIN.')
+        }
+      })
+      .catch((err: unknown) => setLastError(err instanceof Error ? err.message : 'Failed to save lineup.'))
+    // savedLineupKey stands in for the array so a re-render with the same five doesn't resave.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ds, gameId, side, pin, pinVerified, savedLineupKey])
+
   // Auto-verify stored PIN on mount
   useEffect(() => {
     if (!gameId || !pin || pinVerified) return
@@ -890,8 +909,8 @@ export function useScorerSession(
       setSubmitting(true)
       setLastError(null)
       try {
-        const onCourtHome = side === 'home' ? onCourtSide : defaultOnCourtHome
-        const onCourtAway = side === 'away' ? onCourtSide : defaultOnCourtAway
+        // Send only this side's lineup; the server fills in the other side's saved lineup.
+        const lineup = side === 'home' ? { on_court_home: onCourtSide } : { on_court_away: onCourtSide }
         const isFieldGoal =
           type === 'fg2_made' || type === 'fg2_miss' || type === 'fg3_made' || type === 'fg3_miss'
         const eventId = await ds.recordEvent(gameId, side, pin, {
@@ -899,8 +918,7 @@ export function useScorerSession(
           player_id: playerId,
           period,
           clock_ms: Math.round(clockMs),
-          on_court_home: onCourtHome,
-          on_court_away: onCourtAway,
+          ...lineup,
           ...(isFieldGoal && shot ? { shot_x: shot.x, shot_y: shot.y } : {}),
         })
         if (!eventId) {
@@ -917,7 +935,7 @@ export function useScorerSession(
         setSubmitting(false)
       }
     },
-    [ds, gameId, side, pin, onCourtSide, defaultOnCourtHome, defaultOnCourtAway],
+    [ds, gameId, side, pin, onCourtSide],
   )
 
   const undoEvent = useCallback(

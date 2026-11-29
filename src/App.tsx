@@ -12,8 +12,7 @@ import { PlayersPage } from './pages/PlayersPage'
 import { ScorerPage } from './pages/ScorerPage'
 import { DataSourceProvider } from './state/DataContext'
 
-// Public pages, /admin, /console and /board use Supabase when .env.local is set. The scorer page
-// stays on the mock store until supabaseSource implements the PIN-checked phone writes.
+// Every page uses Supabase when .env.local is set, and the in-browser mock store otherwise.
 const publicSource = supabaseConfigured ? supabaseSource : undefined
 
 export default function App() {
@@ -35,9 +34,9 @@ export default function App() {
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/console/:gameId" element={<ConsolePage />} />
             <Route path="/board/:gameId" element={<BoardPage />} />
+            <Route path="/score/:gameId/:side" element={<ScorerPage />} />
           </Route>
           <Route path="/index.html" element={<Navigate to="/" replace />} />
-          <Route path="/score/:gameId/:side" element={<ScorerPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>

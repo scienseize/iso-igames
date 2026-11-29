@@ -1,5 +1,5 @@
-// GameDataSource backed by Supabase: public reads, realtime, organizer sign-in, admin CRUD and
-// the console's writes. Scorer-phone writes still run on the mock store (see App.tsx) and throw here.
+// GameDataSource backed by Supabase: public reads, realtime, organizer sign-in, admin CRUD, the
+// console's writes, and the scorer phones' PIN-checked RPCs.
 import { joinGame } from '../lib/realtime'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import { normalizeRules } from './rules'
@@ -58,7 +58,18 @@ const withRules = (row: { rules: unknown }) => ({ ...row, rules: row.rules as Ga
 const issuedPins = new Map<string, string>()
 const NO_PIN: ScorerPinStatus = { hasPin: false, locked: false, expired: false, expiresAt: null, lastGeneratedPin: null }
 
-const notYet = (name: string) => () => Promise.reject(new Error(`${name} is not wired to Supabase yet`))
+type PinReason = 'invalid' | 'locked' | 'expired' | 'missing'
+
+// Phone RPC errors (supabase/migrations) worded for the scorer on court.
+const SCORER_ERRORS: Record<string, string> = {
+  'game is not live': "The game isn't live. Wait for the console to start it.",
+  "player is not on this team's roster": "That player isn't on this team's roster for this game.",
+  'shot location required': 'Tap where the shot was taken.',
+  'lineup must be up to 5 distinct players': 'A lineup is up to 5 different players.',
+  'event not found': 'That stat no longer exists.',
+}
+const scorerError = (error: DbError) =>
+  new Error(SCORER_ERRORS[error.message] ?? (error.code === '23514' ? 'Only field goals take a shot location.' : error.message))
 
 const GAME_SELECT = '*, home_team:teams!games_home_team_id_fkey(*), away_team:teams!games_away_team_id_fkey(*)'
 const STATUS_ORDER = { live: 0, scheduled: 1, final: 2 } as const
@@ -379,9 +390,32 @@ export const supabaseSource: GameDataSource = {
       lastGeneratedPin: issuedPins.get(`${gameId}:${side}`) ?? null,
     }
   },
-  verifyScorerPin: notYet('verifyScorerPin'),
-  recordEvent: notYet('recordEvent'),
-  voidEvent: notYet('voidEvent'),
+  async verifyScorerPin(gameId, side, pin) {
+    const { data, error } = await supabase.rpc('verify_scorer_pin', { p_game_id: gameId, p_side: side, p_pin: pin })
+    if (error) throw scorerError(error)
+    return data === 'ok' ? { ok: true } : { ok: false, reason: data as PinReason }
+  },
+
+  // The three writes below return null when the PIN is rejected, and throw on any other error.
+  async recordEvent(gameId, side, pin, event) {
+    const { data, error } = await supabase.rpc('record_event', { p_game_id: gameId, p_side: side, p_pin: pin, p_event: event })
+    if (error) throw scorerError(error)
+    return data
+  },
+
+  async voidEvent(eventId, pin) {
+    const { data, error } = await supabase.rpc('void_event', { p_event_id: eventId, p_pin: pin })
+    if (error) throw scorerError(error)
+    return data
+  },
+
+  async setScorerLineup(gameId, side, pin, playerIds) {
+    const { data, error } = await supabase.rpc('set_lineup', {
+      p_game_id: gameId, p_side: side, p_pin: pin, p_player_ids: playerIds,
+    })
+    if (error) throw scorerError(error)
+    return data
+  },
 
   joinGame(gameId, handlers: GameChannelHandlers) {
     return joinGame(gameId, {

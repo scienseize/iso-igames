@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { MockGameStore } from '../data/mockStore'
+import { SEED_IDS } from '../data/seed'
+import { DataSourceProvider } from './DataContext'
+import { useScorerSession } from './hooks'
+
+afterEach(() => {
+  cleanup()
+  sessionStorage.clear()
+})
+
+async function mountHomeScorer() {
+  const source = new MockGameStore({ enableBroadcastChannel: false })
+  const gameId = SEED_IDS.games.live
+  const bundle = await source.getGameBundle(gameId)
+  if (!bundle) throw new Error('Missing seeded live game')
+  const { game, roster, events } = bundle
+  const setScorerLineup = vi.spyOn(source, 'setScorerLineup')
+  const recordEvent = vi.spyOn(source, 'recordEvent')
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <DataSourceProvider source={source}>{children}</DataSourceProvider>
+  )
+  const { result } = renderHook(
+    () => useScorerSession(gameId, 'home', roster, events, game.on_court_home, game.on_court_away),
+    { wrapper },
+  )
+  return { result, source, game, setScorerLineup, recordEvent }
+}
+
+test('a lineup change is saved for the other phone, but only after the PIN is verified', async () => {
+  const { result, source, game, setScorerLineup } = await mountHomeScorer()
+  const [first, ...rest] = game.on_court_home
+
+  act(() => result.current.toggleOnCourt(first))
+  expect(setScorerLineup).not.toHaveBeenCalled()
+
+  await act(() => result.current.unlockWithPin('2401'))
+  await waitFor(() => expect(setScorerLineup).toHaveBeenCalledWith(game.id, 'home', '2401', rest))
+  const saved = await source.getGameBundle(game.id)
+  expect(saved?.game.on_court_home).toEqual(rest)
+  expect(saved?.game.on_court_away).toEqual(game.on_court_away)
+
+  // Putting the player back saves the new lineup too, appended at the end.
+  act(() => result.current.toggleOnCourt(first))
+  await waitFor(() => expect(setScorerLineup).toHaveBeenCalledTimes(2))
+  expect(setScorerLineup).toHaveBeenLastCalledWith(game.id, 'home', '2401', [...rest, first])
+})
+
+test("a stat carries only this phone's lineup; the other side comes from the saved game", async () => {
+  const { result, source, game, recordEvent } = await mountHomeScorer()
+  await act(() => result.current.unlockWithPin('2401'))
+
+  // The away phone saved a new lineup the home phone never saw.
+  const awayFour = game.on_court_away.slice(1)
+  await source.setScorerLineup(game.id, 'away', '2402', awayFour)
+
+  const shooter = game.on_court_home[0]
+  let id: string | null = null
+  await act(async () => {
+    id = await result.current.submitStat('fg2_made', shooter, 3, 200_000, { x: 0, y: 3 })
+  })
+  expect(recordEvent).toHaveBeenCalledWith(game.id, 'home', '2401', expect.not.objectContaining({ on_court_away: expect.anything() }))
+  const event = (await source.getGameBundle(game.id))?.events.find((e) => e.id === id)
+  expect(event).toMatchObject({ on_court_home: game.on_court_home, on_court_away: awayFour, shot_x: 0, shot_y: 3 })
+})

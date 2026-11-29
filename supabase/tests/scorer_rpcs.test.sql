@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(24);
+select plan(28);
 
 \set g '\'00000000-0000-0000-0000-000000000001\''
 
@@ -19,8 +19,8 @@ grant select on t to anon;
 
 set local role anon;
 
-select is(verify_scorer_pin(:g, 'home', '0000'), false, 'wrong PIN rejected');
-select is(verify_scorer_pin(:g, 'home', '1234'), true, 'right PIN accepted');
+select is(verify_scorer_pin(:g, 'home', '0000'), 'invalid', 'wrong PIN rejected');
+select is(verify_scorer_pin(:g, 'home', '1234'), 'ok', 'right PIN accepted');
 select is(set_lineup(:g, 'home', '0000', (select home5 from t)), null, 'set_lineup: wrong PIN returns null');
 select is(set_lineup(:g, 'home', '1234', (select home5 from t)), true, 'set_lineup: own roster accepted');
 select throws_ok(
@@ -81,6 +81,21 @@ insert into game_events (id, game_id, side, player_id, type, period, clock_ms)
 values ('00000000-0000-0000-0000-00000000ff01', :g, 'home', (select home5[1] from t), 'fg2_made', 1, 1000);
 set local role anon;
 select is(void_event('00000000-0000-0000-0000-00000000ff01', '1234'), true, 'old location-less shot can be voided');
+reset role;
+
+-- verify_scorer_pin says why a login failed.
+set local role anon;
+select is(verify_scorer_pin(:g, 'away', '1234'), 'missing', 'no PIN issued for the side: missing');
+reset role;
+update game_scorer_pins set expires_at = now() - interval '1 minute' where game_id = :g and side = 'home';
+set local role anon;
+select is(verify_scorer_pin(:g, 'home', '1234'), 'expired', 'an expired PIN reports expired, even when correct');
+reset role;
+update game_scorer_pins set expires_at = now() + interval '1 hour', failed_attempts = 9
+where game_id = :g and side = 'home';
+set local role anon;
+select is(verify_scorer_pin(:g, 'home', '0000'), 'locked', 'the 10th wrong PIN reports locked');
+select is(verify_scorer_pin(:g, 'home', '1234'), 'locked', 'a locked PIN stays locked, even when correct');
 reset role;
 
 select * from finish();

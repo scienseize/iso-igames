@@ -317,7 +317,7 @@ isOneToOne: false
 { Args: { "p_game_id": string,"p_side": Database["public"]['Enums']["side"] }; Returns: string
                            },
 "verify_scorer_pin":
-{ Args: { "p_game_id": string,"p_pin": string,"p_side": Database["public"]['Enums']["side"] }; Returns: boolean
+{ Args: { "p_game_id": string,"p_pin": string,"p_side": Database["public"]['Enums']["side"] }; Returns: string
                            },
 "void_event":
 { Args: { "p_event_id": string,"p_pin": string }; Returns: boolean
