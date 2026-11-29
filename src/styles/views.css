@@ -5925,6 +5925,8 @@
     margin: auto;
     padding: 16px;
     gap: 12px;
+    max-height: 100%;
+    overflow-y: auto;
   }
 
   .pin-digit-box {
@@ -6336,5 +6338,98 @@
   .scorer-lock-btn {
     padding: 0 5px !important;
     font-size: 0.62rem !important;
+  }
+}
+
+/* Short or landscape mobile viewports (e.g. 667x375, 844x390):
+   Preserve locked 100dvh portrait layout (> 540px tall) while allowing
+   full PIN keypad, interactive SVG court, and stat keys to stay reachable. */
+@media (max-width: 900px) and (max-height: 540px) {
+  .scorer-shell {
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: auto;
+  }
+
+  .scorer-console {
+    height: auto;
+    max-width: 100%;
+    overflow: visible;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .pin-gate-card {
+    margin: 4px auto;
+    padding: 10px 14px;
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .pin-digit-box {
+    width: 38px;
+    height: 40px;
+    font-size: 1.2rem;
+  }
+
+  .pin-keypad {
+    gap: 6px;
+  }
+
+  .pin-key {
+    height: 38px;
+    font-size: 1rem;
+  }
+
+  .scorer-deck-layout,
+  .scorer-deck-primary,
+  .deck-zone-scoring,
+  .scoring-bank-layout,
+  .shot-picker,
+  .shot-picker-canvas {
+    flex: none;
+    overflow: visible;
+  }
+
+  .shot-picker-svg {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 15 / 14;
+    min-height: 185px;
+    max-height: 240px;
+  }
+
+  .scorer-sub-drawer {
+    max-height: 75dvh;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 540px) and (min-width: 560px) {
+  .scoring-bank-layout {
+    display: grid;
+    grid-template-columns: minmax(210px, 0.95fr) 1fr;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .scoring-columns {
+    height: 100%;
+    align-content: stretch;
+  }
+
+  .scoring-col {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .scoring-col .console-key.key-score {
+    flex: 1 1 auto;
+  }
+
+  .scoring-col .console-key.key-miss {
+    min-height: 44px;
   }
 }

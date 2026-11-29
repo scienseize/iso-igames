@@ -14,6 +14,9 @@ function shortLastName(name: string): string {
   return parts.length > 1 ? parts[parts.length - 1] : name
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 type FlashFeedback = {
   seq: number
   type: EventType
@@ -43,12 +46,77 @@ export function ScorerPage() {
   const [flash, setFlash] = useState<FlashFeedback | null>(null)
   const flashTimerRef = useRef<number | null>(null)
   const flashSeqRef = useRef(0)
+  const logBtnRef = useRef<HTMLButtonElement | null>(null)
+  const tapeAsideRef = useRef<HTMLElement | null>(null)
+  const tapeCloseBtnRef = useRef<HTMLButtonElement | null>(null)
+  const wasTapeOpenRef = useRef(false)
+  const tapeModalOpen = scorer.pinVerified && tapeOpenMobile
 
   useEffect(() => {
     return () => {
       if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current)
     }
   }, [])
+
+  // Close mobile tape overlay if viewport widens to desktop rail (> 900px)
+  useEffect(() => {
+    if (!tapeModalOpen || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(max-width: 900px)')
+    const onChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) setTapeOpenMobile(false)
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [tapeModalOpen])
+
+  // Focus trap, Escape dismissal, and focus restoration for the mobile event tape overlay
+  useEffect(() => {
+    if (tapeModalOpen) {
+      wasTapeOpenRef.current = true
+      const target = tapeCloseBtnRef.current ?? tapeAsideRef.current
+      target?.focus()
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          setTapeOpenMobile(false)
+          return
+        }
+        if (e.key !== 'Tab') return
+        const container = tapeAsideRef.current
+        if (!container) return
+        const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+          (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true',
+        )
+        if (focusables.length === 0) {
+          e.preventDefault()
+          container.focus()
+          return
+        }
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        const active = document.activeElement as HTMLElement | null
+        if (e.shiftKey) {
+          if (!active || !container.contains(active) || active === first) {
+            e.preventDefault()
+            last.focus()
+          }
+        } else if (!active || !container.contains(active) || active === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+
+      window.addEventListener('keydown', onKeyDown, true)
+      return () => window.removeEventListener('keydown', onKeyDown, true)
+    }
+
+    if (wasTapeOpenRef.current) {
+      wasTapeOpenRef.current = false
+      logBtnRef.current?.focus()
+    }
+  }, [tapeModalOpen])
 
   useEffect(() => {
     if (!gameId || ds.mode !== 'mock') return
@@ -212,7 +280,7 @@ export function ScorerPage() {
 
   // Courtside keyboard shortcuts when PIN is unlocked on tablet/laptop
   useEffect(() => {
-    if (!scorer.pinVerified || !gameIsLive) return
+    if (!scorer.pinVerified || !gameIsLive || tapeModalOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
@@ -241,7 +309,7 @@ export function ScorerPage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [scorer, gameIsLive, handleStatTap, lastRecordedEvent])
+  }, [scorer, gameIsLive, tapeModalOpen, handleStatTap, lastRecordedEvent])
 
   if (invalidSide) {
     return (
@@ -319,6 +387,8 @@ export function ScorerPage() {
         <header
           className="scorer-topbar"
           style={{ '--team-color': team.color } as React.CSSProperties}
+          inert={tapeModalOpen || undefined}
+          aria-hidden={tapeModalOpen || undefined}
         >
           <div className="scorer-topbar-team">
             <div className="scorer-team-title-row">
@@ -367,8 +437,11 @@ export function ScorerPage() {
                     Sub
                   </button>
                   <button
+                    ref={logBtnRef}
                     type="button"
-                    className={`scorer-mini-btn mono${tapeOpenMobile ? ' active' : ''}`}
+                    className={`scorer-mini-btn mono${tapeModalOpen ? ' active' : ''}`}
+                    aria-expanded={tapeModalOpen}
+                    aria-controls="scorer-event-tape"
                     onClick={() => {
                       setTapeOpenMobile((t) => !t)
                       setSubMode(false)
@@ -468,7 +541,11 @@ export function ScorerPage() {
         ) : (
           <div className="scorer-deck-layout">
             {/* Primary Hardware Deck: Roster Selector + Armed Target + Tactile Action Zones */}
-            <div className="scorer-deck-primary">
+            <div
+              className="scorer-deck-primary"
+              inert={tapeModalOpen || undefined}
+              aria-hidden={tapeModalOpen || undefined}
+            >
               {!gameIsLive && (
                 <div className="alert alert-warn">
                   Game status is <strong>{game.status}</strong>. Scoring keys unlock when the table console starts the game.
@@ -860,12 +937,18 @@ export function ScorerPage() {
 
             {/* Secondary Tape Column: Desktop right rail / Mobile overlay sheet */}
             <aside
-              className={`scorer-deck-tape${tapeOpenMobile ? ' is-open' : ''}`}
+              id="scorer-event-tape"
+              ref={tapeAsideRef}
+              className={`scorer-deck-tape${tapeModalOpen ? ' is-open' : ''}`}
               aria-label="Team event tape and undo"
+              role={tapeModalOpen ? 'dialog' : undefined}
+              aria-modal={tapeModalOpen ? true : undefined}
+              tabIndex={tapeModalOpen ? -1 : undefined}
             >
               <div className="scorer-sheet-bar">
                 <span className="mono">{team.name.toUpperCase()} EVENT TAPE</span>
                 <button
+                  ref={tapeCloseBtnRef}
                   type="button"
                   className="scorer-sheet-close mono"
                   onClick={() => setTapeOpenMobile(false)}
