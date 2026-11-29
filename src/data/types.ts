@@ -119,7 +119,8 @@ export interface GameDataSource {
 
   createGame(input: GameInsert, roster?: { homePlayerIds: string[]; awayPlayerIds: string[] }): Promise<GameRow>
   updateGame(id: string, patch: GameUpdate): Promise<GameRow>
-  setGameRoster(gameId: string, side: Side, playerIds: string[]): Promise<void>
+  /** Both sides' whole rosters, saved together; lineups drop anyone no longer on their side. */
+  replaceGameRosters(gameId: string, rosters: { homePlayerIds: string[]; awayPlayerIds: string[] }): Promise<void>
   deleteGame(id: string): Promise<void>
 
   // Console organizer event actions (direct game_events RLS for organizers)

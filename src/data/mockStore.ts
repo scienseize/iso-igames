@@ -651,18 +651,32 @@ export class MockGameStore implements GameDataSource {
     return next
   }
 
-  async setGameRoster(gameId: string, side: Side, playerIds: string[]): Promise<void> {
+  // Mirrors the replace_game_rosters RPC: validate first, then swap both sides and prune lineups.
+  async replaceGameRosters(
+    gameId: string,
+    rosters: { homePlayerIds: string[]; awayPlayerIds: string[] },
+  ): Promise<void> {
     this.requireOrganizer()
-    this.gamePlayers = this.gamePlayers.filter((gp) => !(gp.game_id === gameId && gp.side === side))
-    const otherSideIds = new Set(
-      this.gamePlayers.filter((gp) => gp.game_id === gameId && gp.side !== side).map((gp) => gp.player_id),
-    )
-    for (const pid of playerIds) {
-      if (!otherSideIds.has(pid)) {
-        this.gamePlayers.push({ game_id: gameId, player_id: pid, side })
-      }
+    const idx = this.games.findIndex((g) => g.id === gameId)
+    if (idx < 0) throw new Error('This game no longer exists.')
+    const home = [...new Set(rosters.homePlayerIds)]
+    const away = [...new Set(rosters.awayPlayerIds)]
+    if (home.some((id) => away.includes(id))) throw new Error("A player can't be on both rosters.")
+    if ([...home, ...away].some((id) => !this.players.some((p) => p.id === id))) {
+      throw new Error('A roster player no longer exists.')
     }
-    this.emitRefresh()
+    this.gamePlayers = [
+      ...this.gamePlayers.filter((gp) => gp.game_id !== gameId),
+      ...home.map((player_id): GamePlayerRow => ({ game_id: gameId, player_id, side: 'home' })),
+      ...away.map((player_id): GamePlayerRow => ({ game_id: gameId, player_id, side: 'away' })),
+    ]
+    const game = this.games[idx]
+    this.games[idx] = {
+      ...game,
+      on_court_home: game.on_court_home.filter((id) => home.includes(id)),
+      on_court_away: game.on_court_away.filter((id) => away.includes(id)),
+    }
+    this.emitGame(this.games[idx])
   }
 
   async deleteGame(id: string): Promise<void> {

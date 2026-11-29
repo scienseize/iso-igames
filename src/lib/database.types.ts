@@ -302,6 +302,9 @@ isOneToOne: false
 "record_event":
 { Args: { "p_event": Json,"p_game_id": string,"p_pin": string,"p_side": Database["public"]['Enums']["side"] }; Returns: string
                            },
+"replace_game_rosters":
+{ Args: { "p_away": (string)[],"p_game_id": string,"p_home": (string)[] }; Returns: undefined
+                           },
 "set_lineup":
 { Args: { "p_game_id": string,"p_pin": string,"p_player_ids": (string)[],"p_side": Database["public"]['Enums']["side"] }; Returns: boolean
                            },

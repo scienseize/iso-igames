@@ -23,7 +23,7 @@ function must<T>({ data, error }: { data: T | null; error: unknown }): T {
 }
 
 type DbError = { code?: string; message: string }
-type Friendly = Partial<Record<'23503' | '23505' | '23514', string>>
+type Friendly = Partial<Record<'22023' | '23503' | '23505' | '23514' | 'P0002', string>>
 const NOT_ALLOWED = 'Not found, or you are not signed in as an organizer.'
 
 /** Postgres/PostgREST errors as messages the admin page can show. */
@@ -291,19 +291,19 @@ export const supabaseSource: GameDataSource = {
     return withRules(game)
   },
 
-  async setGameRoster(gameId, side, playerIds) {
-    const ids = [...new Set(playerIds)]
-    // The list is the whole roster for this side: drop everyone else on it, then upsert the list,
-    // which also moves a player over from the other side (one row per player per game).
-    let drop = supabase.from('game_players').delete().eq('game_id', gameId).eq('side', side)
-    if (ids.length) drop = drop.not('player_id', 'in', `(${ids.join(',')})`)
-    const { error } = await drop
-    if (error) throw friendly(error)
-    if (ids.length) {
-      const { error: upsertError } = await supabase
-        .from('game_players')
-        .upsert(ids.map((player_id) => ({ game_id: gameId, player_id, side })))
-      if (upsertError) throw friendly(upsertError, { '23503': 'A player or the game no longer exists.' })
+  async replaceGameRosters(gameId, { homePlayerIds, awayPlayerIds }) {
+    // One RPC so a failed save changes nothing (supabase/migrations/20261202000000_replace_game_rosters.sql).
+    const { error } = await supabase.rpc('replace_game_rosters', {
+      p_game_id: gameId,
+      p_home: homePlayerIds,
+      p_away: awayPlayerIds,
+    })
+    if (error) {
+      throw friendly(error, {
+        '22023': 'A player can\'t be on both rosters.',
+        '23503': 'A roster player no longer exists.',
+        P0002: 'This game no longer exists.',
+      })
     }
     notify()
   },

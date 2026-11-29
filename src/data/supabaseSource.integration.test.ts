@@ -80,8 +80,8 @@ test('an organizer manages teams, players, games and rosters', async () => {
   expect(game.on_court_home).toEqual(expect.arrayContaining([h1.id, h2.id]))
   expect(await rosterOf(game.id)).toHaveLength(3) // whole team rosters by default
 
-  // Saving home with a1 moves a1 over from away; dropping h2 removes them.
-  await ds.setGameRoster(game.id, 'home', [h1.id, a1.id])
+  // Moving a1 to home and dropping h2 is one save.
+  await ds.replaceGameRosters(game.id, { homePlayerIds: [h1.id, a1.id], awayPlayerIds: [] })
   expect(await rosterOf(game.id)).toEqual(
     expect.arrayContaining([
       { player_id: h1.id, side: 'home' },
@@ -141,10 +141,62 @@ test('explicit rosters avoid cross-side duplicates and can be emptied independen
     { player_id: a1.id, side: 'away' },
   ]))
 
-  await ds.setGameRoster(game.id, 'away', [a1.id, a1.id])
+  await ds.replaceGameRosters(game.id, { homePlayerIds: [h1.id], awayPlayerIds: [a1.id, a1.id] })
   expect(await rosterOf(game.id)).toHaveLength(2)
-  await ds.setGameRoster(game.id, 'home', [])
+  await ds.replaceGameRosters(game.id, { homePlayerIds: [], awayPlayerIds: [a1.id] })
   expect(await rosterOf(game.id)).toEqual([{ player_id: a1.id, side: 'away' }])
+})
+
+const lineupsOf = async (gameId: string) => {
+  const { data, error } = await admin.from('games').select('on_court_home, on_court_away').eq('id', gameId).single()
+  if (error) throw error
+  return data
+}
+
+test('an invalid roster replacement changes neither roster nor lineup', async () => {
+  const home = await ds.createTeam({ name: `Atomic Home ${tag}` })
+  const away = await ds.createTeam({ name: `Atomic Away ${tag}` })
+  const h1 = await ds.createPlayer({ name: `Atomic H1 ${tag}`, team_id: home.id })
+  const h2 = await ds.createPlayer({ name: `Atomic H2 ${tag}`, team_id: home.id })
+  const a1 = await ds.createPlayer({ name: `Atomic A1 ${tag}`, team_id: away.id })
+  const game = await ds.createGame({ home_team_id: home.id, away_team_id: away.id })
+  const roster = await rosterOf(game.id)
+  const lineups = await lineupsOf(game.id)
+  expect(lineups).toEqual({ on_court_home: [h1.id, h2.id], on_court_away: [a1.id] })
+
+  // A missing player on away must not wipe home (the old per-side save deleted home first).
+  await expect(ds.replaceGameRosters(game.id, { homePlayerIds: [h2.id], awayPlayerIds: [a1.id, randomUUID()] }))
+    .rejects.toThrow('A roster player no longer exists.')
+  await expect(ds.replaceGameRosters(game.id, { homePlayerIds: [h1.id, a1.id], awayPlayerIds: [a1.id] }))
+    .rejects.toThrow("A player can't be on both rosters.")
+  await expect(ds.replaceGameRosters(randomUUID(), { homePlayerIds: [], awayPlayerIds: [] }))
+    .rejects.toThrow('This game no longer exists.')
+
+  expect(await rosterOf(game.id)).toEqual(expect.arrayContaining(roster))
+  expect(await rosterOf(game.id)).toHaveLength(roster.length)
+  expect(await lineupsOf(game.id)).toEqual(lineups)
+})
+
+test('removing or moving a player prunes them from the saved lineup, keeping order', async () => {
+  const home = await ds.createTeam({ name: `Prune Home ${tag}` })
+  const away = await ds.createTeam({ name: `Prune Away ${tag}` })
+  const [h1, h2, h3] = await Promise.all(
+    [1, 2, 3].map((n) => ds.createPlayer({ name: `Prune H${n} ${tag}`, jersey_number: n, team_id: home.id })),
+  )
+  const a1 = await ds.createPlayer({ name: `Prune A1 ${tag}`, team_id: away.id })
+  const game = await ds.createGame(
+    { home_team_id: home.id, away_team_id: away.id, on_court_home: [h3.id, h1.id, h2.id], on_court_away: [a1.id] },
+    { homePlayerIds: [h1.id, h2.id, h3.id], awayPlayerIds: [a1.id] },
+  )
+
+  // Remove h1 from home; move h2 to away (they're on the away roster but not its lineup).
+  await ds.replaceGameRosters(game.id, { homePlayerIds: [h3.id], awayPlayerIds: [a1.id, h2.id] })
+  expect(await lineupsOf(game.id)).toEqual({ on_court_home: [h3.id], on_court_away: [a1.id] })
+  expect(await rosterOf(game.id)).toEqual(expect.arrayContaining([
+    { player_id: h3.id, side: 'home' },
+    { player_id: a1.id, side: 'away' },
+    { player_id: h2.id, side: 'away' },
+  ]))
 })
 
 test('a signed-out visitor cannot write', async () => {
@@ -154,6 +206,8 @@ test('a signed-out visitor cannot write', async () => {
     await expect(ds.createTeam({ name: `Nope ${tag}` })).rejects.toThrow('Only organizers can make changes')
     await expect(ds.deleteTeam(team.id)).rejects.toThrow('not signed in as an organizer')
     await expect(ds.updateTeam(team.id, { color: '#000000' })).rejects.toThrow('not signed in as an organizer')
+    await expect(ds.replaceGameRosters(randomUUID(), { homePlayerIds: [], awayPlayerIds: [] }))
+      .rejects.toThrow('Only organizers can make changes')
   } finally {
     await supabase.auth.signInWithPassword({ email, password })
   }

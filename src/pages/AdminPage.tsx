@@ -139,8 +139,7 @@ export function AdminPage() {
   const saveRosterEditor = async () => {
     if (!editingRosterGameId) return
     try {
-      await ds.setGameRoster(editingRosterGameId, 'home', homeRosterIds)
-      await ds.setGameRoster(editingRosterGameId, 'away', awayRosterIds)
+      await ds.replaceGameRosters(editingRosterGameId, { homePlayerIds: homeRosterIds, awayPlayerIds: awayRosterIds })
       setEditingRosterGameId(null)
       showMessage('success', 'Saved game rosters.')
     } catch (err) {

@@ -159,6 +159,35 @@ describe('MockGameStore schema invariants', () => {
     expect(team.name).toBe('Metro Comets')
   })
 
+  test('replaceGameRosters matches the RPC: atomic on bad input, prunes lineups in order', async () => {
+    const store = new MockGameStore({ enableBroadcastChannel: false })
+    await store.signInOrganizer('coach@league.org')
+    const gameId = SEED_IDS.games.live
+    const before = (await store.getGameBundle(gameId))!
+    const home = before.roster.filter((r) => r.side === 'home').map((r) => r.id)
+    const away = before.roster.filter((r) => r.side === 'away').map((r) => r.id)
+    const lineup = before.game.on_court_home
+
+    await expect(store.replaceGameRosters(gameId, { homePlayerIds: home, awayPlayerIds: [...away, 'missing'] }))
+      .rejects.toThrow('no longer exists')
+    await expect(store.replaceGameRosters(gameId, { homePlayerIds: home, awayPlayerIds: [home[0]] }))
+      .rejects.toThrow('both rosters')
+    const unchanged = (await store.getGameBundle(gameId))!
+    expect(unchanged.roster).toHaveLength(before.roster.length)
+    expect(unchanged.game.on_court_home).toEqual(lineup)
+
+    // Drop the second starter and move the first to away: both leave the home lineup, order kept.
+    const [first, second] = lineup
+    await store.replaceGameRosters(gameId, {
+      homePlayerIds: home.filter((id) => id !== first && id !== second),
+      awayPlayerIds: [...away, first],
+    })
+    const after = (await store.getGameBundle(gameId))!
+    expect(after.game.on_court_home).toEqual(lineup.slice(2))
+    expect(after.game.on_court_away).toEqual(before.game.on_court_away)
+    expect(after.roster.find((r) => r.id === first)?.side).toBe('away')
+  })
+
   test('career stats exclude scheduled games and match game logs', async () => {
     const store = new MockGameStore({ enableBroadcastChannel: false })
     const players = await store.listPlayersWithCareer()
