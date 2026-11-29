@@ -1,0 +1,113 @@
+// Admin CRUD against the local Supabase stack (npm run db:start), so RLS, foreign keys and
+// cascades are the real ones. Run with `npm run test:admin`; `npm test` skips this file.
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { createClient } from '@supabase/supabase-js'
+import { afterAll, beforeAll, expect, test, vi } from 'vitest'
+import type { Database } from '../lib/database.types'
+import { supabase } from '../lib/supabase'
+import { supabaseSource as ds } from './supabaseSource'
+
+const { API_URL, ANON_KEY, SERVICE_ROLE_KEY } = JSON.parse(
+  execFileSync('npx', ['supabase', 'status', '-o', 'json'], { encoding: 'utf8' }),
+) as Record<string, string>
+
+vi.mock('../lib/supabase', async () => {
+  const { createClient } = await import('@supabase/supabase-js')
+  const { execFileSync } = await import('node:child_process')
+  const env = JSON.parse(execFileSync('npx', ['supabase', 'status', '-o', 'json'], { encoding: 'utf8' }))
+  if (!['127.0.0.1', 'localhost'].includes(new URL(env.API_URL).hostname)) throw new Error('Use a local test stack')
+  return {
+    supabaseConfigured: true,
+    supabase: createClient(env.API_URL, env.ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } }),
+  }
+})
+
+const admin = createClient<Database>(API_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+const tag = randomUUID().slice(0, 8)
+const email = `admin-crud-${tag}@example.com`
+const password = randomUUID()
+let userId = ''
+
+beforeAll(async () => {
+  expect(ANON_KEY).toBeTruthy()
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true })
+  if (created.error) throw created.error
+  userId = created.data.user.id
+  const org = await admin.from('organizers').insert({ user_id: userId })
+  if (org.error) throw org.error
+  const signIn = await supabase.auth.signInWithPassword({ email, password })
+  if (signIn.error) throw signIn.error
+})
+
+afterAll(async () => {
+  await supabase.auth.signOut()
+  // Fixtures are tagged; games cascade their rosters, then players and teams can go.
+  const teams = (await admin.from('teams').select('id').like('name', `%${tag}%`)).data ?? []
+  const teamIds = teams.map((t) => t.id)
+  if (teamIds.length) {
+    await admin.from('games').delete().or(`home_team_id.in.(${teamIds}),away_team_id.in.(${teamIds})`)
+    await admin.from('players').delete().like('name', `%${tag}%`)
+    await admin.from('teams').delete().in('id', teamIds)
+  }
+  if (userId) await admin.auth.admin.deleteUser(userId)
+})
+
+const rosterOf = async (gameId: string) =>
+  (await admin.from('game_players').select('player_id, side').eq('game_id', gameId)).data ?? []
+
+test('an organizer manages teams, players, games and rosters', async () => {
+  const home = await ds.createTeam({ name: `  Home ${tag} `, color: '#006bb6' })
+  expect(home.name).toBe(`Home ${tag}`)
+  const away = await ds.createTeam({ name: `Away ${tag}` })
+  await expect(ds.createTeam({ name: `Home ${tag}` })).rejects.toThrow(`Team "Home ${tag}" already exists.`)
+  await expect(ds.createTeam({ name: '   ' })).rejects.toThrow('Team name is required.')
+  expect((await ds.updateTeam(home.id, { color: '#ed174c' })).color).toBe('#ed174c')
+
+  const h1 = await ds.createPlayer({ name: `H1 ${tag}`, jersey_number: 1, team_id: home.id })
+  const h2 = await ds.createPlayer({ name: `H2 ${tag}`, jersey_number: 2, team_id: home.id })
+  const a1 = await ds.createPlayer({ name: `A1 ${tag}`, jersey_number: 3, team_id: away.id })
+  await expect(ds.createPlayer({ name: `Bad ${tag}`, jersey_number: 120 })).rejects.toThrow('between 0 and 99')
+  expect((await ds.updatePlayer(h2.id, { jersey_number: 22 })).jersey_number).toBe(22)
+
+  await expect(ds.createGame({ home_team_id: home.id, away_team_id: home.id })).rejects.toThrow('must be different')
+  const game = await ds.createGame({ home_team_id: home.id, away_team_id: away.id, rules: { period_ms: 720_000 } })
+  expect(game.rules).toMatchObject({ period_ms: 720_000, shot_ms: 24_000 })
+  expect(game.clock_ms).toBe(720_000)
+  expect(game.on_court_home).toEqual(expect.arrayContaining([h1.id, h2.id]))
+  expect(await rosterOf(game.id)).toHaveLength(3) // whole team rosters by default
+
+  // Saving home with a1 moves a1 over from away; dropping h2 removes them.
+  await ds.setGameRoster(game.id, 'home', [h1.id, a1.id])
+  expect(await rosterOf(game.id)).toEqual(
+    expect.arrayContaining([
+      { player_id: h1.id, side: 'home' },
+      { player_id: a1.id, side: 'home' },
+    ]),
+  )
+  expect(await rosterOf(game.id)).toHaveLength(2)
+
+  const updated = await ds.updateGame(game.id, { rules: { foul_out: 6 } })
+  expect(updated.rules).toMatchObject({ period_ms: 720_000, foul_out: 6 })
+
+  await expect(ds.deletePlayer(h1.id)).rejects.toThrow('on a game roster')
+  await expect(ds.deleteTeam(home.id)).rejects.toThrow('This team has games')
+
+  await ds.deleteGame(game.id)
+  expect(await rosterOf(game.id)).toHaveLength(0)
+  await ds.deletePlayer(h1.id)
+  await ds.deleteTeam(away.id)
+  expect((await admin.from('players').select('team_id').eq('id', a1.id).single()).data?.team_id).toBeNull()
+})
+
+test('a signed-out visitor cannot write', async () => {
+  const team = await ds.createTeam({ name: `Kept ${tag}` })
+  await supabase.auth.signOut()
+  try {
+    await expect(ds.createTeam({ name: `Nope ${tag}` })).rejects.toThrow('Only organizers can make changes')
+    await expect(ds.deleteTeam(team.id)).rejects.toThrow('not signed in as an organizer')
+    await expect(ds.updateTeam(team.id, { color: '#000000' })).rejects.toThrow('not signed in as an organizer')
+  } finally {
+    await supabase.auth.signInWithPassword({ email, password })
+  }
+})

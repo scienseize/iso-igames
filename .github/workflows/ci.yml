@@ -20,3 +20,4 @@ jobs:
       - run: npm run db:start > /dev/null
       - run: npm run test:db
       - run: npm run test:auth
+      - run: npm run test:admin
