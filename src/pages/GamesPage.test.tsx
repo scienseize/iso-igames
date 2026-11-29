@@ -55,4 +55,5 @@ test('renders the intro curtain immediately on frame 0 before data resolves so n
   expect(container.querySelector('.story-switcher-bar')).toBeNull()
   expect(container.querySelector('.story-marquee')).toBeNull()
   expect(container.querySelector('.story-scroll-rail')).toBeTruthy()
+  expect(container.querySelector('.story-hero-watermark img')?.getAttribute('src')).toBe('/iso.jpg')
 })

@@ -3179,14 +3179,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-headline);
-  font-weight: 700;
-  font-size: clamp(16rem, 38vw, 34rem);
-  line-height: 0.8;
-  color: rgba(240, 235, 225, 0.035);
+  mix-blend-mode: screen;
   pointer-events: none;
   user-select: none;
-  letter-spacing: -0.03em;
+}
+
+.story-hero-watermark-img {
+  width: clamp(320px, 56vmin, 640px);
+  height: auto;
+  object-fit: contain;
+  filter: grayscale(1) invert(1) contrast(1.15);
+  opacity: 0.075;
+  -webkit-mask-image: radial-gradient(circle at center, #000 58%, transparent 94%);
+  mask-image: radial-gradient(circle at center, #000 58%, transparent 94%);
 }
 
 .story-hero-inner {

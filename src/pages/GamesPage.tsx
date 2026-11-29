@@ -457,9 +457,9 @@ export function GamesPage() {
               data-enter={heroEntered ? 'ready' : 'waiting'}
               aria-labelledby="story-hero-title"
             >
-              {/* Scroll-parallax ghost serif watermark */}
+              {/* Scroll-parallax ISO crest watermark */}
               <div className="story-hero-watermark" aria-hidden="true">
-                {isScheduled ? 'iG' : leadingScore}
+                <img src="/iso.jpg" alt="" className="story-hero-watermark-img" />
               </div>
 
               <div className="wrap story-hero-inner">
