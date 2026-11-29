@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { periodDurationMs } from '../data/rules'
+import { periodDurationMs, TIMEOUT_MS, TIMEOUT_WARNING_MS } from '../data/rules'
 import type {
   ClockBroadcast,
   EventType,
@@ -337,6 +337,7 @@ type BroadcastClockState = {
   shotClock: Clock
   period: number
   possession: Side | null
+  timeout: { side: Side; clock: Clock } | null
 }
 
 /**
@@ -359,6 +360,7 @@ export function useBoardClock(gameId: string | undefined, game: GameWithTeams | 
           shotClock: fromSnapshot(payload.shot, t),
           period: payload.period,
           possession: payload.possession,
+          timeout: payload.timeout ? { side: payload.timeout.side, clock: fromSnapshot(payload.timeout.clock, t) } : null,
         })
         setNow(t)
       },
@@ -373,8 +375,10 @@ export function useBoardClock(gameId: string | undefined, game: GameWithTeams | 
   const shotClock = activeBroadcast ? activeBroadcast.shotClock : stopped(game?.shot_clock_ms ?? 24_000)
   const period = activeBroadcast ? activeBroadcast.period : (game?.period ?? 1)
   const possession = activeBroadcast ? activeBroadcast.possession : (game?.possession ?? null)
+  const timeout = activeBroadcast?.timeout ?? null
 
-  const isRunning = gameClock.runningSince !== null || shotClock.runningSince !== null
+  const isRunning =
+    gameClock.runningSince !== null || shotClock.runningSince !== null || timeout?.clock.runningSince != null
 
   useEffect(() => {
     if (!isRunning) return
@@ -389,6 +393,7 @@ export function useBoardClock(gameId: string | undefined, game: GameWithTeams | 
 
   const gameMs = remaining(gameClock, now)
   const shotMs = remaining(shotClock, now)
+  const timeoutMs = timeout ? remaining(timeout.clock, now) : 0
 
   return {
     gameMs,
@@ -397,6 +402,9 @@ export function useBoardClock(gameId: string | undefined, game: GameWithTeams | 
     shotRunning: shotClock.runningSince !== null && shotMs > 0,
     period,
     possession,
+    /** The team on a running timeout, or null. The console ends it at 0 or early. */
+    timeoutSide: timeout && timeoutMs > 0 ? timeout.side : null,
+    timeoutMs,
     hasBroadcast: Boolean(activeBroadcast),
   }
 }
@@ -407,6 +415,8 @@ type ConsoleClockState = {
   shotClock: Clock
   period: number
   possession: Side | null
+  /** A running team timeout. Broadcast only, never saved: it isn't official game state. */
+  timeout: { side: Side; clock: Clock } | null
 }
 
 /**
@@ -435,6 +445,7 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
       shotClock: stopped(game?.shot_clock_ms ?? 24_000),
       period: game?.period ?? 1,
       possession: game?.possession ?? null,
+      timeout: null,
     }
   }, [override, gameId, game?.clock_ms, game?.shot_clock_ms, game?.period, game?.possession])
 
@@ -442,6 +453,7 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
   const channelRef = useRef<ReturnType<typeof ds.joinGame> | null>(null)
   const gameBuzzedRef = useRef(false)
   const shotBuzzedRef = useRef(false)
+  const timeoutWarnedRef = useRef(false)
 
   useEffect(() => {
     stateRef.current = activeState
@@ -465,6 +477,7 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
       shot: snapshot(st.shotClock, t),
       period: st.period,
       possession: st.possession,
+      timeout: st.timeout ? { side: st.timeout.side, clock: snapshot(st.timeout.clock, t) } : null,
     })
   }, [])
 
@@ -517,7 +530,10 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
     buzz(800, 320)
   }, [unlockConsoleAudio])
 
-  const isRunning = activeState.gameClock.runningSince !== null || activeState.shotClock.runningSince !== null
+  const isRunning =
+    activeState.gameClock.runningSince !== null ||
+    activeState.shotClock.runningSince !== null ||
+    activeState.timeout !== null
 
   useEffect(() => {
     if (!isRunning) return
@@ -527,6 +543,18 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
       setNow(t)
 
       const cur = stateRef.current
+      if (cur.timeout) {
+        const left = remaining(cur.timeout.clock, t)
+        if (left <= TIMEOUT_WARNING_MS && !timeoutWarnedRef.current) {
+          timeoutWarnedRef.current = true
+          buzz(400, 190) // FIBA: short signal at 50 seconds
+        }
+        if (left === 0) {
+          buzz(1500, 190) // end of the timeout
+          commitState({ ...cur, timeout: null }, t, false)
+          return
+        }
+      }
       if (cur.gameClock.runningSince !== null && expired(cur.gameClock, t)) {
         const next: ConsoleClockState = {
           ...cur,
@@ -576,7 +604,8 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
     const nextShot = start(cur.shotClock, t)
     if (remaining(nextGame, t) > 0) gameBuzzedRef.current = false
     if (remaining(nextShot, t) > 0) shotBuzzedRef.current = false
-    commitState({ ...cur, gameClock: nextGame, shotClock: nextShot }, t, false)
+    // Resuming play ends any running timeout early.
+    commitState({ ...cur, gameClock: nextGame, shotClock: nextShot, timeout: null }, t, false)
   }, [unlockConsoleAudio, commitState])
 
   const stopBoth = useCallback(() => {
@@ -588,6 +617,29 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
       shotClock: stop(cur.shotClock, t),
     }
     commitState(next, t, true)
+  }, [commitState])
+
+  /** Team timeout: stops both clocks (saved) and starts the 1-minute timeout clock. */
+  const startTimeout = useCallback(
+    (side: Side) => {
+      unlockConsoleAudio()
+      const t = performance.now()
+      const cur = stateRef.current
+      timeoutWarnedRef.current = false
+      const next: ConsoleClockState = {
+        ...cur,
+        gameClock: stop(cur.gameClock, t),
+        shotClock: stop(cur.shotClock, t),
+        timeout: { side, clock: start(stopped(TIMEOUT_MS), t) },
+      }
+      commitState(next, t, true)
+    },
+    [unlockConsoleAudio, commitState],
+  )
+
+  const endTimeout = useCallback(() => {
+    const t = performance.now()
+    commitState({ ...stateRef.current, timeout: null }, t, false)
   }, [commitState])
 
   const toggleBoth = useCallback(() => {
@@ -707,6 +759,10 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
   return {
     gameMs,
     shotMs,
+    timeoutSide: activeState.timeout?.side ?? null,
+    timeoutMs: activeState.timeout ? remaining(activeState.timeout.clock, now) : 0,
+    startTimeout,
+    endTimeout,
     gameRunning: activeState.gameClock.runningSince !== null && gameMs > 0,
     shotRunning: activeState.shotClock.runningSince !== null && shotMs > 0,
     period: activeState.period,

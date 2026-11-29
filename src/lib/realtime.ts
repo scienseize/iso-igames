@@ -12,7 +12,14 @@ import { supabase } from './supabase'
 
 export type EventRow = Database['public']['Tables']['game_events']['Row']
 type GameRow = Database['public']['Tables']['games']['Row']
-export type ClockBroadcast = { game: ClockSnapshot; shot: ClockSnapshot; period: number; possession: Side | null }
+export type ClockBroadcast = {
+  game: ClockSnapshot
+  shot: ClockSnapshot
+  period: number
+  possession: Side | null
+  /** A running team timeout (1 minute), shown on the board in place of the game clock. */
+  timeout?: { side: Side; clock: ClockSnapshot } | null
+}
 export type GameHandlers = {
   onEvent?: (e: EventRow) => void
   onGame?: (g: GameRow) => void

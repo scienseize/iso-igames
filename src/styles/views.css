@@ -7094,3 +7094,40 @@
     animation: none;
   }
 }
+
+/* ── Team timeout countdown (console strip + board clock panel) ─────────────── */
+.board-clock-panel.is-timeout {
+  flex-direction: column;
+  gap: 1cqh;
+}
+.board-timeout-label {
+  font-family: var(--font-mono);
+  font-size: min(14cqh, 5cqw);
+  letter-spacing: 0.12em;
+  color: #f5b301;
+}
+.board-clock-panel.is-timeout .board-clock-digits {
+  font-size: min(68cqh, 30cqw);
+  color: #f5b301;
+}
+
+.desk-timeout-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: 8px var(--s-4);
+  border-bottom: 1px solid var(--p-line-strong);
+  background: rgba(245, 179, 1, 0.12);
+  color: #f5b301;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
+.desk-timeout-digits {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.desk-timeout-strip .desk-key {
+  margin-left: auto;
+}

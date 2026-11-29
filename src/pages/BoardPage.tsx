@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
 import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
-import { formatGameClock } from '../lib/clock'
+import { formatGameClock, formatTimeoutClock } from '../lib/clock'
 import { useBoardClock, useGame } from '../state/hooks'
 
 const BOARD_FOUL_SLOTS = 5
@@ -204,8 +204,10 @@ export function BoardPage() {
   const homeTimeoutsLeft = timeoutsRemaining(teamTotals.home.timeouts, period, game.rules)
   const awayTimeoutsLeft = timeoutsRemaining(teamTotals.away.timeouts, period, game.rules)
 
-  const clockText = formatGameClock(clock.gameMs)
-  const clockUrgent = clock.gameMs <= 10_000
+  // During a team timeout the clock panel shows the 1-minute countdown instead of the game clock.
+  const timeoutTeam = clock.timeoutSide ? (clock.timeoutSide === 'home' ? game.home_team : game.away_team) : null
+  const clockText = timeoutTeam ? formatTimeoutClock(clock.timeoutMs) : formatGameClock(clock.gameMs)
+  const clockUrgent = !timeoutTeam && clock.gameMs <= 10_000
   const homePoss = clock.possession === 'home'
   const awayPoss = clock.possession === 'away'
 
@@ -229,9 +231,10 @@ export function BoardPage() {
       <main className="board-chassis">
         {/* Top Full-Width Panel: Game Clock */}
         <section
-          className={`board-card board-clock-panel${clockUrgent ? ' urgent' : ''}`}
-          aria-label="Game clock"
+          className={`board-card board-clock-panel${clockUrgent ? ' urgent' : ''}${timeoutTeam ? ' is-timeout' : ''}`}
+          aria-label={timeoutTeam ? `Timeout ${timeoutTeam.name}` : 'Game clock'}
         >
+          {timeoutTeam && <span className="board-timeout-label">TIMEOUT · {timeoutTeam.name.toUpperCase()}</span>}
           <span className="board-clock-digits">{clockText}</span>
         </section>
 

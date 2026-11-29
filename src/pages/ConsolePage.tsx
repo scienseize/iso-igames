@@ -6,7 +6,7 @@ import { QrPinCard } from '../components/QrPinCard'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
 import type { ScorerPinStatus, Side } from '../data/types'
-import { formatGameClock, formatShotClock } from '../lib/clock'
+import { formatGameClock, formatShotClock, formatTimeoutClock } from '../lib/clock'
 import { useConsoleClocks, useDataSource, useGame, useOrganizerAuth } from '../state/hooks'
 
 function ConsoleFoulPips({ fouls, bonusAt }: { fouls: number; bonusAt: number }) {
@@ -163,7 +163,7 @@ export function ConsolePage() {
 
   const handleRecordTimeout = async (side: Side) => {
     try {
-      clocks.stopBoth()
+      clocks.startTimeout(side) // stops both clocks and starts the 1-minute countdown
       await ds.recordOrganizerEvent(game.id, side, {
         type: 'timeout',
         player_id: null,
@@ -326,6 +326,18 @@ export function ConsolePage() {
                 Space Run · R {shotFullSec}s · E {shotResetSec}s · S Shot · P Poss · B Buzz
               </span>
             </div>
+
+            {clocks.timeoutSide && (
+              <div className="desk-timeout-strip" role="status" aria-label="Timeout running">
+                <span className="mono">
+                  TIMEOUT · {(clocks.timeoutSide === 'home' ? game.home_team : game.away_team).name.toUpperCase()}
+                </span>
+                <span className="desk-timeout-digits mono">{formatTimeoutClock(clocks.timeoutMs)}</span>
+                <button type="button" className="desk-key" onClick={clocks.endTimeout}>
+                  End timeout
+                </button>
+              </div>
+            )}
 
             <div className="desk-led-split">
               <div className={`desk-led-cell${clocks.gameRunning ? ' running' : ''}${clocks.gameMs === 0 ? ' expired' : ''}`}>

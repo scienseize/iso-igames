@@ -47,6 +47,12 @@ export function formatGameClock(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+/** Timeout countdown: always "M:SS", rounded up so it reads 1:00 at the start and 0:00 only at the end. */
+export function formatTimeoutClock(ms: number): string {
+  const s = Math.ceil(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
 /** Shot clock: whole seconds, tenths under 5s. */
 export function formatShotClock(ms: number): string {
   if (ms < 5_000) return (Math.floor(ms / 100) / 10).toFixed(1)
