@@ -41,6 +41,11 @@ export function ScorerPage() {
   const [subMode, setSubMode] = useState(false)
   const [subOutId, setSubOutId] = useState<string | null>(null)
   const [tapeOpenMobile, setTapeOpenMobile] = useState(false)
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 900px)').matches
+      : false,
+  )
   const [armedShot, setArmedShot] = useState<CourtPoint | null>(null)
   const [pendingFgType, setPendingFgType] = useState<'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' | null>(null)
   const [flash, setFlash] = useState<FlashFeedback | null>(null)
@@ -58,16 +63,17 @@ export function ScorerPage() {
     }
   }, [])
 
-  // Close mobile tape overlay if viewport widens to desktop rail (> 900px)
+  // Track mobile breakpoint (<= 900px) for flipped court orientation and closing mobile tape on desktop resize
   useEffect(() => {
-    if (!tapeModalOpen || typeof window.matchMedia !== 'function') return
+    if (typeof window.matchMedia !== 'function') return
     const mq = window.matchMedia('(max-width: 900px)')
     const onChange = (e: MediaQueryListEvent) => {
+      setIsMobileViewport(e.matches)
       if (!e.matches) setTapeOpenMobile(false)
     }
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
-  }, [tapeModalOpen])
+  }, [])
 
   // Focus trap, Escape dismissal, and focus restoration for the mobile event tape overlay
   useEffect(() => {
@@ -739,6 +745,7 @@ export function ScorerPage() {
                       (e) => !e.voided && e.period === clock.period && isFieldGoalType(e.type),
                     )}
                     disabled={statDisabled}
+                    flipped={isMobileViewport}
                     onPickPoint={handleCourtPick}
                     onClearPoint={() => {
                       setArmedShot(null)

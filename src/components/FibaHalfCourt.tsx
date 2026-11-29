@@ -170,6 +170,7 @@ export function ShotLocationPicker({
   pendingType,
   recentShots,
   disabled,
+  flipped = false,
   onPickPoint,
   onClearPoint,
   onCommitOutcome,
@@ -178,6 +179,7 @@ export function ShotLocationPicker({
   pendingType: 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' | null
   recentShots: GameEventRow[]
   disabled: boolean
+  flipped?: boolean
   onPickPoint: (pt: CourtPoint) => void
   onClearPoint: () => void
   onCommitOutcome: (made: boolean) => void
@@ -202,14 +204,14 @@ export function ShotLocationPicker({
     const ctm = typeof svg.getScreenCTM === 'function' ? svg.getScreenCTM() : null
     if (ctm && typeof DOMPoint !== 'undefined') {
       const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
-      onPickPoint(svgToCourt(pt.x, pt.y))
+      onPickPoint(svgToCourt(pt.x, flipped ? COURT_SVG_H - pt.y : pt.y))
       return
     }
     const rect = svg.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) return
     const sx = ((e.clientX - rect.left) / rect.width) * COURT_SVG_W
-    const sy = ((e.clientY - rect.top) / rect.height) * COURT_SVG_H
-    onPickPoint(svgToCourt(sx, sy))
+    const rawSy = ((e.clientY - rect.top) / rect.height) * COURT_SVG_H
+    onPickPoint(svgToCourt(sx, flipped ? COURT_SVG_H - rawSy : rawSy))
   }
 
   return (
@@ -252,43 +254,45 @@ export function ShotLocationPicker({
           aria-label="Interactive FIBA half-court shot location picker"
           onClick={handleSvgClick}
         >
-          <FibaCourtLines highlightZone={highlightZone} />
+          <g transform={flipped ? `translate(0 ${COURT_SVG_H}) scale(1 -1)` : undefined}>
+            <FibaCourtLines highlightZone={highlightZone} />
 
-          {/* Recent team field goals with recorded locations for spatial context */}
-          {recentShots.map((ev) => {
-            if (ev.shot_x === null || ev.shot_y === null) return null
-            const pos = courtToSvg(ev.shot_x, ev.shot_y)
-            const made = ev.type === 'fg2_made' || ev.type === 'fg3_made'
-            const three = ev.type === 'fg3_made' || ev.type === 'fg3_miss'
-            return (
-              <circle
-                key={ev.id}
-                cx={pos.sx}
-                cy={pos.sy}
-                r={4.5}
-                fill={made ? (three ? '#e11d48' : '#f0ebe1') : 'none'}
-                stroke={three ? '#e11d48' : '#f0ebe1'}
-                strokeWidth="1.2"
-                opacity="0.45"
-                pointerEvents="none"
-              />
-            )
-          })}
+            {/* Recent team field goals with recorded locations for spatial context */}
+            {recentShots.map((ev) => {
+              if (ev.shot_x === null || ev.shot_y === null) return null
+              const pos = courtToSvg(ev.shot_x, ev.shot_y)
+              const made = ev.type === 'fg2_made' || ev.type === 'fg3_made'
+              const three = ev.type === 'fg3_made' || ev.type === 'fg3_miss'
+              return (
+                <circle
+                  key={ev.id}
+                  cx={pos.sx}
+                  cy={pos.sy}
+                  r={4.5}
+                  fill={made ? (three ? '#e11d48' : '#f0ebe1') : 'none'}
+                  stroke={three ? '#e11d48' : '#f0ebe1'}
+                  strokeWidth="1.2"
+                  opacity="0.45"
+                  pointerEvents="none"
+                />
+              )
+            })}
 
-          {/* Armed crosshair */}
-          {armedSvg && (
-            <g transform={`translate(${armedSvg.sx.toFixed(1)}, ${armedSvg.sy.toFixed(1)})`} pointerEvents="none">
-              <circle
-                r="14"
-                fill={armedIsThree ? 'rgba(244, 63, 94, 0.22)' : 'rgba(92, 176, 255, 0.22)'}
-                stroke={armedIsThree ? '#fb7185' : '#5cb0ff'}
-                strokeWidth="1.8"
-              />
-              <line x1="-9" y1="0" x2="9" y2="0" stroke="#f8fafc" strokeWidth="1.5" />
-              <line x1="0" y1="-9" x2="0" y2="9" stroke="#f8fafc" strokeWidth="1.5" />
-              <circle r="3" fill={armedIsThree ? '#f43f5e' : '#5cb0ff'} />
-            </g>
-          )}
+            {/* Armed crosshair */}
+            {armedSvg && (
+              <g transform={`translate(${armedSvg.sx.toFixed(1)}, ${armedSvg.sy.toFixed(1)})`} pointerEvents="none">
+                <circle
+                  r="14"
+                  fill={armedIsThree ? 'rgba(244, 63, 94, 0.22)' : 'rgba(92, 176, 255, 0.22)'}
+                  stroke={armedIsThree ? '#fb7185' : '#5cb0ff'}
+                  strokeWidth="1.8"
+                />
+                <line x1="-9" y1="0" x2="9" y2="0" stroke="#f8fafc" strokeWidth="1.5" />
+                <line x1="0" y1="-9" x2="0" y2="9" stroke="#f8fafc" strokeWidth="1.5" />
+                <circle r="3" fill={armedIsThree ? '#f43f5e' : '#5cb0ff'} />
+              </g>
+            )}
+          </g>
         </svg>
 
         {/* Non-shifting Make/Miss commit overlay once a spot is placed */}
