@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// Organizer tools (Admin, Manage games, console and scorer links, the console itself) are not
-// shown to the public; the board stays public. Renders the real pages on the mock store.
-import { cleanup, render, screen } from '@testing-library/react'
+// Two views: the public sees Games, Players and box scores; organizers see Admin plus the live
+// game's Console, Board and Box score. Renders the real pages on the mock store.
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MockGameStore } from '../data/mockStore'
@@ -16,10 +16,11 @@ afterEach(cleanup)
 
 const live = SEED_IDS.games.live
 
-async function renderAt(path: string, organizer: boolean) {
+async function renderAt(path: string, organizer: boolean, prepare?: (store: MockGameStore) => Promise<unknown>) {
   const store = new MockGameStore({ enableBroadcastChannel: false })
   if (organizer) await store.signInOrganizer('coach@league.org')
   else await store.signOutOrganizer()
+  await prepare?.(store)
   render(
     <DataSourceProvider source={store}>
       <MemoryRouter initialEntries={[path]}>
@@ -34,6 +35,41 @@ async function renderAt(path: string, organizer: boolean) {
 }
 
 const linkTo = (href: string) => document.querySelectorAll(`a[href="${href}"]`).length
+/** The header's primary nav: link label -> href. */
+const primaryNav = () =>
+  Object.fromEntries(
+    within(screen.getByRole('navigation', { name: 'Primary' }))
+      .getAllByRole('link')
+      .map((a) => [a.textContent, a.getAttribute('href')]),
+  )
+const brandHref = () => document.querySelector('a.brand-mark')?.getAttribute('href')
+
+test('the public header has only Games and Players, plus Sign in', async () => {
+  await renderAt(`/games/${live}`, false)
+  await screen.findByText('← All games')
+  expect(primaryNav()).toEqual({ Games: '/', Players: '/players' })
+  expect(brandHref()).toBe('/')
+  expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
+})
+
+test('an organizer header has Admin and the live game Console, Board and Box score, not Games or Players', async () => {
+  await renderAt('/admin', true)
+  await screen.findByRole('tablist')
+  expect(primaryNav()).toEqual({
+    Admin: '/admin',
+    Console: `/console/${live}`,
+    'Board ↗': `/board/${live}`,
+    'Box score': `/games/${live}`,
+  })
+  expect(brandHref()).toBe('/admin')
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+})
+
+test('with no live game, the organizer header is just Admin', async () => {
+  await renderAt('/admin', true, (store) => store.updateGame(live, { status: 'final' }))
+  await screen.findByRole('tablist')
+  expect(primaryNav()).toEqual({ Admin: '/admin' })
+})
 
 test('the public sees no organizer tools or big-screen board links on a game page', async () => {
   await renderAt(`/games/${live}`, false)
