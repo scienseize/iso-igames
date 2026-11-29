@@ -451,6 +451,31 @@ test('an empty saved lineup is used for the opposing phone’s next scoring even
   ]))
 })
 
+test('a phone can set only its own lineup on a stat; the other side comes from the saved game', async () => {
+  const { game, h1, a1 } = await consoleGame('Scope')
+  const h2 = await ds.createPlayer({ name: `Scope H2 ${tag}`, team_id: game.home_team_id })
+  await ds.replaceGameRosters(game.id, { homePlayerIds: [h1.id, h2.id], awayPlayerIds: [a1.id] })
+  await ds.updateGame(game.id, { status: 'live' })
+  const pin = await ds.setScorerPin(game.id, 'home')
+  await supabase.auth.signOut()
+  try {
+    // An opposing lineup in the request is ignored, not stored.
+    const id = await ds.recordEvent(game.id, 'home', pin, {
+      type: 'timeout', on_court_home: [h2.id], on_court_away: [],
+    })
+    const { data, error } = await admin.from('game_events').select('on_court_home, on_court_away').eq('id', id!).single()
+    if (error) throw error
+    expect(data).toEqual({ on_court_home: [h2.id], on_court_away: [a1.id] })
+
+    await expect(ds.recordEvent(game.id, 'home', pin, { type: 'timeout', on_court_home: [a1.id] }))
+      .rejects.toThrow("That player isn't on this team's roster for this game.")
+    await expect(ds.recordEvent(game.id, 'home', pin, { type: 'timeout', on_court_home: [h1.id, h1.id] }))
+      .rejects.toThrow('A lineup is up to 5 different players.')
+  } finally {
+    await supabase.auth.signInWithPassword({ email, password })
+  }
+})
+
 test('scorer login explains a missing, locked or expired PIN', async () => {
   const { game } = await consoleGame('Reasons')
   expect(await ds.verifyScorerPin(game.id, 'away', '1234')).toEqual({ ok: false, reason: 'missing' })

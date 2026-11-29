@@ -807,6 +807,17 @@ export class MockGameStore implements GameDataSource {
       throw new Error("player is not on this team's roster")
     }
 
+    // Like record_event: this side's lineup (sent, else saved) must be up to 5 distinct players from
+    // its roster; the opposing lineup always comes from the saved game.
+    const own = (side === 'home' ? event.on_court_home : event.on_court_away) ??
+      (side === 'home' ? game.on_court_home : game.on_court_away)
+    if (own.length > 5 || new Set(own).size !== own.length) {
+      throw new Error('lineup must be up to 5 distinct players')
+    }
+    if (!own.every((id) => this.gamePlayers.some((gp) => gp.game_id === gameId && gp.player_id === id && gp.side === side))) {
+      throw new Error("player is not on this team's roster")
+    }
+
     const row: GameEventRow = {
       id: makeUuid(),
       game_id: gameId,
@@ -815,9 +826,8 @@ export class MockGameStore implements GameDataSource {
       type: event.type,
       period: event.period ?? game.period,
       clock_ms: event.clock_ms ?? game.clock_ms,
-      // Like record_event: an omitted side takes the game's saved lineup.
-      on_court_home: event.on_court_home ?? game.on_court_home,
-      on_court_away: event.on_court_away ?? game.on_court_away,
+      on_court_home: side === 'home' ? [...own] : game.on_court_home,
+      on_court_away: side === 'away' ? [...own] : game.on_court_away,
       shot_x: event.shot_x ?? null,
       shot_y: event.shot_y ?? null,
       voided: false,

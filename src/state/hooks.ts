@@ -775,10 +775,11 @@ export function useScorerSession(
   const [lineupOverride, setLineupOverride] = useState<{ key: string; ids: string[] } | null>(null)
   const lineupKey = `${gameId ?? ''}:${side}`
 
+  // The saved lineup as-is, even when empty: an empty saved lineup means nobody is on court,
+  // and stats and +/- use the saved state (record_event fills in from it).
   const defaultSideLineup = useMemo(() => {
-    const initial = side === 'home' ? defaultOnCourtHome : defaultOnCourtAway
-    const valid = initial.filter((id) => sideRoster.some((r) => r.id === id))
-    return valid.length > 0 ? valid.slice(0, 5) : sideRoster.slice(0, 5).map((r) => r.id)
+    const saved = side === 'home' ? defaultOnCourtHome : defaultOnCourtAway
+    return saved.filter((id) => sideRoster.some((r) => r.id === id))
   }, [side, sideRoster, defaultOnCourtHome, defaultOnCourtAway])
 
   const onCourtSide = useMemo(() => {

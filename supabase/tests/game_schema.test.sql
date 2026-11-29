@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(31);
+select plan(33);
 
 \set game '10000000-0000-4000-8000-000000000001'
 \set home_team '10000000-0000-4000-8000-000000000002'
@@ -78,7 +78,8 @@ select throws_ok(
 
 set local role authenticated;
 set local request.jwt.claim.sub = :'organizer';
-update games set status = 'live', period = 2, clock_ms = 450000 where id = :'game';
+update games set status = 'live', period = 2, clock_ms = 450000, on_court_away = array[:'away_player'::uuid]
+where id = :'game';
 set local role anon;
 set local request.jwt.claim.sub = '';
 select is((select status::text from games where id = :'game'), 'live', 'the organizer can start the game');
@@ -98,7 +99,8 @@ select throws_ok(
 
 select coalesce(public.record_event(:'game', 'home', :'home_pin', jsonb_build_object(
   'type', 'fg3_made', 'player_id', :'home_player'::uuid, 'shot_x', 0, 'shot_y', 9,
-  'on_court_home', array[:'home_player'::uuid], 'on_court_away', array[:'away_player'::uuid]
+  -- The opposing lineup sent here is ignored; it comes from the saved game.
+  'on_court_home', array[:'home_player'::uuid], 'on_court_away', array[:'bench_player'::uuid]
 ))::text, '') as shot_id \gset
 select results_eq(
   format('select player_id, type::text, period::int, clock_ms, on_court_home, on_court_away, voided
@@ -107,9 +109,19 @@ select results_eq(
     :'home_player', 'fg3_made', :'home_player', :'away_player'),
   'record_event saves the lineups and defaults to the console clock'
 );
+select throws_ok(
+  format('select public.record_event(%L, %L, %L, %L)', :'game', 'home', :'home_pin',
+    jsonb_build_object('type', 'timeout', 'on_court_home', array[:'away_player'::uuid])),
+  'P0001', 'player is not on this team''s roster', 'a phone cannot put an opposing player in its lineup'
+);
+select throws_ok(
+  format('select public.record_event(%L, %L, %L, %L)', :'game', 'home', :'home_pin',
+    jsonb_build_object('type', 'timeout', 'on_court_home', array[:'home_player'::uuid, :'home_player'::uuid])),
+  'P0001', 'lineup must be up to 5 distinct players', 'a phone lineup cannot repeat a player'
+);
 
 select coalesce(public.record_event(:'game', 'away', :'away_pin',
-  '{"type":"timeout","player_id":null,"period":1,"clock_ms":120000}')::text, '') as timeout_id \gset
+  '{"type":"timeout","player_id":null,"period":1,"clock_ms":120000,"on_court_away":[]}')::text, '') as timeout_id \gset
 select results_eq(
   format('select player_id, period::int, clock_ms, on_court_home, on_court_away
     from public.game_events where id::text = %L', :'timeout_id'),

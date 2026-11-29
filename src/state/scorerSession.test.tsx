@@ -100,3 +100,21 @@ test('a rejected lineup save locks the scorer until they enter a valid PIN', asy
   expect(result.current.pinError).toBeNull()
   expect(setScorerLineup).toHaveBeenLastCalledWith(game.id, 'home', '2401', rest)
 })
+
+test('a reloaded scorer keeps an explicitly empty saved lineup instead of picking five', async () => {
+  const source = new MockGameStore({ enableBroadcastChannel: false })
+  const gameId = SEED_IDS.games.live
+  await source.setScorerLineup(gameId, 'away', '2402', [])
+  const bundle = await source.getGameBundle(gameId)
+  if (!bundle) throw new Error('Missing seeded live game')
+  const { game, roster, events } = bundle
+  expect(game.on_court_away).toEqual([])
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <DataSourceProvider source={source}>{children}</DataSourceProvider>
+  )
+  const { result } = renderHook(
+    () => useScorerSession(gameId, 'away', roster, events, game.on_court_home, game.on_court_away),
+    { wrapper },
+  )
+  expect(result.current.onCourtSide).toEqual([])
+})
