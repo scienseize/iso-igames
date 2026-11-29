@@ -27,7 +27,9 @@ export function joinGame(gameId: string, handlers: GameHandlers = {}) {
   if (!entry) {
     const subs = new Set<GameHandlers>()
     const ch = supabase
-      .channel(`game:${gameId}`)
+      // Private: Realtime policies let anyone listen but only organizers broadcast the clock
+      // (supabase/migrations/20261204000000_realtime_clock_authority.sql).
+      .channel(`game:${gameId}`, { config: { private: true } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_events', filter: `game_id=eq.${gameId}` }, (p) => {
         if (p.new && 'id' in p.new) for (const h of subs) h.onEvent?.(p.new as EventRow)
       })

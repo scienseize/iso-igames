@@ -432,6 +432,13 @@ type ConsoleClockState = {
  */
 export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams | null) {
   const ds = useDataSource()
+  // Only an organizer's console is the official clock. A read-only console can still run its
+  // clocks on screen, but never publishes or saves them (Realtime policies enforce the same).
+  const { isOrganizer } = useOrganizerAuth()
+  const isOrganizerRef = useRef(isOrganizer)
+  useEffect(() => {
+    isOrganizerRef.current = isOrganizer
+  }, [isOrganizer])
   const [override, setOverride] = useState<ConsoleClockState | null>(null)
   const [audioUnlocked, setAudioUnlocked] = useState(false)
   const [now, setNow] = useState(() => performance.now())
@@ -468,6 +475,7 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
   }, [ds, gameId])
 
   const broadcastNow = useCallback((st: ConsoleClockState, t: number) => {
+    if (!isOrganizerRef.current) return
     channelRef.current?.sendClock({
       game: snapshot(st.gameClock, t),
       shot: snapshot(st.shotClock, t),
@@ -478,7 +486,7 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
 
   const persistState = useCallback(
     async (st: ConsoleClockState, extra?: Partial<GameRow>) => {
-      if (!gameId) return
+      if (!gameId || !isOrganizerRef.current) return
       const t = performance.now()
       try {
         await ds.updateGame(gameId, {

@@ -280,31 +280,75 @@ test('a timeout keeps explicit zero and empty values and fills only omitted fiel
   ])
 })
 
-test('a signed-out board receives the console clock over Realtime', async () => {
-  const { game } = await consoleGame('Board')
-  const board = createClient<Database>(API_URL, ANON_KEY, { auth: { persistSession: false } })
-  const received = new Promise<ClockBroadcast>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('no clock broadcast within 8s')), 8_000)
-    board.channel(`game:${game.id}`)
-      .on('broadcast', { event: 'clock' }, ({ payload }) => {
-        clearTimeout(timer)
-        resolve(payload as ClockBroadcast)
-      })
-      .subscribe()
+const joined = (channel: ReturnType<typeof supabase.channel>) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${channel.topic} did not join within 8s`)), 8_000)
+    channel.subscribe((state, err) => {
+      if (state === 'SUBSCRIBED') { clearTimeout(timer); resolve() }
+      if (state === 'CHANNEL_ERROR') { clearTimeout(timer); reject(err ?? new Error(state)) }
+    })
   })
-  // The console sends every ~250ms; do the same until the board has joined and hears one.
-  const sub = ds.joinGame(game.id, {})
-  const clock: ClockBroadcast = {
-    game: { remainingMs: 431_000, running: true }, shot: { remainingMs: 17_000, running: true },
-    period: 3, possession: 'away',
+const until = async (check: () => boolean, ms = 8_000) => {
+  for (const end = Date.now() + ms; !check(); await new Promise((r) => setTimeout(r, 100))) {
+    if (Date.now() > end) throw new Error('timed out waiting for Realtime')
   }
-  const sender = setInterval(() => sub.sendClock(clock), 250)
+}
+
+test('only an organizer console drives the board clock; the board still gets table changes', async () => {
+  const { game, h1, a1 } = await consoleGame('Board')
+  const topic = `game:${game.id}`
+  const anon = () => createClient<Database>(API_URL, ANON_KEY, { auth: { persistSession: false } })
+
+  // A signed-in account that isn't an organizer, to try spoofing with real credentials.
+  const stranger = anon()
+  const strangerPassword = randomUUID()
+  const strangerUser = await admin.auth.admin.createUser({
+    email: `stranger-${tag}@example.com`, password: strangerPassword, email_confirm: true,
+  })
+  if (strangerUser.error) throw strangerUser.error
+  await stranger.auth.signInWithPassword({ email: `stranger-${tag}@example.com`, password: strangerPassword })
+
+  const board = anon()
+  const clocks: unknown[] = []
+  const events: string[] = []
+  const boardChannel = board
+    .channel(topic, { config: { private: true } })
+    .on('broadcast', { event: 'clock' }, ({ payload }) => clocks.push(payload))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_events', filter: `game_id=eq.${game.id}` },
+      (p) => events.push((p.new as { type: string }).type))
+  const spoofers = [
+    anon().channel(topic, { config: { private: true } }),
+    anon().channel(topic), // public channel with the same name
+    stranger.channel(topic, { config: { private: true } }),
+  ]
+  const sub = ds.joinGame(game.id, {})
   try {
-    expect(await received).toEqual(clock)
+    await Promise.all([joined(boardChannel), ...spoofers.map(joined)])
+    const spoof = { game: { remainingMs: 1, running: false }, shot: { remainingMs: 1, running: false }, period: 9, possession: null }
+    const clock: ClockBroadcast = {
+      game: { remainingMs: 431_000, running: true }, shot: { remainingMs: 17_000, running: true },
+      period: 3, possession: 'away',
+    }
+    // The console sends every ~250ms; do the same until the board has heard the organizer.
+    const sender = setInterval(() => {
+      for (const ch of spoofers) void ch.send({ type: 'broadcast', event: 'clock', payload: spoof })
+      sub.sendClock(clock)
+    }, 250)
+    try {
+      await until(() => clocks.length >= 3)
+    } finally {
+      clearInterval(sender)
+    }
+    expect(clocks.every((c) => JSON.stringify(c) === JSON.stringify(clock))).toBe(true)
+
+    await ds.recordOrganizerEvent(game.id, 'home', {
+      type: 'timeout', period: 1, clock_ms: 0, on_court_home: [h1.id], on_court_away: [a1.id],
+    })
+    await until(() => events.includes('timeout'))
   } finally {
-    clearInterval(sender)
     sub.leave()
-    await board.removeAllChannels()
+    await Promise.all([board.removeAllChannels(), stranger.removeAllChannels()])
+    await admin.auth.admin.deleteUser(strangerUser.data.user.id)
   }
 })
 
