@@ -4,10 +4,8 @@ import { AppShell } from '../components/AppShell'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
 import { formatPct, formatPlusMinus } from '../data/rules'
 import type { PlayerWithCareer } from '../data/types'
+import { byStat, rankPlayers, type SortKey } from '../lib/ranks'
 import { usePlayers, useTeams } from '../state/hooks'
-
-type Career = PlayerWithCareer['career']
-type SortKey = Exclude<keyof Career, 'player_id'>
 
 const fixed1 = (v: number | null) => (v ?? 0).toFixed(1)
 const whole = (v: number | null) => String(v ?? 0)
@@ -34,10 +32,6 @@ const CATEGORIES: { key: SortKey; title: string; unit: string; fmt: (v: number |
   { key: 'plus_minus', title: 'Plus/minus', unit: 'all games', fmt: pm },
 ]
 
-const byStat = (key: SortKey) => (a: PlayerWithCareer, b: PlayerWithCareer) =>
-  ((b.career[key] as number | null) ?? -Infinity) - ((a.career[key] as number | null) ?? -Infinity) ||
-  a.name.localeCompare(b.name)
-
 const teamColor = (p: PlayerWithCareer) => p.team?.color ?? 'var(--p-muted)'
 
 export function PlayersPage() {
@@ -51,6 +45,8 @@ export function PlayersPage() {
     const active = players.filter((p) => (p.career.games ?? 0) > 0)
     return CATEGORIES.map((cat) => ({ ...cat, top: active.slice().sort(byStat(cat.key)).slice(0, 3) }))
   }, [players])
+
+  const ranks = useMemo(() => rankPlayers(players, sortBy), [players, sortBy])
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -122,7 +118,7 @@ export function PlayersPage() {
           <section className="players-table-section" aria-labelledby="all-players-heading">
             <div className="players-table-head">
               <h2 id="all-players-heading" className="players-section-title">
-                All players <span className="players-count">{rows.length}</span>
+                All players {!loading && <span className="players-count">{rows.length}</span>}
               </h2>
               <div className="players-filters">
                 <label className="search-field">
@@ -175,9 +171,9 @@ export function PlayersPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((p, i) => (
+                    {rows.map((p) => (
                       <tr key={p.id}>
-                        <td className="players-rank">{i + 1}</td>
+                        <td className="players-rank">{ranks.get(p.id) ?? '—'}</td>
                         <td className="box-player-cell">
                           <Link
                             to={`/players/${p.id}`}
