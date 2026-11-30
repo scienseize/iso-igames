@@ -106,9 +106,9 @@ test('the public sees no organizer tools or big-screen board links on a game pag
   expect(linkTo(`/console/${live}`)).toBe(0)
   expect(linkTo(`/score/${live}/home`) + linkTo(`/score/${live}/away`)).toBe(0)
   expect(screen.queryByText('Watch live')).toBeNull() // it lives on the home page, not the header
-  // Sign-in is in the header (desktop and mobile) and the footer.
+  // Sign-in is in the header (desktop and mobile).
   expect(screen.getAllByRole('link', { name: 'Sign in' })).toHaveLength(2)
-  expect(screen.getByText('Organizer sign-in')).toBeTruthy()
+  expect(document.querySelector('.site-footer')).toBeNull()
 })
 
 test('an organizer sees Admin, the console and scorer links', async () => {
