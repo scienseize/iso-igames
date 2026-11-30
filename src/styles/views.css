@@ -7141,8 +7141,10 @@
 }
 
 /* Ball drop: ball enters from above the stage and falls through the rim */
-.story-origin-track {
-  min-height: 280vh;
+@media (prefers-reduced-motion: no-preference) {
+  .story-origin-track {
+    min-height: 280vh;
+  }
 }
 
 .hoop-svg {
@@ -7271,7 +7273,6 @@
     flex-direction: column;
     gap: 20px;
     overflow-y: auto;
-    overscroll-behavior: contain;
     opacity: var(--origin-reveal, 1);
     visibility: hidden;
   }
