@@ -7415,3 +7415,36 @@
     transform: translate3d(calc(var(--q-active, 0) * -100%), 0, 0);
   }
 }
+
+/* ============================================================================
+   HOME (/) TYPEFACES: Big Shoulders Display (condensed athletic gothic) for
+   headings and scores, Atkinson Hyperlegible for everything else.
+   ============================================================================ */
+.story-canvas,
+.story-curtain {
+  --font-headline: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --font-home-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-display: var(--font-home-body);
+  --font-text: var(--font-home-body);
+  --font-mono: var(--font-home-body);
+  font-family: var(--font-home-body);
+}
+
+.story-serif-title,
+.story-serif-title em,
+.story-hero-title,
+.origin-italic-callout,
+.standouts-punch-big,
+.editorial-team-name,
+.editorial-team-pts,
+.monument-figure,
+.story-hero-dock dd,
+.origin-metric-val,
+.quarter-giant-score,
+.quarter-split-val,
+.standout-pts,
+.story-curtain-num,
+.finale-name-btn {
+  font-family: var(--font-headline);
+  font-style: normal;
+}

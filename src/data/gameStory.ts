@@ -346,12 +346,12 @@ export function computeGameStory(
     .sort((a, b) => b.line.points - a.line.points || b.impact - a.impact)
 
   const standouts = ranked.slice(0, 3).map((item, idx) => {
-    let roleLabel = idx === 0 ? 'LEADING SCORER' : 'KEY CONTRIBUTOR'
+    let roleLabel = idx === 0 ? 'Leading scorer' : 'Key contributor'
     if (idx > 0) {
-      if (item.line.ast >= 2 && item.line.ast >= item.line.reb) roleLabel = 'PLAYMAKER'
-      else if (item.line.reb >= 3) roleLabel = 'GLASS ANCHOR'
-      else if (item.line.stl + item.line.blk >= 2) roleLabel = 'DEFENSIVE SPARK'
-      else if (item.line.fg3m >= 2) roleLabel = 'PERIMETER THREAT'
+      if (item.line.ast >= 2 && item.line.ast >= item.line.reb) roleLabel = 'Playmaker'
+      else if (item.line.reb >= 3) roleLabel = 'Rebounder'
+      else if (item.line.stl + item.line.blk >= 2) roleLabel = 'Defensive spark'
+      else if (item.line.fg3m >= 2) roleLabel = 'Shooter'
     }
     return { ...item, roleLabel }
   })
