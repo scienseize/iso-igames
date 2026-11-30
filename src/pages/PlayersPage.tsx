@@ -63,9 +63,6 @@ export function PlayersPage() {
       <div className="page-header stage-enter">
         <div>
           <h1 className="page-title">Player career statistics</h1>
-          <p className="page-subtitle">
-            {players.length} registered players across {teams.length} teams, aggregated from live and completed iGames event logs.
-          </p>
         </div>
       </div>
 
