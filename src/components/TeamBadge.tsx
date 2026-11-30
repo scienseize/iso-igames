@@ -1,4 +1,5 @@
 import type { TeamRow } from '../data/types'
+import { contrastInkForColor } from '../lib/color'
 
 export function TeamBadge({ team, sideLabel }: { team: Pick<TeamRow, 'name' | 'color'>; sideLabel?: string }) {
   return (
@@ -22,7 +23,10 @@ export function JerseyBadge({
   color?: string
 }) {
   return (
-    <span className="jersey-pill" style={{ backgroundColor: color }}>
+    <span
+      className="jersey-pill"
+      style={{ backgroundColor: color, color: contrastInkForColor(color) }}
+    >
       {number !== null ? `#${number}` : '—'}
     </span>
   )

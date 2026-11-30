@@ -3,6 +3,7 @@ import { AppShell } from '../components/AppShell'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
 import { StatusBadge } from '../components/StatusBadge'
 import { TeamBadge } from '../components/TeamBadge'
+import { contrastInkForColor } from '../lib/color'
 import { formatPct, formatPlusMinus } from '../data/rules'
 import { usePlayerDetail } from '../state/hooks'
 
@@ -52,7 +53,10 @@ export function PlayerDetailPage() {
         <div className="player-identity">
           <div
             className="player-jersey-lg"
-            style={{ backgroundColor: player.team?.color ?? '#262626' }}
+            style={{
+              backgroundColor: player.team?.color ?? '#262626',
+              color: contrastInkForColor(player.team?.color ?? '#262626'),
+            }}
           >
             {player.jersey_number !== null ? `#${player.jersey_number}` : '—'}
           </div>

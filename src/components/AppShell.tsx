@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { useDataSource, useGames, useOrganizerAuth } from '../state/hooks'
+import { useGames, useOrganizerAuth } from '../state/hooks'
 
 const navClass = ({ isActive }: { isActive: boolean }) => `nav-link${isActive ? ' active' : ''}`
 const dockClass = ({ isActive }: { isActive: boolean }) => `mobile-dock-link${isActive ? ' active' : ''}`
@@ -8,7 +8,6 @@ const dockClass = ({ isActive }: { isActive: boolean }) => `mobile-dock-link${is
 // Two views: the public gets Games, Players and box scores; organizers get Admin plus the live
 // game's Console, Board and Box score. Public pages stay reachable by URL for organizers.
 export function AppShell({ children, bleed = false }: { children: ReactNode; bleed?: boolean }) {
-  const ds = useDataSource()
   const { isOrganizer, signOut } = useOrganizerAuth()
   const { games } = useGames()
   const liveGame = games.find((g) => g.status === 'live')
@@ -94,19 +93,6 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
       <main id="main-content" className={bleed ? 'page-main--bleed' : 'page-main'}>
         {children}
       </main>
-
-      <footer className="site-footer">
-        <div className="site-footer-inner">
-          <div className="footer-brand">
-            <img src="/iso.jpg" alt="ISO emblem" className="footer-crest" />
-            <span>iGames · Annual Intramurals of iAcademy · Organized by ISO</span>
-          </div>
-          <span>
-            {ds.mode === 'mock' ? 'Local mock store' : 'Supabase realtime'} ·{' '}
-            {isOrganizer ? 'ISO organizer signed in' : <Link to="/admin" className="link">Organizer sign-in</Link>}
-          </span>
-        </div>
-      </footer>
 
       {/* Editorial Typographic iPhone Bottom Dock (zero generic icon clutter) */}
       <nav className="mobile-dock mono" aria-label="Mobile navigation">
