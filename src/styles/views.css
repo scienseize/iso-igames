@@ -4228,11 +4228,6 @@
 /* ============================================================================
    RESPONSIVE & REDUCED-MOTION RULES FOR SINGLE-SCROLL LANDING
    ============================================================================ */
-@media (max-width: 1180px) {
-  .scroll-stamp {
-    display: none;
-  }
-}
 
 @media (max-width: 960px) {
   .story-hero-grid,
@@ -4247,20 +4242,6 @@
   }
   .monument-caption {
     align-items: flex-start;
-  }
-  .story-quarters-track {
-    min-height: auto;
-  }
-  .story-quarters-sticky {
-    position: static;
-    min-height: auto;
-    padding: 44px 0;
-  }
-  .origin-hoop-col {
-    order: -1;
-  }
-  .hoop-svg {
-    max-width: 210px;
   }
 }
 
@@ -4951,24 +4932,6 @@
 }
 
 /* Responsive & Reduced-Motion Overrides for All New Scroll Stages */
-@media (max-width: 960px) {
-  .story-origin-track,
-  .story-standouts-track {
-    min-height: auto;
-  }
-  .story-origin-sticky,
-  .story-standouts-sticky {
-    position: static;
-    min-height: auto;
-    padding: 48px 0;
-  }
-  .standouts-punchline {
-    display: none;
-  }
-  .quarters-bg-num {
-    display: none;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .story-curtain {
@@ -7135,4 +7098,310 @@
 }
 .desk-timeout-strip .desk-key {
   margin-left: auto;
+}
+
+/* ============================================================================
+   BAM83 FLOW, ALL VIEWPORTS: ball drop + full-screen swish flash, horizontal
+   quarter track, quote-card deck, floating scroll badge. Phones pin and scrub
+   exactly like desktop; only prefers-reduced-motion falls back to static.
+   ============================================================================ */
+
+/* Height of the fixed mobile dock (base.css, <=768px) so pinned stages never sit under it */
+@media (max-width: 768px) {
+  :root {
+    --dock-h: calc(47px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Floating "scroll to unfold" badge: hides while scrolling, returns after 2.5s idle */
+.story-stamp-dock {
+  position: fixed;
+  left: clamp(16px, 3.5vw, 40px);
+  bottom: calc(var(--dock-h, 0px) + clamp(16px, 4vh, 40px));
+  z-index: 40;
+  pointer-events: none;
+  transition: opacity 500ms ease, visibility 500ms ease;
+}
+
+.story-stamp-dock[data-state='hidden'],
+.story-stamp-dock[data-state='gone'] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.story-stamp-dock .scroll-stamp {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  opacity: 0.85;
+  border-radius: 50%;
+  background: rgba(13, 13, 13, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Ball drop: ball enters from above the stage and falls through the rim */
+.story-origin-track {
+  min-height: 280vh;
+}
+
+.hoop-svg {
+  overflow: visible;
+}
+
+.hoop-ball-group {
+  transform: translate(180px, calc(-520px + var(--hoop-p, 1) * 750px)) rotate(calc(var(--hoop-p, 1) * 360deg));
+}
+
+/* Full-screen crimson flash the moment the ball swishes */
+.origin-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #98002e;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.story-origin-track[data-swished='true'] .origin-flash {
+  animation: originFlash 420ms ease-out;
+}
+
+@keyframes originFlash {
+  0% { opacity: 0.45; }
+  100% { opacity: 0; }
+}
+
+/* Desktop: the panel wrapper is invisible to the 3-column grid */
+.origin-panel {
+  display: contents;
+}
+
+.origin-narrative { order: 0; }
+.origin-hoop-col { order: 1; }
+.origin-flow-col { order: 2; }
+
+/* Horizontal quarter track: panels slide sideways, scrubbed by --q-pos (or the active index when static) */
+.quarters-viewport {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.quarters-slide-track {
+  display: flex;
+  transform: translate3d(calc(var(--q-pos, var(--q-active, 0)) * -100%), 0, 0);
+  will-change: transform;
+}
+
+.quarter-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding-right: 32px;
+  animation: none;
+}
+
+/* Quote-card field: cards pop in tilted, then clear for the punchline */
+.standout-wave--0 { --tilt: -2deg; }
+.standout-wave--1 { --tilt: 1.5deg; }
+.standout-wave--2 { --tilt: -1deg; }
+
+.standout-wave--0 {
+  transform: translate3d(0, calc((1 - var(--c0, 1)) * 78px), 0) rotate(var(--tilt)) scale(calc(0.9 + var(--c0, 1) * 0.1));
+}
+.standout-wave--1 {
+  transform: translate3d(0, calc((1 - var(--c1, 1)) * 96px), 0) rotate(var(--tilt)) scale(calc(0.9 + var(--c1, 1) * 0.1));
+}
+.standout-wave--2 {
+  transform: translate3d(0, calc((1 - var(--c2, 1)) * 114px), 0) rotate(var(--tilt)) scale(calc(0.9 + var(--c2, 1) * 0.1));
+}
+
+.standouts-parallax-grid {
+  opacity: calc(0.45 + var(--st-cards-exit, 1) * 0.55);
+}
+
+/* ---------- Phones & tablets: same pinned flow, re-laid-out to fit one screen ---------- */
+@media (max-width: 960px) {
+  .story-origin-sticky,
+  .story-quarters-sticky,
+  .story-standouts-sticky {
+    height: calc(100svh - var(--nav-h) - var(--dock-h, 0px));
+    min-height: 0;
+    padding: 20px 0;
+    justify-content: flex-start;
+  }
+
+  .origin-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .story-origin-head {
+    margin-bottom: 12px;
+  }
+
+  /* Hoop and the post-swish panel share one cell; the panel replaces the hoop (as on the reference) */
+  .origin-stage-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .origin-hoop-col,
+  .origin-panel {
+    grid-area: 1 / 1;
+  }
+
+  .origin-hoop-col {
+    align-items: flex-end;
+    padding-bottom: 4vh;
+    opacity: calc(1 - var(--origin-reveal, 1));
+    transition: opacity 300ms ease;
+  }
+
+  .hoop-stage,
+  .hoop-svg {
+    max-width: min(78vw, 340px);
+  }
+
+  .origin-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    opacity: var(--origin-reveal, 1);
+    visibility: hidden;
+  }
+
+  .story-origin-track[data-swished='true'] .origin-panel {
+    visibility: visible;
+  }
+
+  .origin-italic-callout {
+    font-size: 3rem;
+  }
+
+  /* Quarters: shrink the court so court + sliding panel fit the viewport */
+  .quarters-stage-inner {
+    height: 100%;
+    gap: 12px;
+  }
+
+  .quarters-split {
+    flex: 1;
+    min-height: 0;
+    align-content: start;
+    gap: 12px;
+  }
+
+  .court-svg {
+    max-height: 30svh;
+  }
+
+  .court-legend,
+  .court-hover-readout {
+    display: none;
+  }
+
+  .quarter-story-col {
+    gap: 8px;
+  }
+
+  .quarter-giant-score {
+    font-size: clamp(2.8rem, 14vw, 4.2rem);
+  }
+
+  .quarter-narrative {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Standouts: headline, card deck and punchline stack in one cell */
+  .standouts-stage-wrap {
+    display: grid;
+    height: 100%;
+    align-items: center;
+  }
+
+  .standouts-hero-head,
+  .standouts-grid,
+  .standouts-punchline {
+    grid-area: 1 / 1;
+  }
+
+  .standouts-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+    align-items: center;
+  }
+
+  .standout-card {
+    grid-area: 1 / 1;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  }
+
+  .standout-wave--1 { margin: 18px -6px 0 10px; }
+  .standout-wave--2 { margin: 36px 8px 0 -4px; }
+
+  /* Dealt like a deck: each card stays opaque and slides up over the last */
+  .standout-wave--0 {
+    opacity: clamp(0, var(--c0, 1) * 100, 1);
+    transform: translate3d(0, calc((1 - var(--c0, 1)) * 70svh), 0) rotate(var(--tilt));
+  }
+  .standout-wave--1 {
+    opacity: clamp(0, var(--c1, 1) * 100, 1);
+    transform: translate3d(0, calc((1 - var(--c1, 1)) * 70svh), 0) rotate(var(--tilt));
+  }
+  .standout-wave--2 {
+    opacity: clamp(0, var(--c2, 1) * 100, 1);
+    transform: translate3d(0, calc((1 - var(--c2, 1)) * 70svh), 0) rotate(var(--tilt));
+  }
+
+  .standouts-parallax-grid {
+    opacity: var(--st-cards-exit, 1);
+  }
+
+  .standouts-hero-head {
+    opacity: calc(var(--st-head-op, 1) * var(--st-cards-exit, 1));
+  }
+}
+
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) {
+  .story-origin-sticky,
+  .story-quarters-sticky,
+  .story-standouts-sticky {
+    height: auto;
+  }
+  .origin-stage-grid,
+  .standouts-stage-wrap,
+  .standouts-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .origin-panel {
+    visibility: visible;
+    overflow: visible;
+  }
+  .origin-hoop-col {
+    display: none;
+  }
+  .standout-wave--1,
+  .standout-wave--2 {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-stamp-dock,
+  .origin-flash {
+    display: none;
+  }
+  .quarters-slide-track {
+    transform: translate3d(calc(var(--q-active, 0) * -100%), 0, 0);
+  }
 }

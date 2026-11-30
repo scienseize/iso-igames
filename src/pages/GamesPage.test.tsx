@@ -48,10 +48,10 @@ test('renders the intro curtain immediately on frame 0 before data resolves so n
   const skipBtn = await screen.findByRole('button', { name: 'SKIP INTRO' })
   fireEvent.click(skipBtn)
 
-  // Full unfold starts cleanly from the top hero without duplicate switcher bar or marquee strip.
+  // Full unfold starts cleanly from the top hero without a duplicate switcher bar; the stat ticker follows the hero.
   expect(await screen.findByRole('heading', { level: 1, name: /Ravens\s+vs\s+Hornets/ })).toBeTruthy()
   expect(container.querySelector('.story-switcher-bar')).toBeNull()
-  expect(container.querySelector('.story-marquee')).toBeNull()
+  expect(container.querySelector('.story-hero + .story-marquee')).toBeTruthy()
   expect(container.querySelector('.story-scroll-rail')).toBeTruthy()
   const watermark = container.querySelector('.story-hero-watermark')
   expect(watermark?.getAttribute('aria-hidden')).toBe('true')
