@@ -8,6 +8,7 @@ import {
   HoopRevealSvg,
   MomentumFlowChart,
   QuarterShotCourtSvg,
+  ScrollStamp,
   StoryIntroCurtain,
 } from '../components/GameStoryVisuals'
 import { PeriodScoreTable } from '../components/PeriodScoreTable'
@@ -105,6 +106,7 @@ export function GamesPage() {
   const standoutsTrackRef = useRef<HTMLElement | null>(null)
   const archiveSectionRef = useRef<HTMLElement | null>(null)
   const finaleRef = useRef<HTMLElement | null>(null)
+  const stampRef = useRef<HTMLDivElement | null>(null)
   const lastScrollQRef = useRef<number | null>(null)
 
   const story = useMemo(() => {
@@ -160,16 +162,11 @@ export function GamesPage() {
     (idx: number) => {
       setManualQuarterIdx(idx)
       const track = quarterTrackRef.current
-      const isDesktopPinned =
-        typeof window !== 'undefined' &&
-        window.innerWidth >= 960 &&
-        !prefersReducedMotion()
-
-      if (track && isDesktopPinned && quarterCount > 1) {
+      if (track && !prefersReducedMotion() && quarterCount > 1) {
         const rect = track.getBoundingClientRect()
         const trackTop = rect.top + window.scrollY
         const scrollable = Math.max(1, track.offsetHeight - window.innerHeight)
-        const targetRatio = quarterCount <= 1 ? 0 : (idx + 0.16) / quarterCount
+        const targetRatio = idx / (quarterCount - 1)
         const targetY = trackTop + Math.min(1, targetRatio) * scrollable
         window.scrollTo({ top: Math.round(targetY), behavior: 'smooth' })
       } else {
@@ -182,12 +179,14 @@ export function GamesPage() {
   // Single passive rAF scroll engine updating CSS custom properties directly (0 React re-renders per frame!)
   useEffect(() => {
     let rafId = 0
+    let stampTimer = 0
     const reduceMotion = prefersReducedMotion()
+    // Pinned scroll-scrubbing runs on every viewport, phones included; only reduced motion opts out.
+    const pinned = !reduceMotion
 
     const applyProgress = () => {
       rafId = 0
       const vh = Math.max(1, window.innerHeight)
-      const desktopPinned = window.innerWidth >= 960 && !reduceMotion
 
       // 1. Page scroll progress rail
       const canvas = canvasRef.current
@@ -201,27 +200,29 @@ export function GamesPage() {
       const hero = heroRef.current
       if (hero) {
         const r = hero.getBoundingClientRect()
-        const p = desktopPinned ? Math.max(0, Math.min(1, -r.top / Math.max(1, r.height))) : 0
+        const p = pinned ? Math.max(0, Math.min(1, -r.top / Math.max(1, r.height))) : 0
         hero.style.setProperty('--hero-p', p.toFixed(4))
       }
 
       // 3. Origin pinned ball-drop -> swish -> narrative & SVG score-flow draw
       const origin = originTrackRef.current
       if (origin) {
-        if (desktopPinned) {
+        if (pinned) {
           const r = origin.getBoundingClientRect()
           const scrollable = Math.max(1, r.height - vh)
           const p = Math.max(0, Math.min(1, -r.top / scrollable))
-          const swish = p >= 0.44 ? 1 : 0
-          const revealP = Math.max(0, Math.min(1, (p - 0.36) / 0.46))
-          const flowDraw = Math.max(0, Math.min(1, (p - 0.3) / 0.62))
-          origin.style.setProperty('--hoop-p', p.toFixed(4))
+          // Ball falls with gravity (ease-in) over the first 70%, then swishes; hysteresis avoids flicker.
+          const fall = Math.min(1, p / 0.7)
+          const swish = p >= 0.7 || (p >= 0.65 && origin.dataset.swished === 'true') ? 1 : 0
+          const revealP = Math.max(0, Math.min(1, (p - 0.66) / 0.14))
+          const flowDraw = Math.max(0, Math.min(1, (p - 0.7) / 0.25))
+          origin.style.setProperty('--hoop-p', (fall * fall).toFixed(4))
           origin.style.setProperty('--swish', String(swish))
           origin.style.setProperty('--origin-reveal', revealP.toFixed(4))
           origin.style.setProperty('--flow-draw', flowDraw.toFixed(4))
           origin.dataset.swished = swish ? 'true' : 'false'
         } else {
-          origin.style.setProperty('--hoop-p', '0.58')
+          origin.style.setProperty('--hoop-p', '1')
           origin.style.setProperty('--swish', '1')
           origin.style.setProperty('--origin-reveal', '1')
           origin.style.setProperty('--flow-draw', '1')
@@ -232,18 +233,20 @@ export function GamesPage() {
       // 4. Pinned quarter-by-quarter track (discrete state update ONLY when quarter index flips)
       const qTrack = quarterTrackRef.current
       if (qTrack) {
-        if (desktopPinned && quarterCount > 1) {
+        if (pinned && quarterCount > 1) {
           const r = qTrack.getBoundingClientRect()
           const scrollable = Math.max(1, r.height - vh)
           const rawP = Math.max(0, Math.min(1, -r.top / scrollable))
           qTrack.style.setProperty('--q-p', rawP.toFixed(4))
-          const idx = Math.min(quarterCount - 1, Math.floor(rawP * 0.999 * quarterCount))
+          qTrack.style.setProperty('--q-pos', (rawP * (quarterCount - 1)).toFixed(4))
+          const idx = Math.round(rawP * (quarterCount - 1)) // the panel most in view
           if (lastScrollQRef.current !== idx) {
             lastScrollQRef.current = idx
             setScrollQuarterIdx(idx)
           }
         } else {
           qTrack.style.setProperty('--q-p', '1')
+          qTrack.style.removeProperty('--q-pos')
           if (lastScrollQRef.current !== null) {
             lastScrollQRef.current = null
             setScrollQuarterIdx(null)
@@ -254,7 +257,7 @@ export function GamesPage() {
       // 5. Pinned Standouts choreography (headline fades back -> 3 cards rise -> punchline)
       const stTrack = standoutsTrackRef.current
       if (stTrack) {
-        if (desktopPinned) {
+        if (pinned) {
           const r = stTrack.getBoundingClientRect()
           const scrollable = Math.max(1, r.height - vh)
           const p = Math.max(0, Math.min(1, -r.top / scrollable))
@@ -271,7 +274,7 @@ export function GamesPage() {
           const c1 = Math.max(0, Math.min(1, (p - 0.28) / 0.26))
           const c2 = Math.max(0, Math.min(1, (p - 0.4) / 0.26))
           // Subtle exit lift for punchline at p=0.78..0.96
-          const exitFade = 1 - Math.max(0, Math.min(1, (p - 0.78) / 0.16)) * 0.55
+          const exitFade = 1 - Math.max(0, Math.min(1, (p - 0.78) / 0.16))
           const punchOp = Math.max(0, Math.min(1, (p - 0.76) / 0.18))
 
           stTrack.style.setProperty('--c0', c0.toFixed(4))
@@ -290,6 +293,20 @@ export function GamesPage() {
           stTrack.style.setProperty('--st-punch-op', '1')
         }
       }
+
+      // 6. Floating scroll badge: gone once the finale is near, otherwise hidden while scrolling
+      const stamp = stampRef.current
+      if (stamp) {
+        const finaleTop = finaleRef.current?.getBoundingClientRect().top ?? Infinity
+        const done = finaleTop <= vh * 0.75
+        stamp.dataset.state = done ? 'gone' : 'hidden'
+        window.clearTimeout(stampTimer)
+        if (!done) {
+          stampTimer = window.setTimeout(() => {
+            stamp.dataset.state = 'shown'
+          }, 2500)
+        }
+      }
     }
 
     const onScroll = () => {
@@ -301,6 +318,7 @@ export function GamesPage() {
     window.addEventListener('resize', onScroll, { passive: true })
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
+      window.clearTimeout(stampTimer)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
@@ -446,6 +464,10 @@ export function GamesPage() {
             {/* Razor 2px fixed scroll progress rail pinned cleanly beneath the top nav */}
             <div className="story-scroll-rail" aria-hidden="true">
               <div className="story-progress-fill" />
+            </div>
+
+            <div ref={stampRef} className="story-stamp-dock" data-state="hidden">
+              <ScrollStamp />
             </div>
 
             {/* ====================================================================
@@ -728,6 +750,22 @@ export function GamesPage() {
               </div>
             </section>
 
+        {/* Infinite stat ticker between the hero and the ball drop (decorative duplicate of hero data) */}
+        <div className="story-marquee" aria-hidden="true">
+          <div className="story-marquee-track mono">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="story-marquee-group">
+                {story.marqueeItems.map((item, idx) => (
+                  <span key={`${dup}-${idx}`} className={idx % 3 === 0 ? 'marquee-accent' : undefined}>
+                    {item}
+                    <i className="marquee-dot">•</i>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* ====================================================================
             CHAPTER 2: PINNED SCROLL-SCRUBBED BALL DROP -> SWISH -> SCORE FLOW
             ==================================================================== */}
@@ -737,8 +775,9 @@ export function GamesPage() {
           className="story-origin-track"
           aria-labelledby="origin-heading"
         >
+          <div className="origin-flash" aria-hidden="true" />
           <div className="story-origin-sticky">
-            <div className="wrap">
+            <div className="wrap origin-wrap">
               <header className="story-chapter-head story-origin-head">
                 <span className="story-eyebrow mono">
                   01 · {isFinal ? 'THE OPENING NOTE' : 'HOW IT STARTED'}
@@ -749,6 +788,13 @@ export function GamesPage() {
               </header>
 
               <div className="origin-stage-grid">
+                {/* Center: Scroll-scrubbed Architectural Hoop SVG + Swish Flash */}
+                <div className="origin-hoop-col">
+                  <HoopRevealSvg />
+                </div>
+
+                {/* display: contents on desktop; on phones this becomes the overlay that replaces the hoop after the swish */}
+                <div className="origin-panel">
                 {/* Left: First Basket Editorial Callout — slides in as ball swishes through! */}
                 <div className="origin-narrative origin-reveal-left">
                   {story.openingPlay ? (
@@ -794,11 +840,6 @@ export function GamesPage() {
                   </div>
                 </div>
 
-                {/* Center: Scroll-scrubbed Architectural Hoop SVG + Swish Flash */}
-                <div className="origin-hoop-col">
-                  <HoopRevealSvg />
-                </div>
-
                 {/* Right: Scroll-Drawn Cumulative Score Momentum Chart */}
                 <div className="origin-flow-col origin-reveal-right">
                   <MomentumFlowChart
@@ -809,6 +850,7 @@ export function GamesPage() {
                   <div className="origin-linescore-wrap">
                     <PeriodScoreTable game={game} events={events} activePeriod={currentPeriod} embedded />
                   </div>
+                </div>
                 </div>
               </div>
             </div>
@@ -851,56 +893,70 @@ export function GamesPage() {
                   animateKey={`${game.id}-q${activeQuarter.period}-${sideFilter}`}
                 />
 
-                {/* Right: Giant Editorial Quarter Score & Shooting Strip */}
-                <div className="quarter-story-col" key={`${game.id}-story-q${activeQuarter.period}`}>
-                  <div className="story-eyebrow mono">
-                    {activeQuarter.ordinal}
-                    {isLive && activeQuarter.period === currentPeriod ? ' · LIVE NOW' : ''}
-                  </div>
+                {/* Right: horizontal track of quarter panels, scrubbed sideways by scroll (--q-pos) */}
+                <div className="quarters-viewport">
+                  <div
+                    className="quarters-slide-track"
+                    style={{ '--q-active': activeQuarterIdx } as React.CSSProperties}
+                  >
+                    {story.quarters.map((q, idx) => (
+                      <div
+                        key={q.period}
+                        className="quarter-story-col quarter-slide"
+                        aria-hidden={idx !== activeQuarterIdx}
+                        inert={idx !== activeQuarterIdx}
+                      >
+                        <div className="story-eyebrow mono">
+                          {q.ordinal}
+                          {isLive && q.period === currentPeriod ? ' · LIVE NOW' : ''}
+                        </div>
 
-                  <div className="quarter-giant-score">
-                    <span>{activeQuarter.cumHome}</span>
-                    <span className="quarter-score-sep">—</span>
-                    <span>{activeQuarter.cumAway}</span>
-                  </div>
+                        <div className="quarter-giant-score">
+                          <span>{q.cumHome}</span>
+                          <span className="quarter-score-sep">—</span>
+                          <span>{q.cumAway}</span>
+                        </div>
 
-                  <div className="quarter-subline mono">
-                    SCORE THROUGH {activeQuarter.label} · FRAME: {game.home_team.name.toUpperCase()}{' '}
-                    <strong>{activeQuarter.homePts}</strong> – <strong>{activeQuarter.awayPts}</strong>{' '}
-                    {game.away_team.name.toUpperCase()}
-                  </div>
+                        <div className="quarter-subline mono">
+                          SCORE THROUGH {q.label} · FRAME: {game.home_team.name.toUpperCase()}{' '}
+                          <strong>{q.homePts}</strong> – <strong>{q.awayPts}</strong>{' '}
+                          {game.away_team.name.toUpperCase()}
+                        </div>
 
-                  <p className="quarter-narrative">{activeQuarter.narrative}</p>
+                        <p className="quarter-narrative">{q.narrative}</p>
 
-                  {activeQuarter.topScorer && (
-                    <div className="quarter-top-chip mono">
-                      <span>QUARTER HIGH</span>
-                      <strong>
-                        #{activeQuarter.topScorer.player.jersey_number} {activeQuarter.topScorer.player.name} ·{' '}
-                        {activeQuarter.topScorer.pts} PTS
-                      </strong>
-                    </div>
-                  )}
+                        {q.topScorer && (
+                          <div className="quarter-top-chip mono">
+                            <span>QUARTER HIGH</span>
+                            <strong>
+                              #{q.topScorer.player.jersey_number} {q.topScorer.player.name} ·{' '}
+                              {q.topScorer.pts} PTS
+                            </strong>
+                          </div>
+                        )}
 
-                  <div className="quarter-splits-strip">
-                    <div className="quarter-split-cell">
-                      <span className="quarter-split-val">
-                        {activeQuarter.fgm}/{activeQuarter.fga}
-                      </span>
-                      <span className="quarter-split-lbl mono">FIELD GOALS</span>
-                    </div>
-                    <div className="quarter-split-cell">
-                      <span className="quarter-split-val">
-                        {activeQuarter.fg3m}/{activeQuarter.fg3a}
-                      </span>
-                      <span className="quarter-split-lbl mono">THREES</span>
-                    </div>
-                    <div className="quarter-split-cell quarter-split-cell--accent">
-                      <span className="quarter-split-val">
-                        {activeQuarter.ftm}/{activeQuarter.fta}
-                      </span>
-                      <span className="quarter-split-lbl mono">FREE THROWS</span>
-                    </div>
+                        <div className="quarter-splits-strip">
+                          <div className="quarter-split-cell">
+                            <span className="quarter-split-val">
+                              {q.fgm}/{q.fga}
+                            </span>
+                            <span className="quarter-split-lbl mono">FIELD GOALS</span>
+                          </div>
+                          <div className="quarter-split-cell">
+                            <span className="quarter-split-val">
+                              {q.fg3m}/{q.fg3a}
+                            </span>
+                            <span className="quarter-split-lbl mono">THREES</span>
+                          </div>
+                          <div className="quarter-split-cell quarter-split-cell--accent">
+                            <span className="quarter-split-val">
+                              {q.ftm}/{q.fta}
+                            </span>
+                            <span className="quarter-split-lbl mono">FREE THROWS</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
