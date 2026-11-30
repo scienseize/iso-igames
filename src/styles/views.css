@@ -7249,6 +7249,7 @@
     min-height: 0;
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr);
+    align-items: stretch; /* desktop centers; here the panel must fill the cell so it scrolls instead of clipping */
   }
 
   .origin-hoop-col,
@@ -7272,13 +7273,21 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
+    min-height: 0;
     overflow-y: auto;
+    position: relative;
+    z-index: 1;
     opacity: var(--origin-reveal, 1);
     visibility: hidden;
   }
 
   .story-origin-track[data-swished='true'] .origin-panel {
     visibility: visible;
+  }
+
+  /* After the swish the faded hoop must not swallow touches meant for the panel */
+  .story-origin-track[data-swished='true'] .origin-hoop-col {
+    pointer-events: none;
   }
 
   .origin-italic-callout {
