@@ -420,18 +420,6 @@ export function GamesPage() {
     story?.standouts.find((s) => s.player.id === hoveredFinaleId) ?? story?.standouts[0] ?? null
   const topScorer = story?.standouts[0] ?? null
 
-  const heroLeadLine = !game
-    ? ''
-    : isLive
-      ? margin === 0
-        ? `Tied ${game.home_points}–${game.away_points} in ${formatPeriod(currentPeriod, game.rules.periods)} · Live courtside stats for iGames basketball at iAcademy.`
-        : `${winnerName} lead by ${margin} in ${formatPeriod(currentPeriod, game.rules.periods)} · Live courtside stats for iGames basketball at iAcademy.`
-      : isFinal
-        ? margin === 0
-          ? `Finished level ${game.home_points}–${game.away_points} · Official iGames box score and quarter-by-quarter shot map.`
-          : `${winnerName} won ${game.home_points}–${game.away_points} · Official iGames box score and quarter-by-quarter shot map.`
-        : `Scheduled for ${formatDateLabel(game.scheduled_at)} · Official rosters locked for iGames intramurals at iAcademy.`
-
   return (
     <AppShell bleed>
       {showCurtain && (
@@ -604,7 +592,6 @@ export function GamesPage() {
                     <h1 id="story-hero-title" className="story-hero-title">
                       {game.home_team.name} <span className="story-hero-vs">vs</span> {game.away_team.name}
                     </h1>
-                    <p className="story-hero-lead">{heroLeadLine}</p>
 
                     <div className="editorial-score-rows">
                       <div
