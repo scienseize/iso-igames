@@ -2850,6 +2850,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-inline-start: auto;
 }
 
 .switcher-pill {
@@ -3045,6 +3046,7 @@
   letter-spacing: -0.02em;
   color: #f0ebe1;
   padding-bottom: 3px;
+  text-wrap: balance;
 }
 
 .story-serif-title em {
@@ -3091,7 +3093,7 @@
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   mix-blend-mode: screen;
   pointer-events: none;
   user-select: none;
@@ -3100,7 +3102,6 @@
 .story-hero-watermark-img {
   width: clamp(320px, 56vmin, 640px);
   height: auto;
-  margin-inline-start: -12%;
   object-fit: contain;
   filter: grayscale(1) invert(1) contrast(1.15);
   opacity: 0.075;
@@ -3126,19 +3127,6 @@
   border-bottom: 1px solid var(--p-line-strong);
 }
 
-.story-hero-kicker {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
-  color: var(--p-secondary);
-}
-
-.story-hero-kicker span {
-  margin-inline: 4px;
-  color: var(--p-accent-text);
-}
-
 .story-hero-grid {
   flex: 1;
   display: grid;
@@ -3151,40 +3139,175 @@
   min-width: 0;
 }
 
-.story-hero .story-hero-title {
-  margin: 0;
-  max-width: 680px;
-  font-family: inherit;
-  font-size: 3.75rem;
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-  color: #fff;
-  background: linear-gradient(90deg, #fff, #9b9b9b);
-  background-clip: text;
+/* ---- Face-off: team colors, lifted so even a navy team reads on the dark stage ---- */
+.story-hero {
+  --home-ink: color-mix(in oklch, var(--home-color, var(--p-accent)) 58%, #f0ebe1);
+  --away-ink: color-mix(in oklch, var(--away-color, var(--p-accent)) 58%, #f0ebe1);
 }
 
-@media (forced-colors: none) {
-  .story-hero .story-hero-title {
-    color: transparent;
+@supports (color: oklch(from red l c h)) {
+  .story-hero {
+    --home-ink: oklch(from var(--home-color, var(--p-accent)) max(l, 0.72) c h);
+    --away-ink: oklch(from var(--away-color, var(--p-accent)) max(l, 0.72) c h);
   }
 }
 
-.story-hero-vs {
-  color: var(--p-muted);
-  font-size: 0.62em;
-  letter-spacing: -0.025em;
+.story-hero .story-hero-title {
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: clamp(2.75rem, 6.6vw, 6rem);
+  line-height: 0.9;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+  color: #f0ebe1;
 }
 
-.story-hero-summary {
-  max-width: min(680px, 42ch);
-  margin: 16px 0 0;
+.faceoff-team {
+  display: block;
+  text-wrap: balance;
+  transition: opacity 400ms var(--m-ease-enter);
+}
+
+.faceoff-team--home {
+  color: var(--home-ink);
+}
+
+.faceoff-team--away {
+  color: var(--away-ink);
+}
+
+/* After the final buzzer, the losing side steps back. */
+.story-hero-title[data-decided='home'] .faceoff-team--away,
+.story-hero-title[data-decided='away'] .faceoff-team--home {
+  opacity: 0.5;
+}
+
+.story-hero-vs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block: 0.16em 0.1em;
+  font-family: var(--font-home-body);
+  font-size: var(--t-h3);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.24em;
   color: var(--p-secondary);
-  font-size: 1.125rem;
-  line-height: 1.75rem;
-  text-wrap: pretty;
+}
+
+.story-hero-vs::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--p-line-strong);
+}
+
+/* Tug-of-war bar: each side's share of the points, meeting at the seam. */
+.faceoff-tug {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-top: 28px;
+  margin-bottom: 28px;
+}
+
+.faceoff-tug-fill {
+  height: 100%;
+  border-radius: var(--r-sm);
+  transition: flex-basis 700ms var(--m-ease-enter);
+}
+
+.faceoff-tug-fill--home {
+  flex: 0 0 calc(var(--home-share, 50%) - 1.5px);
+  background: var(--home-ink);
+  transform-origin: left;
+}
+
+.faceoff-tug-fill--away {
+  flex: 1 1 0;
+  background: var(--away-ink);
+  transform-origin: right;
+}
+
+.faceoff-tug-tag {
+  position: absolute;
+  top: 50%;
+  left: clamp(32px, var(--home-share, 50%), calc(100% - 32px));
+  translate: -50% -50%;
+  padding: 5px 10px 4px;
+  border: 1px solid var(--p-line-strong);
+  border-radius: var(--r-sm);
+  background: #181818;
+  color: #f0ebe1;
+  font-family: var(--font-headline);
+  font-size: var(--t-h2);
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: left 700ms var(--m-ease-enter);
+}
+
+.faceoff-tug[data-lead='home'] .faceoff-tug-tag {
+  border-color: var(--home-ink);
+  color: var(--home-ink);
+}
+
+.faceoff-tug[data-lead='away'] .faceoff-tug-tag {
+  border-color: var(--away-ink);
+  color: var(--away-ink);
+}
+
+/* One authored moment: both sides surge in from the edges and collide at the seam. */
+@keyframes tugSurge {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes tugTagIn {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.story-hero[data-enter='waiting'] .faceoff-tug-fill {
+  transform: scaleX(0);
+}
+
+.story-hero[data-enter='waiting'] .faceoff-tug-tag {
+  opacity: 0;
+}
+
+.story-hero[data-enter='ready'] .faceoff-tug-fill {
+  animation: tugSurge 900ms cubic-bezier(0.16, 1, 0.3, 1) 380ms both;
+}
+
+.story-hero[data-enter='ready'] .faceoff-tug-tag {
+  animation: tugTagIn 420ms cubic-bezier(0.16, 1, 0.3, 1) 1080ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-hero .faceoff-tug-fill,
+  .story-hero .faceoff-tug-tag {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    scale: 1 !important;
+    transition: none;
+  }
 }
 
 .story-hero-actions {
@@ -3213,6 +3336,25 @@
   align-items: center;
 }
 
+/* 44px-tall text links: underline the words, not the bottom of the hit area. */
+.story-hero-actions .link,
+.story-ops-links .link {
+  border-bottom: 0;
+  text-decoration: underline 1px var(--p-line-strong);
+  text-underline-offset: 5px;
+  transition: color var(--m-in) var(--m-ease), text-decoration-color var(--m-in) var(--m-ease);
+}
+
+.story-hero-actions .link:hover,
+.story-ops-links .link:hover {
+  text-decoration-color: var(--p-accent-text);
+}
+
+.story-canvas ::selection {
+  background: rgba(92, 176, 255, 0.32);
+  color: #fff;
+}
+
 .story-hero .switcher-pill {
   font-family: inherit;
   text-decoration: none;
@@ -3227,7 +3369,7 @@
   min-width: 0;
   padding: 24px;
   border: 1px solid var(--p-line-strong);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: #1f1f1f;
 }
 
@@ -4054,6 +4196,15 @@
   font-size: var(--t-small);
 }
 
+@media (pointer: coarse) {
+  .story-ops-links {
+    gap: 0 14px;
+  }
+  .story-ops-links .link {
+    min-height: 44px;
+  }
+}
+
 /* ============================================================================
    CHAPTER 7: PAST GAMES ARCHIVE & BAM83 HOVERABLE FINALE
    ============================================================================ */
@@ -4149,6 +4300,7 @@
 
 .finale-hint {
   margin: 0;
+  text-wrap: balance;
   font-size: 0.7rem;
   letter-spacing: 0.14em;
   color: var(--p-muted);
@@ -4166,9 +4318,6 @@
   }
   .story-hero-grid {
     gap: 24px;
-  }
-  .story-hero .story-hero-title {
-    font-size: 3rem;
   }
 }
 
@@ -4766,11 +4915,6 @@
   will-change: transform, opacity;
 }
 
-.standouts-parallax-grid {
-  opacity: var(--st-cards-exit, 1);
-  will-change: opacity;
-}
-
 .standout-wave {
   will-change: transform, opacity;
   transition: border-color 180ms var(--m-ease), background-color 180ms var(--m-ease);
@@ -4794,32 +4938,6 @@
 .standout-wave:hover {
   border-color: var(--p-line-strong);
   background: var(--p-raised);
-}
-
-.standouts-punchline {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  opacity: var(--st-punch-op, 0);
-  transform: translate3d(0, calc((1 - var(--st-punch-op, 0)) * 20px), 0);
-  will-change: transform, opacity;
-}
-
-.standouts-punch-sub {
-  font-family: var(--font-home-body);
-  font-style: italic;
-  font-size: clamp(0.98rem, 1.45vw, 1.18rem);
-  color: var(--p-muted);
-}
-
-.standouts-punch-big {
-  font-family: var(--font-headline);
-  font-weight: 700;
-  font-size: clamp(1.85rem, 3.8vw, 3.2rem);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  color: #f0ebe1;
 }
 
 /* 6. Closing Leaders Curtain: Intersection Clip-Mask Reveal + hintPulse */
@@ -4893,8 +5011,7 @@
   .origin-reveal-left,
   .origin-reveal-right,
   .standout-wave,
-  .standouts-hero-head,
-  .standouts-punchline {
+  .standouts-hero-head {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -5843,14 +5960,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .story-hero .story-hero-title {
-    font-size: 2.25rem;
-    line-height: 2.5rem;
-    text-wrap: initial;
+    font-size: clamp(2.5rem, 12.5vw, 3.5rem);
   }
-  .story-hero-summary {
-    margin-top: 8px;
-    font-size: 1rem;
-    line-height: 1.5rem;
+  .faceoff-tug {
+    margin-block: 20px;
   }
   .story-hero-actions {
     display: grid;
@@ -7095,7 +7208,7 @@
   animation: none;
 }
 
-/* Quote-card field: cards pop in tilted, then clear for the punchline */
+/* Quote-card field: cards pop in tilted and stay */
 .standout-wave--0 { --tilt: -2deg; }
 .standout-wave--1 { --tilt: 1.5deg; }
 .standout-wave--2 { --tilt: -1deg; }
@@ -7108,10 +7221,6 @@
 }
 .standout-wave--2 {
   transform: translate3d(0, calc((1 - var(--c2, 1)) * 114px), 0) rotate(var(--tilt)) scale(calc(0.9 + var(--c2, 1) * 0.1));
-}
-
-.standouts-parallax-grid {
-  opacity: calc(0.45 + var(--st-cards-exit, 1) * 0.55);
 }
 
 /* ---------- Phones & tablets: same pinned flow, re-laid-out to fit one screen ---------- */
@@ -7224,7 +7333,7 @@
     overflow: hidden;
   }
 
-  /* Standouts: headline, card deck and punchline stack in one cell */
+  /* Standouts: headline and card deck stack in one cell */
   .standouts-stage-wrap {
     display: grid;
     height: 100%;
@@ -7232,8 +7341,7 @@
   }
 
   .standouts-hero-head,
-  .standouts-grid,
-  .standouts-punchline {
+  .standouts-grid {
     grid-area: 1 / 1;
   }
 
@@ -7265,12 +7373,8 @@
     transform: translate3d(0, calc((1 - var(--c2, 1)) * 70svh), 0) rotate(var(--tilt));
   }
 
-  .standouts-parallax-grid {
-    opacity: var(--st-cards-exit, 1);
-  }
-
   .standouts-hero-head {
-    opacity: calc(var(--st-head-op, 1) * var(--st-cards-exit, 1));
+    opacity: var(--st-head-op, 1);
   }
 }
 
@@ -7328,7 +7432,6 @@
 .story-serif-title em,
 .story-hero-title,
 .origin-italic-callout,
-.standouts-punch-big,
 .editorial-team-name,
 .editorial-team-pts,
 .monument-figure,
