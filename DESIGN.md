@@ -217,7 +217,7 @@ Content sits in a centered wrap, max 1360px wide, with fluid gutters of clamp(16
 
 The landing page is one long scroll story: a full-height hero, then pinned chapters that scrub with scroll (opening play, quarter-by-quarter court, standouts), followed by the box score ledger, the games archive and a leaders finale. A 2px progress rail runs under the nav. Under reduced motion, every pinned chapter falls back to a static layout.
 
-On phones, organizer links move into a fixed bottom bar, multi-column grids collapse to one column, and touch targets are at least 44px.
+On phones, the nav words move into a full-screen menu sheet, multi-column grids collapse to one column, and touch targets are at least 44px.
 
 ## Elevation & Depth
 
@@ -264,7 +264,10 @@ Fast and confident: sharp shapes tuned for quick taps under pressure, with clear
 - **Internal Padding:** 16px (18px on standout cards).
 
 ### Navigation
-- A 56px sticky bar on Arena Surface with a bottom hairline. Crest tile and "iGames" wordmark on the left, with "iAcademy" set off by a hairline divider. Links are Broadcast Muted at 500 weight; hover turns them Broadcast Ink with a 2px underline that grows from the left; the active link gets a Game Changer Blue Text underline. On phones, the organizer links move to a fixed bottom bar.
+- A 56px sticky, opaque bar on Arena Surface with a bottom hairline, laid out as three columns: crest tile and 20px "iGames" wordmark on the left edge (with "iAcademy" set off by a hairline divider), the words exactly centred, and the account word on the right edge.
+- Words are 15px/500 in Broadcast Muted and rest bare. Hover turns them Broadcast Ink and draws a 1px line 4px under the word, left to right. The current page gets a 2px Game Changer Blue Text bar on the bar's bottom hairline (`aria-current="page"`). Sign in / Sign out is a plain word with the same treatment, never a button.
+- **Live chip:** while a game is live, the public bar shows a small On-Air Red chip (pulsing dot, "LIVE", the score in tabular mono) linking to that game. It is hidden on the home page and on that game's own page, which already lead with it.
+- **Phones (768px and below):** the words and the account word move into a full-screen sheet behind a 44px menu button in the secondary-button look, whose bars turn into a cross when open. The sheet sits under the bar on Arena Charcoal with 56px hairline-separated rows in the operate display face (current page in Game Changer Blue Text) and the account word at its foot. It fades in with a 6px drop (200ms), closes on any tap, on Escape and on navigation, locks the page scroll and returns focus to the button. There is no bottom bar.
 
 ### Team & Jersey Marks
 - Team names carry a 4px × 16px swatch in the team color. Jersey numbers sit in a 22px pill filled with the team color, set in JetBrains Mono 600 with tabular figures.
