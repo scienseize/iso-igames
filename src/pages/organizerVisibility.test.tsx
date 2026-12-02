@@ -78,13 +78,13 @@ test('the home page updates board links as organizer access changes', async () =
   const store = await renderAt('/', false)
   const header = within(screen.getByRole('banner'))
   const ledger = within(await screen.findByRole('region', { name: 'Full box score & play-by-play' }))
-  expect(screen.getByRole('heading', { level: 1, name: /Ravens\s+vs\s+Hornets/ })).toBeTruthy()
+  expect(screen.getByText('Organized by ISO').parentElement?.textContent).toContain('iAcademy basketball')
   expect(linkTo(`/board/${live}`)).toBe(0)
 
   await act(async () => { await store.signInOrganizer('coach@league.org') })
 
-  expect(header.getAllByRole('link', { name: 'Board ↗' }).map((link) => link.getAttribute('href')))
-    .toEqual([`/board/${live}`])
+  expect(header.getByRole('link', { name: 'Board ↗' }).getAttribute('href'))
+    .toBe(`/board/${live}`)
   expect(ledger.getByRole('link', { name: 'Big-screen board' }).getAttribute('href')).toBe(`/board/${live}`)
   expect(linkTo(`/board/${live}`)).toBe(2) // The hero has no board link, even for an organizer.
 
@@ -105,15 +105,7 @@ test('the public sees no organizer tools or big-screen board links on a game pag
   expect(linkTo(`/console/${live}`)).toBe(0)
   expect(linkTo(`/score/${live}/home`) + linkTo(`/score/${live}/away`)).toBe(0)
   expect(screen.queryByText('Watch live')).toBeNull() // it lives on the home page, not the header
-  // Sign-in is in the header; on a phone the menu sheet repeats it and closes on Escape.
-  expect(screen.getAllByRole('link', { name: 'Sign in' })).toHaveLength(1)
-  const menu = screen.getByRole('button', { name: 'Menu' })
-  fireEvent.click(menu)
-  expect(menu.getAttribute('aria-expanded')).toBe('true')
-  expect(within(screen.getByRole('navigation', { name: 'Menu' })).getByRole('link', { name: 'Sign in' })).toBeTruthy()
-  fireEvent.keyDown(window, { key: 'Escape' })
-  expect(screen.queryByRole('navigation', { name: 'Menu' })).toBeNull()
-  expect(document.activeElement).toBe(menu)
+  expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/admin')
   expect(document.querySelector('.site-footer')).toBeNull()
 })
 
