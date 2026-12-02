@@ -61,7 +61,11 @@ test('renders the intro curtain immediately on frame 0 before data resolves so n
 })
 
 test('the hero keeps one ISO watermark when switching from a scheduled game to a recap and back to live', async () => {
-  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
+  vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+    matches: query === '(prefers-reduced-motion: reduce)',
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })))
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   const store = new MockGameStore({ enableBroadcastChannel: false })
   await store.signOutOrganizer()

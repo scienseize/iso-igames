@@ -78,15 +78,15 @@ test('the home page updates board links as organizer access changes', async () =
   const store = await renderAt('/', false)
   const header = within(screen.getByRole('banner'))
   const ledger = within(await screen.findByRole('region', { name: 'Full box score & play-by-play' }))
-  expect(screen.getByText(/iAcademy basketball.*Organized by ISO/)).toBeTruthy()
+  expect(screen.getByText('Organized by ISO').parentElement?.textContent).toContain('iAcademy basketball')
   expect(linkTo(`/board/${live}`)).toBe(0)
 
   await act(async () => { await store.signInOrganizer('coach@league.org') })
 
-  expect(header.getAllByRole('link', { name: 'Board ↗' }).map((link) => link.getAttribute('href')))
-    .toEqual([`/board/${live}`, `/board/${live}`])
+  expect(header.getByRole('link', { name: 'Board ↗' }).getAttribute('href'))
+    .toBe(`/board/${live}`)
   expect(ledger.getByRole('link', { name: 'Big-screen board' }).getAttribute('href')).toBe(`/board/${live}`)
-  expect(linkTo(`/board/${live}`)).toBe(3) // The hero has no board link, even for an organizer.
+  expect(linkTo(`/board/${live}`)).toBe(2) // The hero has no board link, even for an organizer.
 
   await act(async () => { await store.signOutOrganizer() })
 
@@ -105,8 +105,7 @@ test('the public sees no organizer tools or big-screen board links on a game pag
   expect(linkTo(`/console/${live}`)).toBe(0)
   expect(linkTo(`/score/${live}/home`) + linkTo(`/score/${live}/away`)).toBe(0)
   expect(screen.queryByText('Watch live')).toBeNull() // it lives on the home page, not the header
-  // Sign-in is in the header (desktop and mobile).
-  expect(screen.getAllByRole('link', { name: 'Sign in' })).toHaveLength(2)
+  expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/admin')
   expect(document.querySelector('.site-footer')).toBeNull()
 })
 

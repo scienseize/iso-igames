@@ -22,7 +22,12 @@ async function renderPhone(gameId: string, reducedMotion = false) {
   const tops = { origin: 1000, quarters: 3000, standouts: 5000, finale: 7000 }
   vi.stubGlobal('innerWidth', 360)
   vi.stubGlobal('innerHeight', height)
-  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: reducedMotion }))
+  vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+    matches: query === '(prefers-reduced-motion: reduce)' ? reducedMotion :
+      query === '(prefers-reduced-motion: no-preference)' && !reducedMotion,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })))
   vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY)
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     frame = callback
@@ -144,7 +149,8 @@ test('phone scroll stamp resets its idle delay and stays hidden near the finale'
   const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
 
   expect(stamp.dataset.state).toBe('hidden')
-  tick(2499)
+  tick(2500)
+  expect(stamp.dataset.state).toBe('hidden')
   scrollAt('origin', 0.1)
   tick(2499)
   expect(stamp.dataset.state).toBe('hidden')
