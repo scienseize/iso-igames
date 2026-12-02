@@ -16,6 +16,7 @@ import {
 import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
 import { LiveGameDashboard } from '../components/LiveGameDashboard'
+import { MatchupCourt } from '../components/MatchupCourt'
 import { JerseyBadge, TeamBadge } from '../components/TeamBadge'
 import { computeGameStory } from '../data/gameStory'
 import {
@@ -459,6 +460,7 @@ export function GamesPage() {
               aria-labelledby="story-hero-title"
             >
               <div className="matchup-poster" style={{ '--home': game.home_team.color, '--away': game.away_team.color } as React.CSSProperties}>
+                <MatchupCourt events={events} />
                 <h1 id="story-hero-title" className="matchup-title">
                   <span className="matchup-team matchup-home">
                     <small aria-hidden="true">Home team</small>
