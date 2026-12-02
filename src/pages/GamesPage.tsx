@@ -567,7 +567,6 @@ export function GamesPage() {
                 </div>
 
                 <div className="matchup-intro">
-                  <p>iAcademy basketball <span>Organized by ISO</span></p>
                   {isLive ? (
                     <button type="button" className="matchup-action" onClick={() => setDashboardOpen(true)}>
                       Watch live <span aria-hidden="true">↗</span>

@@ -3155,13 +3155,6 @@
   text-align: left;
 }
 .matchup-intro { grid-area: 3 / 1; align-self: end; }
-.matchup-intro p {
-  margin: 0 0 17px;
-  font-size: clamp(1.05rem, 1.85vw, 2rem);
-  line-height: 1.1;
-  letter-spacing: -0.045em;
-}
-.matchup-intro p span { display: block; }
 .matchup-action {
   display: inline-flex;
   align-items: center;
@@ -5629,7 +5622,6 @@
     border-top: 1px solid #fff3d84a;
     padding-top: 12px;
   }
-  .matchup-intro p { margin: 0; }
   .matchup-action { min-height: 44px; white-space: nowrap; }
   .matchup-ledger { display: block; padding: 16px 2px 0; }
   .court { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; }
