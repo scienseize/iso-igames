@@ -1,0 +1,589 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T07:37:30.310Z",
+  "title": "Design System: iGames",
+  "extensions": {
+    "colorMeta": {
+      "arena-well": {
+        "role": "neutral",
+        "displayName": "Arena Well",
+        "canonical": "#0b0e13",
+        "approxOklch": "oklch(16.3% 0.012 260.6)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#212429",
+          "#3c4046",
+          "#5a5e64",
+          "#797d84",
+          "#9a9fa6",
+          "#c1c4c9",
+          "#edeef0"
+        ]
+      },
+      "arena-charcoal": {
+        "role": "neutral",
+        "displayName": "Arena Charcoal",
+        "canonical": "#0f1217",
+        "approxOklch": "oklch(18.1% 0.011 260.6)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#212429",
+          "#3c4046",
+          "#5a5e64",
+          "#797d84",
+          "#9b9fa5",
+          "#c1c4c9",
+          "#edeef0"
+        ]
+      },
+      "arena-surface": {
+        "role": "neutral",
+        "displayName": "Arena Surface",
+        "canonical": "#161b22",
+        "approxOklch": "oklch(22.0% 0.016 256.8)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242b",
+          "#3a4048",
+          "#585e67",
+          "#777e87",
+          "#999fa8",
+          "#c0c4ca",
+          "#edeff1"
+        ]
+      },
+      "arena-raised": {
+        "role": "neutral",
+        "displayName": "Arena Raised",
+        "canonical": "#1e2530",
+        "approxOklch": "oklch(26.3% 0.023 259.3)",
+        "tonalRamp": [
+          "#080b10",
+          "#1e242e",
+          "#39404c",
+          "#565e6b",
+          "#757e8b",
+          "#969fad",
+          "#bfc4ce",
+          "#eceff2"
+        ]
+      },
+      "arena-hover": {
+        "role": "neutral",
+        "displayName": "Arena Hover",
+        "canonical": "#242c39",
+        "approxOklch": "oklch(29.1% 0.026 260.0)",
+        "tonalRamp": [
+          "#080b11",
+          "#1e242f",
+          "#38404e",
+          "#555e6d",
+          "#747e8d",
+          "#959faf",
+          "#bec5cf",
+          "#eceff3"
+        ]
+      },
+      "story-stage": {
+        "role": "neutral",
+        "displayName": "Story Stage",
+        "canonical": "#181818",
+        "approxOklch": "oklch(20.9% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "broadcast-ink": {
+        "role": "neutral",
+        "displayName": "Broadcast Ink",
+        "canonical": "#f1f5f9",
+        "approxOklch": "oklch(96.8% 0.007 247.9)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4043",
+          "#5b5e61",
+          "#7a7e81",
+          "#9b9fa2",
+          "#c2c4c7",
+          "#edeeef"
+        ]
+      },
+      "broadcast-secondary": {
+        "role": "neutral",
+        "displayName": "Broadcast Secondary",
+        "canonical": "#cbd5e1",
+        "approxOklch": "oklch(86.9% 0.020 252.9)",
+        "tonalRamp": [
+          "#080b10",
+          "#1e252c",
+          "#38414a",
+          "#565f69",
+          "#757e89",
+          "#969faa",
+          "#bfc5cc",
+          "#eceff2"
+        ]
+      },
+      "broadcast-muted": {
+        "role": "neutral",
+        "displayName": "Broadcast Muted",
+        "canonical": "#8b99ae",
+        "approxOklch": "oklch(67.9% 0.035 258.4)",
+        "tonalRamp": [
+          "#070b13",
+          "#1b2432",
+          "#344052",
+          "#525e72",
+          "#717e92",
+          "#929fb4",
+          "#bcc5d2",
+          "#ebeff4"
+        ]
+      },
+      "program-ink": {
+        "role": "neutral",
+        "displayName": "Program Ink",
+        "canonical": "#f0ebe1",
+        "approxOklch": "oklch(94.1% 0.014 84.6)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#27241d",
+          "#433f37",
+          "#615d55",
+          "#817d74",
+          "#a29e95",
+          "#c7c4be",
+          "#efeeec"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(241, 245, 249, 0.12)"
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "rgba(241, 245, 249, 0.24)"
+      },
+      "game-changer-blue": {
+        "role": "primary",
+        "displayName": "Game Changer Blue",
+        "canonical": "#0b6bcb",
+        "approxOklch": "oklch(53.3% 0.169 254.7)",
+        "tonalRamp": [
+          "#00062f",
+          "#001b66",
+          "#003995",
+          "#005bb9",
+          "#267dde",
+          "#50a0ff",
+          "#96c8ff",
+          "#dcf1ff"
+        ]
+      },
+      "game-changer-blue-deep": {
+        "role": "primary",
+        "displayName": "Game Changer Blue Deep",
+        "canonical": "#0959aa",
+        "approxOklch": "oklch(46.8% 0.147 254.7)",
+        "tonalRamp": [
+          "#00082b",
+          "#001e5e",
+          "#003c8a",
+          "#0f5cae",
+          "#377ed2",
+          "#5da1f4",
+          "#9cc7ff",
+          "#dff0ff"
+        ]
+      },
+      "game-changer-blue-text": {
+        "role": "primary",
+        "displayName": "Game Changer Blue Text",
+        "canonical": "#5cb0ff",
+        "approxOklch": "oklch(73.8% 0.141 249.0)",
+        "tonalRamp": [
+          "#000929",
+          "#00225a",
+          "#003f85",
+          "#0060a9",
+          "#2981cd",
+          "#53a4ef",
+          "#98c9fb",
+          "#ddf1ff"
+        ]
+      },
+      "on-air-red": {
+        "role": "secondary",
+        "displayName": "On-Air Red",
+        "canonical": "#f43f5e",
+        "approxOklch": "oklch(64.5% 0.215 16.4)",
+        "tonalRamp": [
+          "#2c0000",
+          "#600000",
+          "#900011",
+          "#b80030",
+          "#e0274e",
+          "#ff5870",
+          "#ff9fa6",
+          "#ffe1e2"
+        ]
+      },
+      "on-air-red-ink": {
+        "role": "secondary",
+        "displayName": "On-Air Red Ink",
+        "canonical": "#fda4af",
+        "approxOklch": "oklch(81.0% 0.106 11.6)",
+        "tonalRamp": [
+          "#1d0106",
+          "#450918",
+          "#6c2231",
+          "#8f414e",
+          "#b3616d",
+          "#d6838e",
+          "#ebb3b9",
+          "#ffe8ea"
+        ]
+      },
+      "watch-live-red": {
+        "role": "secondary",
+        "displayName": "Watch Live Red",
+        "canonical": "#dc2626",
+        "approxOklch": "oklch(57.7% 0.215 27.3)",
+        "tonalRamp": [
+          "#2c0000",
+          "#610000",
+          "#910000",
+          "#b90000",
+          "#e12c2a",
+          "#ff5c51",
+          "#ffa194",
+          "#ffe2dc"
+        ]
+      },
+      "watch-live-red-deep": {
+        "role": "secondary",
+        "displayName": "Watch Live Red Deep",
+        "canonical": "#b91c1c",
+        "approxOklch": "oklch(50.5% 0.190 27.5)",
+        "tonalRamp": [
+          "#290000",
+          "#5b0000",
+          "#890000",
+          "#b00c13",
+          "#d73f37",
+          "#fc685b",
+          "#ffa69a",
+          "#ffe3de"
+        ]
+      },
+      "shot-clock-amber": {
+        "role": "tertiary",
+        "displayName": "Shot-Clock Amber",
+        "canonical": "#fbbf24",
+        "approxOklch": "oklch(83.7% 0.164 84.4)",
+        "tonalRamp": [
+          "#1b0400",
+          "#411600",
+          "#663000",
+          "#885000",
+          "#aa7100",
+          "#cc9400",
+          "#e3bf75",
+          "#fbedd1"
+        ]
+      },
+      "shot-clock-red": {
+        "role": "tertiary",
+        "displayName": "Shot-Clock Red",
+        "canonical": "#ff4d4f",
+        "approxOklch": "oklch(67.3% 0.214 24.5)",
+        "tonalRamp": [
+          "#2c0000",
+          "#610000",
+          "#910000",
+          "#b80010",
+          "#e02b36",
+          "#ff5b5a",
+          "#ffa199",
+          "#ffe2dd"
+        ]
+      },
+      "court-green": {
+        "role": "tertiary",
+        "displayName": "Court Green",
+        "canonical": "#22c55e",
+        "approxOklch": "oklch(72.3% 0.192 149.6)",
+        "tonalRamp": [
+          "#001400",
+          "#003500",
+          "#005700",
+          "#007807",
+          "#009a34",
+          "#22bd5a",
+          "#8ada9a",
+          "#d9f8de"
+        ]
+      },
+      "court-green-ink": {
+        "role": "tertiary",
+        "displayName": "Court Green Ink",
+        "canonical": "#86efac",
+        "approxOklch": "oklch(87.1% 0.136 154.4)",
+        "tonalRamp": [
+          "#001300",
+          "#003204",
+          "#005219",
+          "#007338",
+          "#209457",
+          "#51b679",
+          "#99d5ac",
+          "#def6e5"
+        ]
+      },
+      "bonus-amber": {
+        "role": "tertiary",
+        "displayName": "Bonus Amber",
+        "canonical": "#d97706",
+        "approxOklch": "oklch(66.6% 0.157 58.3)",
+        "tonalRamp": [
+          "#220000",
+          "#4e0000",
+          "#771a00",
+          "#9b3e00",
+          "#bf6000",
+          "#e28329",
+          "#f4b584",
+          "#ffe9d6"
+        ]
+      },
+      "bonus-amber-ink": {
+        "role": "tertiary",
+        "displayName": "Bonus Amber Ink",
+        "canonical": "#fde68a",
+        "approxOklch": "oklch(92.4% 0.115 95.7)",
+        "tonalRamp": [
+          "#130900",
+          "#332100",
+          "#523d00",
+          "#715c00",
+          "#927c15",
+          "#b39e46",
+          "#d2c490",
+          "#f4efda"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Chapter headlines on the landing story."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Story and players section titles, giant scores and stat figures."
+      },
+      "hero-matchup": {
+        "displayName": "Hero matchup",
+        "purpose": "The stacked face-off title in the landing hero, names in lifted team colors."
+      },
+      "story-body": {
+        "displayName": "Story body",
+        "purpose": "Reading text on the landing and players canvases."
+      },
+      "app-title": {
+        "displayName": "App title",
+        "purpose": "Page titles on operate surfaces."
+      },
+      "app-body": {
+        "displayName": "App body",
+        "purpose": "Running text on operate surfaces."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, badges, nav metadata."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Box-score columns, clocks and jersey numbers, always tabular."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "m-in",
+        "value": "140ms",
+        "purpose": "Default duration for hover and state transitions."
+      },
+      {
+        "name": "m-out",
+        "value": "110ms",
+        "purpose": "Exit transitions."
+      },
+      {
+        "name": "m-press",
+        "value": "80ms",
+        "purpose": "Button press feedback."
+      },
+      {
+        "name": "m-ease",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Standard easing for state changes."
+      },
+      {
+        "name": "m-ease-enter",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Entrances and scroll-story reveals."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "768px",
+        "purpose": "Below this, grids collapse and organizer links move to a bottom bar."
+      },
+      {
+        "name": "tablet",
+        "value": "960px",
+        "purpose": "Below this, the story split layouts stack."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action on a screen: save, start, confirm.",
+      "html": "<button class=\"ds-btn-primary\">Save game</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border-radius:2px;border:1px solid transparent;font-family:'Schibsted Grotesk', -apple-system, sans-serif;font-size:0.84375rem;font-weight:500;line-height:1;cursor:pointer;transition:background-color 140ms cubic-bezier(0.2,0.8,0.2,1),border-color 140ms cubic-bezier(0.2,0.8,0.2,1),transform 140ms cubic-bezier(0.2,0.8,0.2,1);background:#0b6bcb;border-color:#0b6bcb;color:#f8fafc;}.ds-btn-primary:hover{background:#0959aa;border-color:#0959aa;transform:translateY(-1px);}.ds-btn-primary:active{transform:translateY(1px) scale(0.985);transition-duration:80ms;}.ds-btn-primary:focus-visible{outline:2px solid #5cb0ff;outline-offset:2px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting actions beside a primary.",
+      "html": "<button class=\"ds-btn-secondary\">Schedule</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border-radius:2px;border:1px solid transparent;font-family:'Schibsted Grotesk', -apple-system, sans-serif;font-size:0.84375rem;font-weight:500;line-height:1;cursor:pointer;transition:background-color 140ms cubic-bezier(0.2,0.8,0.2,1),border-color 140ms cubic-bezier(0.2,0.8,0.2,1),transform 140ms cubic-bezier(0.2,0.8,0.2,1);background:transparent;border-color:rgba(241,245,249,0.24);color:#f1f5f9;}.ds-btn-secondary:hover{background:#1e2530;border-color:#f1f5f9;transform:translateY(-1px);}.ds-btn-secondary:active{transform:translateY(1px) scale(0.985);transition-duration:80ms;}.ds-btn-secondary:focus-visible{outline:2px solid #5cb0ff;outline-offset:2px;}"
+    },
+    {
+      "name": "Watch Live Button",
+      "kind": "button",
+      "refersTo": "button-live",
+      "description": "The landing hero's single loudest control while a game is live.",
+      "html": "<button class=\"ds-btn-live\"><span class=\"ds-live-dot\"></span>Watch live</button>",
+      "css": ".ds-btn-live{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:12px 22px;border:0;border-radius:2px;background:#dc2626;color:#fff;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:0.02em;cursor:pointer;transition:background-color 140ms;}.ds-btn-live:hover{background:#b91c1c;}.ds-btn-live:focus-visible{outline:2px solid #fff;outline-offset:3px;}.ds-live-dot{width:8px;height:8px;border-radius:999px;background:#fff;opacity:0.8;}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Recessed field with a label above; focus shifts the border to blue.",
+      "html": "<label class=\"ds-field\"><span>Find team</span><input class=\"ds-input\" placeholder=\"Ravens, Hornets…\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:5px;font-family:'Schibsted Grotesk', -apple-system, sans-serif;}.ds-field>span{font-size:0.78125rem;font-weight:500;color:#cbd5e1;}.ds-input{min-height:38px;padding:0 10px;border-radius:2px;border:1px solid rgba(241,245,249,0.24);background:#0b0e13;color:#f1f5f9;font:inherit;font-size:0.90625rem;transition:border-color 140ms;}.ds-input::placeholder{color:#8b99ae;}.ds-input:focus{outline:none;border-color:#5cb0ff;}"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "chip",
+      "refersTo": "tab",
+      "description": "Filters and view switches on a recessed track; active fills blue.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-active\">Box score</button><button class=\"ds-tab\">Play-by-play</button></div>",
+      "css": ".ds-tabs{display:inline-flex;gap:2px;padding:2px;background:#0b0e13;border:1px solid rgba(241,245,249,0.12);border-radius:2px;}.ds-tab{min-height:34px;padding:0 12px;border:0;border-radius:2px;background:transparent;color:#8b99ae;font-family:'Schibsted Grotesk', -apple-system, sans-serif;font-size:0.84375rem;font-weight:500;cursor:pointer;transition:background-color 140ms,color 140ms;}.ds-tab:hover{color:#f1f5f9;}.ds-tab-active,.ds-tab-active:hover{background:#0b6bcb;color:#f8fafc;}.ds-tab:focus-visible{outline:2px solid #5cb0ff;outline-offset:2px;}"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Sticky 56px bar with crest, wordmark and underline-on-hover links.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-brand\"><span class=\"ds-crest\"></span>iGames<span class=\"ds-org\">iAcademy</span></span><span class=\"ds-links\"><a class=\"ds-link ds-link-active\" href=\"#\">Games</a><a class=\"ds-link\" href=\"#\">Players</a></span></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 20px;background:#161b22;border-bottom:1px solid rgba(241,245,249,0.12);font-family:'Schibsted Grotesk', -apple-system, sans-serif;color:#f1f5f9;}.ds-brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:1.125rem;letter-spacing:-0.03em;}.ds-crest{width:30px;height:30px;border-radius:2px;background:#f8fafc;}.ds-org{padding-left:8px;border-left:1px solid rgba(241,245,249,0.24);font-size:0.78125rem;font-weight:400;letter-spacing:0;color:#8b99ae;}.ds-links{display:flex;gap:20px;}.ds-link{position:relative;display:inline-flex;align-items:center;height:56px;color:#8b99ae;text-decoration:none;font-size:0.90625rem;font-weight:500;transition:color 140ms;}.ds-link::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#f1f5f9;transform:scaleX(0);transform-origin:left;transition:transform 140ms cubic-bezier(0.2,0.8,0.2,1);}.ds-link:hover{color:#f1f5f9;}.ds-link:hover::after{transform:scaleX(1);}.ds-link-active{color:#f1f5f9;}.ds-link-active::after{background:#5cb0ff;transform:scaleX(1);}.ds-link:focus-visible{outline:2px solid #5cb0ff;outline-offset:2px;}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat container: surface tone, hairline border, raised header strip.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\">Official scoreboard <span class=\"ds-badge\"><span class=\"ds-dot\"></span>Live</span></header><div class=\"ds-panel-body\"><span>Ravens</span><span class=\"ds-score\">39</span></div></section>",
+      "css": ".ds-panel{background:#161b22;border:1px solid rgba(241,245,249,0.12);border-radius:2px;font-family:'Schibsted Grotesk', -apple-system, sans-serif;color:#f1f5f9;min-width:260px;}.ds-panel-head{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#1e2530;border-bottom:1px solid rgba(241,245,249,0.12);font-weight:500;}.ds-panel-body{display:flex;justify-content:space-between;align-items:baseline;padding:16px;}.ds-score{font-family:'JetBrains Mono', ui-monospace, monospace;font-variant-numeric:tabular-nums;font-size:2rem;font-weight:600;}.ds-badge{display:inline-flex;align-items:center;gap:6px;font-size:0.78125rem;font-weight:600;color:#fda4af;}.ds-dot{width:7px;height:7px;border-radius:999px;background:#f43f5e;}"
+    },
+    {
+      "name": "Standout Card",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Player highlight with a 3px team-color top rule and a condensed headline figure.",
+      "html": "<article class=\"ds-standout\" style=\"--team-color:#2f5fd0\"><span class=\"ds-eyebrow\">LEADING SCORER</span><div class=\"ds-standout-row\"><span><span class=\"ds-jersey\">#3</span> Marcus Cole</span><span class=\"ds-pts\">14</span></div></article>",
+      "css": ".ds-standout{display:flex;flex-direction:column;gap:18px;padding:18px;background:#161b22;border:1px solid rgba(241,245,249,0.12);border-top:3px solid var(--team-color);border-radius:2px;color:#f0ebe1;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;min-width:260px;}.ds-eyebrow{font-size:0.7rem;letter-spacing:0.14em;color:#8b99ae;}.ds-standout-row{display:flex;justify-content:space-between;align-items:flex-end;}.ds-jersey{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:22px;padding:0 5px;border-radius:2px;background:var(--team-color);color:#f8fafc;font-family:'JetBrains Mono', ui-monospace, monospace;font-size:0.78125rem;font-weight:600;font-variant-numeric:tabular-nums;}.ds-pts{font-family:'Big Shoulders Display','Arial Narrow',sans-serif;font-size:3rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Arena Broadcast",
+    "overview": "iGames looks like a live sports broadcast running in a school gym. The set is dark charcoal-slate, every edge is a crisp 1px hairline, corners are cut almost square, and nothing floats on a shadow. Color is telemetry: blue marks the one action, red means on air, amber is the clock, green means on court. The numbers do the shouting, in tabular figures that never jitter as the clock runs.\n\nThe system speaks in two registers on one set. **Operate** surfaces (console, scorer phones, admin, big-screen board) are dense and fast: Schibsted Grotesk for words, JetBrains Mono for data, a compact type scale and large, confident touch targets for decisions made under game pressure. **Public story** surfaces (the landing page and players) switch to an event-program voice: condensed athletic headlines in Big Shoulders Display, Atkinson Hyperlegible for reading, warm program ink on dark, and a faint film grain. Both registers share the same base colors, hairlines, corners and signals, so they read as one broadcast.\n\nThe ISO bear crest in `public/iso.jpg` is the official mark. It appears unaltered in the nav (on a light 2px-rounded tile) and as a low-contrast watermark behind the landing hero.",
+    "keyCharacteristics": [
+      "Dark charcoal-slate base with no pure black anywhere.",
+      "1px hairlines and 2px corners; no drop shadows.",
+      "Color is reserved for state: action, live, clock, on court, bonus.",
+      "Tabular numerals for every score, clock and stat column.",
+      "Two type registers (operate and story) on one shared palette.",
+      "Controls tuned for quick, confident taps."
+    ],
+    "rules": [
+      {
+        "name": "The Telemetry Rule",
+        "section": "colors",
+        "body": "A color other than a neutral appears only when it reports state: an action, live, the clock, on court, bonus or a team. Decoration never gets a signal color."
+      },
+      {
+        "name": "The No Pure Black Rule",
+        "section": "colors",
+        "body": "The darkest value is Arena Well (#0b0e13). Never #000."
+      },
+      {
+        "name": "The Steady Numbers Rule",
+        "section": "typography",
+        "body": "Every score, clock and stat uses tabular figures (`font-variant-numeric: tabular-nums`). Digits never shift width as values change."
+      },
+      {
+        "name": "The Two Registers Rule",
+        "section": "typography",
+        "body": "Operate surfaces use the grotesk and mono; public story surfaces use the condensed gothic and Atkinson Hyperlegible. Don't mix them on one surface."
+      },
+      {
+        "name": "The Flat Set Rule",
+        "section": "elevation",
+        "body": "Surfaces never float. To separate a layer, step its tone or add a hairline; don't add a shadow."
+      },
+      {
+        "name": "The Razor Corner Rule",
+        "section": "shapes",
+        "body": "Corners stay at 2px. A softly rounded card reads like a generic app, not a broadcast."
+      }
+    ],
+    "dos": [
+      "**Do** use tabular figures for every score, clock and stat.",
+      "**Do** separate layers with tone steps and 1px hairlines.",
+      "**Do** keep corners at 2px.",
+      "**Do** reserve signal colors for state: blue for action, red for live, amber for the clock and bonus, green for on court.",
+      "**Do** take team colors from game data.",
+      "**Do** keep touch targets at 44px or larger on phones and courtside screens.",
+      "**Do** give every scroll-driven chapter a static fallback under `prefers-reduced-motion`.",
+      "**Do** show the ISO crest unaltered."
+    ],
+    "donts": [
+      "**Don't** add drop shadows or glows to lift surfaces.",
+      "**Don't** use pure black (#000) or pure white page backgrounds.",
+      "**Don't** use rounded, soft cards beyond 3px.",
+      "**Don't** use a signal color as decoration.",
+      "**Don't** mix the operate type pair (Schibsted Grotesk and JetBrains Mono) with the story pair (Big Shoulders Display and Atkinson Hyperlegible) on one surface.",
+      "**Don't** recolor, crop or restyle the ISO crest."
+    ]
+  }
+}
