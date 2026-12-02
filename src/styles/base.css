@@ -115,20 +115,21 @@ a,
   width: min(100% - 2 * var(--gut), var(--wrap-max));
   height: 100%;
   margin-inline: auto;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: var(--s-4);
 }
 
 .brand-mark {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   min-height: 44px;
   gap: 10px;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
@@ -159,61 +160,133 @@ a,
   border-left: 1px solid var(--p-line-strong);
 }
 
+/* Centred words (nav-centre): brand on the left line, account and live state on the right. */
 .nav-links {
   display: flex;
   align-items: center;
-  gap: var(--s-5);
+  justify-self: center;
+  gap: var(--s-6);
 }
 
-.nav-link {
+.nav-link,
+.nav-word {
   position: relative;
   display: inline-flex;
   align-items: center;
   height: var(--nav-h);
   padding: 0 2px;
-  font-size: var(--t-body);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9375rem;
   font-weight: 500;
   color: var(--p-muted);
   white-space: nowrap;
-  transition: color var(--m-in) var(--m-ease);
+  cursor: pointer;
+  transition: color 150ms var(--m-ease);
 }
 
-.nav-link::after {
+.nav-word {
+  height: 44px;
+}
+
+/* Hover draws a 1px line 4px under the word, left to right. */
+.nav-text {
+  padding-bottom: 4px;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
+  transition: background-size 150ms var(--m-ease);
+}
+
+.nav-link:hover,
+.nav-word:hover,
+.nav-link.active {
+  color: var(--p-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover .nav-text,
+  .nav-word:hover .nav-text {
+    background-size: 100% 1px;
+  }
+}
+
+.nav-link:focus-visible,
+.nav-word:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The current page: a 2px bar under its word, on the bar's bottom hairline. */
+.nav-link.active::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: var(--p-ink);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--m-in) var(--m-ease);
-}
-
-.nav-link:hover {
-  color: var(--p-ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .nav-link:hover::after {
-    transform: scaleX(1);
-  }
-}
-
-.nav-link.active {
-  color: var(--p-ink);
-}
-
-.nav-link.active::after {
   background: var(--p-accent-text);
-  transform: scaleX(1);
+}
+
+.nav-link.active .nav-text {
+  background-size: 0 1px;
 }
 
 .nav-right {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  justify-self: end;
+  gap: var(--s-5);
+}
+
+/* Live chip: the game in progress, with its score, from any page that is not already about it. */
+.nav-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(244, 63, 94, 0.42);
+  border-radius: var(--r-sm);
+  background: var(--sig-live-soft);
+  color: var(--sig-live-ink);
+  font-size: var(--t-label);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 150ms var(--m-ease), border-color 150ms var(--m-ease);
+}
+
+.nav-live:hover {
+  border-color: var(--sig-live);
+  background: rgba(244, 63, 94, 0.26);
+}
+
+.nav-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--sig-live);
+  animation: navLivePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes navLivePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.nav-live-label {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.nav-live-score {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--p-ink);
+}
+
+/* Menu button and sheet: phones only (shown in the 768px block). */
+.nav-toggle,
+.nav-sheet {
+  display: none;
 }
 
 .page-main {
@@ -763,51 +836,145 @@ a,
   border: 0;
 }
 
-.nav-mobile-meta,
-.mobile-dock {
-  display: none;
+@keyframes navSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (max-width: 768px) {
-  :root {
-    --nav-h: 46px;
-  }
   .top-nav {
     padding-top: env(safe-area-inset-top);
     height: calc(var(--nav-h) + env(safe-area-inset-top));
   }
-  .nav-right,
+  .top-nav-inner {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
   .nav-links,
+  .nav-account,
   .brand-org {
     display: none;
   }
-  .nav-mobile-meta {
-    display: inline-flex;
-    align-items: center;
+  .nav-right {
     gap: var(--s-2);
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    color: var(--p-muted);
   }
-  .nav-mobile-board {
+  .nav-live {
+    min-height: 44px;
+  }
+
+  /* 44x44 menu button in the secondary button's look; its bars turn into a cross when open. */
+  .nav-toggle {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
-    padding: 0 4px;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--p-line-strong);
+    border-radius: var(--r-btn);
+    background: transparent;
+    color: var(--p-ink);
+    cursor: pointer;
+    transition: background-color 150ms var(--m-ease), border-color 150ms var(--m-ease);
+  }
+  .nav-toggle:active {
+    background: var(--p-raised);
+  }
+  .nav-toggle-bars,
+  .nav-toggle-bars::before,
+  .nav-toggle-bars::after {
+    position: absolute;
+    left: 50%;
+    width: 18px;
+    height: 2px;
+    margin-left: -9px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 200ms var(--m-ease-enter), opacity 120ms linear;
+  }
+  .nav-toggle-bars {
+    top: 50%;
+    margin-top: -1px;
+  }
+  .nav-toggle-bars::before,
+  .nav-toggle-bars::after {
+    content: '';
+    left: 0;
+    margin-left: 0;
+  }
+  .nav-toggle-bars::before {
+    transform: translateY(-6px);
+  }
+  .nav-toggle-bars::after {
+    transform: translateY(6px);
+  }
+  .nav-toggle[aria-expanded='true'] {
+    border-color: var(--p-ink);
+  }
+  .nav-toggle[aria-expanded='true'] .nav-toggle-bars {
+    background: transparent;
+  }
+  .nav-toggle[aria-expanded='true'] .nav-toggle-bars::before {
+    transform: rotate(45deg);
+  }
+  .nav-toggle[aria-expanded='true'] .nav-toggle-bars::after {
+    transform: rotate(-45deg);
+  }
+
+  /* Full-screen sheet under the bar: 56px rows, closes on any tap. */
+  .nav-sheet {
+    position: fixed;
+    inset: calc(var(--nav-h) + env(safe-area-inset-top)) 0 0;
+    z-index: 39;
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--p-bg);
+    animation: navSheetIn 200ms var(--m-ease-enter) both;
+  }
+  .nav-sheet-inner {
+    width: min(100% - 2 * var(--gut), var(--wrap-max));
+    margin-inline: auto;
+    padding: var(--s-2) 0 calc(var(--s-6) + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+  }
+  .nav-sheet-link {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--p-line);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--p-ink);
+    transition: color 150ms var(--m-ease);
+  }
+  .nav-sheet-link.active {
+    color: var(--p-accent-text);
+  }
+  .nav-sheet-link:active {
     color: var(--p-secondary);
-    text-transform: uppercase;
   }
-  .top-nav-inner {
-    gap: var(--s-3);
+  .nav-sheet-foot {
+    display: flex;
+    padding-top: var(--s-4);
   }
-  .brand-mark {
+  .nav-sheet-foot .nav-word {
+    height: 56px;
+    padding-inline: 0;
     font-size: 1rem;
-    gap: 8px;
   }
-  .brand-crest {
-    width: 24px;
-    height: 24px;
-  }
+
   .btn,
   .tab-btn {
     min-height: 44px;
@@ -824,50 +991,16 @@ a,
   .page-main {
     padding: var(--s-4) 0 var(--s-6);
   }
-  .app-shell {
-    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-live-dot,
+  .nav-sheet {
+    animation: none;
   }
-  /* Crisp Typographic iPhone Dock — zero generic icon bloat */
-  .mobile-dock {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 60;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    background: var(--p-well);
-    border-top: 1px solid var(--p-line-strong);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .mobile-dock-link {
-    position: relative;
-    min-height: 46px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    color: var(--p-muted);
-    border-right: 1px solid var(--p-line);
-    transition: color var(--m-in) var(--m-ease), background-color var(--m-in) var(--m-ease);
-  }
-  .mobile-dock-link:last-child {
-    border-right: 0;
-  }
-  .mobile-dock-link.active {
-    color: #f0ebe1;
-    background: var(--p-surface);
-  }
-  .mobile-dock-link.active::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: #e11d48;
+  .nav-toggle-bars,
+  .nav-toggle-bars::before,
+  .nav-toggle-bars::after {
+    transition: none;
   }
 }
