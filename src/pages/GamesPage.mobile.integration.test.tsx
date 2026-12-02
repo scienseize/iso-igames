@@ -109,7 +109,7 @@ test('phone scroll and quarter buttons keep the visible panel and shot chart in 
   expect(chart.querySelectorAll('.shot-mark')).toHaveLength(8)
 })
 
-test('phone scroll applies swish hysteresis and deals then clears the standout deck', async () => {
+test('phone scroll applies swish hysteresis and deals the standout deck and keeps it', async () => {
   const { container, scrollAt } = await renderPhone(SEED_IDS.games.live)
   const origin = container.querySelector<HTMLElement>('.story-origin-track')!
   const deck = container.querySelector<HTMLElement>('.story-standouts-track')!
@@ -136,10 +136,8 @@ test('phone scroll applies swish hysteresis and deals then clears the standout d
   expect(cards[2]).toBe(0)
   scrollAt('standouts', 0.7)
   expect(deck.style.getPropertyValue('--c2')).toBe('1.0000')
-  expect(deck.style.getPropertyValue('--st-punch-op')).toBe('0.0000')
   scrollAt('standouts', 0.95)
-  expect(deck.style.getPropertyValue('--st-cards-exit')).toBe('0.0000')
-  expect(deck.style.getPropertyValue('--st-punch-op')).toBe('1.0000')
+  expect(deck.style.getPropertyValue('--c2')).toBe('1.0000') // the deck stays dealt to the end
 })
 
 test('phone scroll stamp resets its idle delay and stays hidden near the finale', async () => {

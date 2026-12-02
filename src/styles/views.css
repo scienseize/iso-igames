@@ -3044,6 +3044,7 @@
   letter-spacing: -0.02em;
   color: #f0ebe1;
   padding-bottom: 3px;
+  text-wrap: balance;
 }
 
 .story-serif-title em {
@@ -3922,6 +3923,32 @@
   font-size: var(--t-small);
 }
 
+/* 44px-tall text links: underline the words, not the bottom of the hit area. */
+.story-ops-links .link {
+  border-bottom: 0;
+  text-decoration: underline 1px var(--p-line-strong);
+  text-underline-offset: 5px;
+  transition: color var(--m-in) var(--m-ease), text-decoration-color var(--m-in) var(--m-ease);
+}
+
+.story-ops-links .link:hover {
+  text-decoration-color: var(--p-accent-text);
+}
+
+.story-canvas ::selection {
+  background: rgba(92, 176, 255, 0.32);
+  color: #fff;
+}
+
+@media (pointer: coarse) {
+  .story-ops-links {
+    gap: 0 14px;
+  }
+  .story-ops-links .link {
+    min-height: 44px;
+  }
+}
+
 /* ============================================================================
    CHAPTER 7: PAST GAMES ARCHIVE & BAM83 HOVERABLE FINALE
    ============================================================================ */
@@ -4017,6 +4044,7 @@
 
 .finale-hint {
   margin: 0;
+  text-wrap: balance;
   font-size: 0.7rem;
   letter-spacing: 0.14em;
   color: var(--p-muted);
@@ -4552,11 +4580,6 @@
   will-change: transform, opacity;
 }
 
-.standouts-parallax-grid {
-  opacity: var(--st-cards-exit, 1);
-  will-change: opacity;
-}
-
 .standout-wave {
   will-change: transform, opacity;
   transition: border-color 180ms var(--m-ease), background-color 180ms var(--m-ease);
@@ -4580,32 +4603,6 @@
 .standout-wave:hover {
   border-color: var(--p-line-strong);
   background: var(--p-raised);
-}
-
-.standouts-punchline {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  opacity: var(--st-punch-op, 0);
-  transform: translate3d(0, calc((1 - var(--st-punch-op, 0)) * 20px), 0);
-  will-change: transform, opacity;
-}
-
-.standouts-punch-sub {
-  font-family: var(--font-home-body);
-  font-style: italic;
-  font-size: clamp(0.98rem, 1.45vw, 1.18rem);
-  color: var(--p-muted);
-}
-
-.standouts-punch-big {
-  font-family: var(--font-headline);
-  font-weight: 700;
-  font-size: clamp(1.85rem, 3.8vw, 3.2rem);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  color: #f0ebe1;
 }
 
 /* 6. Closing Leaders Curtain: Intersection Clip-Mask Reveal + hintPulse */
@@ -4669,8 +4666,7 @@
   .origin-reveal-left,
   .origin-reveal-right,
   .standout-wave,
-  .standouts-hero-head,
-  .standouts-punchline {
+  .standouts-hero-head {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -6813,7 +6809,7 @@
   animation: none;
 }
 
-/* Quote-card field: cards pop in tilted, then clear for the punchline */
+/* Quote-card field: cards pop in tilted and stay */
 .standout-wave--0 { --tilt: -2deg; }
 .standout-wave--1 { --tilt: 1.5deg; }
 .standout-wave--2 { --tilt: -1deg; }
@@ -6826,10 +6822,6 @@
 }
 .standout-wave--2 {
   transform: translate3d(0, calc((1 - var(--c2, 1)) * 114px), 0) rotate(var(--tilt)) scale(calc(0.9 + var(--c2, 1) * 0.1));
-}
-
-.standouts-parallax-grid {
-  opacity: calc(0.45 + var(--st-cards-exit, 1) * 0.55);
 }
 
 /* ---------- Phones & tablets: same pinned flow, re-laid-out to fit one screen ---------- */
@@ -6942,7 +6934,7 @@
     overflow: hidden;
   }
 
-  /* Standouts: headline, card deck and punchline stack in one cell */
+  /* Standouts: headline and card deck stack in one cell */
   .standouts-stage-wrap {
     display: grid;
     height: 100%;
@@ -6950,8 +6942,7 @@
   }
 
   .standouts-hero-head,
-  .standouts-grid,
-  .standouts-punchline {
+  .standouts-grid {
     grid-area: 1 / 1;
   }
 
@@ -6983,12 +6974,8 @@
     transform: translate3d(0, calc((1 - var(--c2, 1)) * 70svh), 0) rotate(var(--tilt));
   }
 
-  .standouts-parallax-grid {
-    opacity: var(--st-cards-exit, 1);
-  }
-
   .standouts-hero-head {
-    opacity: calc(var(--st-head-op, 1) * var(--st-cards-exit, 1));
+    opacity: var(--st-head-op, 1);
   }
 }
 
@@ -7046,7 +7033,6 @@
 .story-serif-title em,
 .story-hero-title,
 .origin-italic-callout,
-.standouts-punch-big,
 .monument-figure,
 .story-hero-dock dd,
 .origin-metric-val,

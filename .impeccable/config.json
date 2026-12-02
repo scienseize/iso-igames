@@ -1,0 +1,22 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "geist",
+        "createdAt": "2026-12-02T07:40:20.334Z",
+        "reason": "Agent: Geist is the incumbent landing-hero small-text face (.story-canvas --font-landing), named in DESIGN.md's hero-matchup notes"
+      }
+    ]
+  }
+}

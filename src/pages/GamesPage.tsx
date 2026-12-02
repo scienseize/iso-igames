@@ -257,7 +257,7 @@ export function GamesPage() {
         }
       }
 
-      // 5. Pinned Standouts choreography (headline fades back -> 3 cards rise -> punchline)
+      // 5. Pinned Standouts choreography (headline fades back -> 3 cards rise and stay)
       const stTrack = standoutsTrackRef.current
       if (stTrack) {
         if (pinned) {
@@ -276,15 +276,10 @@ export function GamesPage() {
           const c0 = Math.max(0, Math.min(1, (p - 0.16) / 0.26))
           const c1 = Math.max(0, Math.min(1, (p - 0.28) / 0.26))
           const c2 = Math.max(0, Math.min(1, (p - 0.4) / 0.26))
-          // Subtle exit lift for punchline at p=0.78..0.96
-          const exitFade = 1 - Math.max(0, Math.min(1, (p - 0.78) / 0.16))
-          const punchOp = Math.max(0, Math.min(1, (p - 0.76) / 0.18))
 
           stTrack.style.setProperty('--c0', c0.toFixed(4))
           stTrack.style.setProperty('--c1', c1.toFixed(4))
           stTrack.style.setProperty('--c2', c2.toFixed(4))
-          stTrack.style.setProperty('--st-cards-exit', exitFade.toFixed(4))
-          stTrack.style.setProperty('--st-punch-op', punchOp.toFixed(4))
         } else {
           stTrack.style.setProperty('--st-p', '0.6')
           stTrack.style.setProperty('--st-head-op', '1')
@@ -292,8 +287,6 @@ export function GamesPage() {
           stTrack.style.setProperty('--c0', '1')
           stTrack.style.setProperty('--c1', '1')
           stTrack.style.setProperty('--c2', '1')
-          stTrack.style.setProperty('--st-cards-exit', '1')
-          stTrack.style.setProperty('--st-punch-op', '1')
         }
       }
 
@@ -705,7 +698,7 @@ export function GamesPage() {
             <div className="wrap origin-wrap">
               <header className="story-chapter-head story-origin-head">
                 <span className="story-eyebrow mono">
-                  01 · {isFinal ? 'THE OPENING NOTE' : 'HOW IT STARTED'}
+                  {isFinal ? 'THE OPENING NOTE' : 'HOW IT STARTED'}
                 </span>
                 <h2 id="origin-heading" className="story-serif-title">
                   {isFinal ? 'How the night began' : 'How the game unfolded'}
@@ -905,7 +898,7 @@ export function GamesPage() {
 
         {/* ====================================================================
             CHAPTER 5: PINNED SCROLL-CHOREOGRAPHED STANDOUTS STAGE (BAM83 QUOTES)
-            Headline commands screen -> fades back -> 3 cards rise staggered -> punchline
+            Headline commands screen -> fades back -> 3 cards rise staggered and stay
             ==================================================================== */}
         <section
           ref={standoutsTrackRef}
@@ -915,7 +908,7 @@ export function GamesPage() {
           <div className="story-standouts-sticky">
             <div className="wrap standouts-stage-wrap">
               <header className="story-chapter-head story-chapter-head--center standouts-hero-head">
-                <span className="story-eyebrow mono">03 · ON-COURT IMPACT</span>
+                <span className="story-eyebrow mono">ON-COURT IMPACT</span>
                 <h2 id="standouts-heading" className="story-serif-title story-serif-title--xl">
                   The ones who{' '}
                   <em>{isLive ? 'are setting the pace.' : isFinal ? 'sealed the night.' : 'lead the floor.'}</em>
@@ -985,15 +978,6 @@ export function GamesPage() {
                   </article>
                 ))}
               </div>
-
-              <div className="standouts-punchline" aria-hidden="true">
-                <span className="standouts-punch-sub">
-                  {isLive ? 'Every possession logged live courtside.' : 'Every bucket verified from the official log.'}
-                </span>
-                <span className="standouts-punch-big">
-                  {isLive ? 'The clock is still running.' : 'Now inspect the full sheet.'}
-                </span>
-              </div>
             </div>
           </div>
         </section>
@@ -1005,7 +989,7 @@ export function GamesPage() {
           <div className="wrap">
             <div className="story-ledger-head">
               <div>
-                <span className="story-eyebrow mono">04 · OFFICIAL EVENT LOG</span>
+                <span className="story-eyebrow mono">OFFICIAL EVENT LOG</span>
                 <h2 id="ledger-heading" className="story-serif-title story-serif-title--md">
                   Full box score & play-by-play
                 </h2>
