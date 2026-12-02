@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T07:59:03.348Z",
+  "generatedAt": "2026-12-02T08:07:52.649Z",
   "title": "Design System: iGames",
   "extensions": {
     "colorMeta": {
@@ -394,7 +394,7 @@
       },
       "hero-matchup": {
         "displayName": "Hero matchup",
-        "purpose": "The stacked face-off title in the landing hero, names in lifted team colors."
+        "purpose": "The team names over each side of the center court, in lifted team colors."
       },
       "story-body": {
         "displayName": "Story body",
