@@ -398,7 +398,6 @@ export function GamesPage() {
 
   const homeLeading = Boolean(game && game.home_points > game.away_points)
   const awayLeading = Boolean(game && game.away_points > game.home_points)
-  const leadingScore = game ? Math.max(game.home_points, game.away_points) : 0
   const margin = game ? Math.abs(game.home_points - game.away_points) : 0
   const winnerName = !game
     ? ''
@@ -479,11 +478,6 @@ export function GamesPage() {
                 } as React.CSSProperties
               }
             >
-              {/* Scroll-parallax ISO crest watermark */}
-              <div className="story-hero-watermark" aria-hidden="true">
-                <img src="/iso.jpg" alt="" className="story-hero-watermark-img" />
-              </div>
-
               <div className="wrap story-hero-inner">
                 <div className="story-hero-top hero-anim-1">
                   <div className="story-switcher-controls" role="region" aria-label="Game mode and past games switcher">
@@ -580,145 +574,128 @@ export function GamesPage() {
                   </div>
                 )}
 
-                <div className="story-hero-grid">
-                  <div className="story-hero-ledger hero-anim-2">
-                    <h1
-                      id="story-hero-title"
-                      className="story-hero-title"
-                      data-decided={isFinal && leadSide !== 'even' ? leadSide : undefined}
-                    >
-                      <span className="faceoff-team faceoff-team--home">{game.home_team.name}</span>{' '}
-                      <span className="story-hero-vs">vs</span>{' '}
-                      <span className="faceoff-team faceoff-team--away">{game.away_team.name}</span>
-                    </h1>
+                <div
+                  className="court hero-anim-2"
+                  style={{ '--home': game.home_team.color, '--away': game.away_team.color } as React.CSSProperties}
+                >
+                  <h1
+                    id="story-hero-title"
+                    className="story-hero-title court-names"
+                    data-decided={isFinal && leadSide !== 'even' ? leadSide : undefined}
+                  >
+                    <span className="court-name court-name--home">{game.home_team.name}</span>{' '}
+                    <span className="story-hero-vs">vs</span>{' '}
+                    <span className="court-name court-name--away">{game.away_team.name}</span>
+                  </h1>
 
+                  {(['home', 'away'] as const).map((side) => {
+                    const team = side === 'home' ? game.home_team : game.away_team
+                    const pts = side === 'home' ? game.home_points : game.away_points
+                    const leading = side === 'home' ? homeLeading : awayLeading
+                    return (
+                      <div key={side} className={`court-side court-side--${side}`}>
+                        <span
+                          className={`court-pts${leading ? ' leading' : ''}`}
+                          aria-label={isScheduled ? undefined : `${team.name} ${pts}`}
+                        >
+                          {isScheduled ? '—' : pts}
+                        </span>
+                        {!isScheduled && (
+                          <p className="court-meta">
+                            <span>Fouls {side === 'home' ? homeFouls : awayFouls}</span>
+                            <span>Timeouts {side === 'home' ? homeToLeft : awayToLeft}/{maxTo}</span>
+                            {(side === 'home' ? homeBonus : awayBonus) && <strong className="court-bonus">Bonus</strong>}
+                          </p>
+                        )}
+                      </div>
+                    )
+                  })}
+
+                  <div className="court-center">
+                    {/* The ISO crest sits where a court's logo is painted: inside the center circle */}
+                    <div className="story-hero-watermark" aria-hidden="true">
+                      <img src="/iso.jpg" alt="" className="story-hero-watermark-img" />
+                    </div>
+                    {!isFinal && (
+                      <span className="court-period">
+                        {isLive ? formatPeriod(currentPeriod, game.rules.periods) : 'Tipoff'}
+                      </span>
+                    )}
                     <div
-                      className="faceoff-tug"
-                      role="img"
-                      aria-label={tugLabel}
-                      data-lead={leadSide}
-                      style={{ '--home-share': `${homeShare.toFixed(2)}%` } as React.CSSProperties}
+                      className={`monument-figure${clockUrgent ? ' urgent' : ''}${isFinal ? ' final' : ''}`}
+                      aria-label={isLive ? `Game clock ${formatGameClock(clock.gameMs)}` : undefined}
                     >
-                      <span className="faceoff-tug-fill faceoff-tug-fill--home" />
-                      <span className="faceoff-tug-fill faceoff-tug-fill--away" />
-                      <span className="faceoff-tug-tag" aria-hidden="true">{tugTag}</span>
+                      {isLive ? formatGameClock(clock.gameMs) : isFinal ? 'Final' : 'VS'}
                     </div>
-                    <div className="story-hero-actions">
-                      {isLive ? (
-                        <button type="button" className="btn btn-live" onClick={() => setDashboardOpen(true)}>
-                          <span className="btn-live-dot" aria-hidden="true" />
-                          Watch live
-                        </button>
-                      ) : (
-                        <a href="#chapter-origin" className="btn btn-primary">
-                          {isFinal ? 'Read game recap ↓' : 'Preview matchup ↓'}
-                        </a>
-                      )}
-                      {isLive && <a href="#chapter-origin" className="link">Follow the plays ↓</a>}
-                      <Link to={`/games/${game.id}`} className="link">Full box score →</Link>
-                    </div>
-                  </div>
-
-                  <div className="story-scorecard hero-anim-3">
-                    <div className="story-scorecard-head">
-                      <span>Official scoreboard</span>
-                      <StatusBadge status={game.status} />
-                    </div>
-
-                    <div className="editorial-score-rows">
-                      <div
-                        className={`editorial-score-row${homeLeading ? ' leading' : ''}`}
-                        style={{ '--team-color': game.home_team.color } as React.CSSProperties}
-                      >
-                        <div className="editorial-team-block">
-                          <span className="editorial-team-bar" />
-                          <div>
-                            <span className="editorial-team-name">{game.home_team.name}</span>
-                            <span className="editorial-team-sub mono">
-                              HOME · PF {homeFouls} · TO {homeToLeft}/{maxTo}
-                              {homeBonus && <strong className="editorial-bonus"> BONUS</strong>}
-                              {isLive && clock.possession === 'home' && <strong className="editorial-poss"> ● POSS</strong>}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="editorial-team-pts">{isScheduled ? '—' : game.home_points}</span>
-                      </div>
-
-                      <div
-                        className={`editorial-score-row${awayLeading ? ' leading' : ''}`}
-                        style={{ '--team-color': game.away_team.color } as React.CSSProperties}
-                      >
-                        <div className="editorial-team-block">
-                          <span className="editorial-team-bar" />
-                          <div>
-                            <span className="editorial-team-name">{game.away_team.name}</span>
-                            <span className="editorial-team-sub mono">
-                              AWAY · PF {awayFouls} · TO {awayToLeft}/{maxTo}
-                              {awayBonus && <strong className="editorial-bonus"> BONUS</strong>}
-                              {isLive && clock.possession === 'away' && <strong className="editorial-poss"> ● POSS</strong>}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="editorial-team-pts">{isScheduled ? '—' : game.away_points}</span>
-                      </div>
-                    </div>
-
-                    <div className="story-hero-monument">
-                      <div className="monument-eyebrow mono">
-                        {isLive
-                          ? `${formatPeriod(currentPeriod, game.rules.periods)} · Game clock`
-                          : isFinal
-                            ? margin === 0
-                              ? 'Final score'
-                              : `${winnerName} win by ${margin}`
-                            : 'Scheduled tipoff'}
-                      </div>
-
-                      <div
-                        key={`${game.id}-${isLive ? 'live' : leadingScore}`}
-                        className={`monument-figure monument-glitch${clockUrgent ? ' urgent' : ''}${isFinal ? ' final' : ''}`}
-                        data-text={isLive ? formatGameClock(clock.gameMs) : isFinal ? String(leadingScore) : 'VS'}
-                        aria-label={isLive ? `Game clock ${formatGameClock(clock.gameMs)}` : isFinal ? `Leading score ${leadingScore}` : undefined}
-                      >
-                        {isLive ? formatGameClock(clock.gameMs) : isFinal ? leadingScore : 'VS'}
-                      </div>
-
-                      <div className="monument-caption mono">
-                        {isLive && (
-                          <span>
-                            Shot clock <strong className="monument-shot">{shotHidden ? '—' : formatShotClock(clock.shotMs)}</strong>
-                          </span>
-                        )}
-                        {!isScheduled && topScorer && topScorer.line.points > 0 && (
-                          <span>
-                            High scorer: #{topScorer.player.jersey_number} {topScorer.player.name} · {topScorer.line.points} pts
-                          </span>
-                        )}
-                        {isScheduled && (
-                          <span>
-                            {game.rules.periods} × {Math.round(game.rules.period_ms / 60_000)} min · {Math.round(game.rules.shot_ms / 1000)} sec shot clock
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    {isScheduled && <p className="story-tipoff">{formatDateLabel(game.scheduled_at)}</p>}
+                    <span className="court-caption">
+                      {isLive
+                        ? <>Shot <strong className="monument-shot">{shotHidden ? '—' : formatShotClock(clock.shotMs)}</strong></>
+                        : isFinal
+                          ? margin === 0 ? 'Tied at the buzzer' : `${winnerName} win by ${margin}`
+                          : formatDateLabel(game.scheduled_at)}
+                    </span>
+                    {isLive && clock.possession && (
+                      <span className="court-poss" data-side={clock.possession}>
+                        <span aria-hidden="true">{clock.possession === 'home' ? '◀' : '▶'}</span>
+                        <span className="sr-only">
+                          {(clock.possession === 'home' ? game.home_team : game.away_team).name} ball
+                        </span>
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                <dl className="story-hero-dock hero-anim-4" aria-label="Game highlights">
-                  <div>
-                    <dt>Lead changes</dt>
-                    <dd>{story.leadChanges}</dd>
+                <div
+                  className="faceoff-tug hero-anim-2"
+                  role="img"
+                  aria-label={tugLabel}
+                  data-lead={leadSide}
+                  style={{ '--home-share': `${homeShare.toFixed(2)}%` } as React.CSSProperties}
+                >
+                  <span className="faceoff-tug-fill faceoff-tug-fill--home" />
+                  <span className="faceoff-tug-fill faceoff-tug-fill--away" />
+                  <span className="faceoff-tug-tag" aria-hidden="true">{tugTag}</span>
+                </div>
+
+                <div className="story-hero-foot hero-anim-3">
+                  <div className="story-hero-actions">
+                    {isLive ? (
+                      <button type="button" className="btn btn-live" onClick={() => setDashboardOpen(true)}>
+                        <span className="btn-live-dot" aria-hidden="true" />
+                        Watch live
+                      </button>
+                    ) : (
+                      <a href="#chapter-origin" className="btn btn-primary">
+                        {isFinal ? 'Read game recap' : 'Preview matchup'}
+                      </a>
+                    )}
+                    {isLive && <a href="#chapter-origin" className="link">Follow the plays</a>}
+                    <Link to={`/games/${game.id}`} className="link">Full box score</Link>
                   </div>
-                  <div>
-                    <dt>Largest lead</dt>
-                    <dd>{story.largestLead.margin > 0 ? `+${story.largestLead.margin}` : '—'}</dd>
-                  </div>
-                  <div>
-                    <dt>Threes made</dt>
-                    <dd>{story.totalThrees}</dd>
-                  </div>
-                </dl>
+
+                  {!isScheduled && (
+                    <dl className="story-hero-dock" aria-label="Game highlights">
+                      {topScorer && topScorer.line.points > 0 && (
+                        <div>
+                          <dt>#{topScorer.player.jersey_number} {topScorer.player.name}, top scorer</dt>
+                          <dd>{topScorer.line.points}</dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>Lead changes</dt>
+                        <dd>{story.leadChanges}</dd>
+                      </div>
+                      <div>
+                        <dt>Largest lead</dt>
+                        <dd>{story.largestLead.margin > 0 ? `+${story.largestLead.margin}` : '—'}</dd>
+                      </div>
+                      <div>
+                        <dt>Threes</dt>
+                        <dd>{story.totalThrees}</dd>
+                      </div>
+                    </dl>
+                  )}
+                </div>
               </div>
             </section>
 

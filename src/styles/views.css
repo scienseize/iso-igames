@@ -2737,7 +2737,6 @@
 }
 
 .story-canvas {
-  --font-landing: Geist, system-ui, sans-serif;
   position: relative;
   background: var(--p-bg);
   color: #f0ebe1;
@@ -3084,29 +3083,7 @@
   padding-block: 32px;
   border-bottom: 1px solid var(--p-line);
   overflow: hidden;
-  background: #181818;
-  font-family: var(--font-landing);
-}
-
-.story-hero-watermark {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  mix-blend-mode: screen;
-  pointer-events: none;
-  user-select: none;
-}
-
-.story-hero-watermark-img {
-  width: clamp(320px, 56vmin, 640px);
-  height: auto;
-  object-fit: contain;
-  filter: grayscale(1) invert(1) contrast(1.15);
-  opacity: 0.075;
-  -webkit-mask-image: radial-gradient(circle at center, #000 58%, transparent 94%);
-  mask-image: radial-gradient(circle at center, #000 58%, transparent 94%);
+  background: var(--p-bg);
 }
 
 .story-hero-inner {
@@ -3127,16 +3104,212 @@
   border-bottom: 1px solid var(--p-line-strong);
 }
 
-.story-hero-grid {
+/* Center court, seen from the broadcast camera: home left, away right,
+   the half-court line between them and the clock inside the center circle. */
+.court {
+  --court-line: rgba(241, 245, 249, 0.16);
+  --circle: clamp(168px, 22vw, 300px);
+  --led: #ffb020;
+  position: relative;
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 48px;
+  grid-template-columns: minmax(0, 1fr) var(--circle) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: clamp(16px, 3vw, 48px);
+  row-gap: clamp(12px, 2vh, 24px);
+  text-align: center;
 }
 
-.story-hero-ledger {
-  min-width: 0;
+/* Half-court line */
+.court::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--court-line);
+}
+
+.story-hero .court-names {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: end;
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: clamp(2rem, 5vw, 4.5rem);
+  line-height: 0.9;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--p-ink);
+}
+
+.court-name {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 12px;
+  border-bottom: 6px solid var(--home);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.court-name--away {
+  border-bottom-color: var(--away);
+}
+
+.story-hero-vs {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  justify-self: center;
+  padding: 4px 8px;
+  background: var(--p-bg);
+  color: var(--p-muted);
+  font-family: var(--font-home-body);
+  font-size: 1rem;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.court-side {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.story-hero .court-pts {
+  font-family: var(--font-headline);
+  font-size: clamp(5rem, 16vw, 15rem);
+  line-height: 0.8;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-muted);
+}
+
+.story-hero .court-pts.leading {
+  color: var(--p-ink);
+}
+
+.court-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin: 0;
+  color: var(--p-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.court-bonus {
+  color: var(--sig-warn-ink);
+}
+
+.court-side--home {
+  grid-column: 1;
+}
+
+.court-side--away {
+  grid-column: 3;
+}
+
+.court-center {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: var(--circle);
+  aspect-ratio: 1;
+  border: 1px solid var(--court-line);
+  border-radius: 50%;
+  background: var(--p-bg);
+  overflow: hidden;
+}
+
+.court-center .story-hero-watermark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.court-center .story-hero-watermark-img {
+  width: 82%;
+  height: auto;
+  filter: grayscale(1) invert(1);
+  mix-blend-mode: screen;
+  opacity: 0.04;
+}
+
+.court-period,
+.court-caption,
+.court-poss {
+  position: relative;
+  color: var(--p-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.story-hero .court-period {
+  font-family: var(--font-headline);
+  font-size: 1.5rem;
+  line-height: 1.5rem;
+  font-weight: 800;
+  color: var(--p-ink);
+}
+
+.story-hero .monument-figure {
+  position: relative;
+  font-family: var(--font-headline);
+  font-size: clamp(2.75rem, 6vw, 5.5rem);
+  line-height: 0.9;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--led);
+}
+
+.story-hero .monument-figure.final {
+  color: var(--p-ink);
+}
+
+.story-hero .monument-figure.urgent,
+.monument-shot {
+  color: var(--sig-shot);
+}
+
+.court-caption {
+  max-width: 80%;
+  overflow-wrap: anywhere;
+}
+
+.court-poss {
+  color: var(--led);
+  font-size: 1.25rem;
+}
+
+.story-hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding-top: 16px;
+  padding-inline-end: 96px;
+  border-top: 1px solid var(--p-line-strong);
 }
 
 /* ---- Face-off: team colors, lifted so even a navy team reads on the dark stage ---- */
@@ -3152,56 +3325,22 @@
   }
 }
 
-.story-hero .story-hero-title {
-  margin: 0;
-  font-family: var(--font-headline);
-  font-size: clamp(2.75rem, 6.6vw, 6rem);
-  line-height: 0.9;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  overflow-wrap: break-word;
-  color: #f0ebe1;
-}
-
-.faceoff-team {
-  display: block;
-  text-wrap: balance;
-  transition: opacity 400ms var(--m-ease-enter);
-}
-
-.faceoff-team--home {
+/* Face-off: the names wear their lifted team colors; after the final the losing side steps back. */
+.story-hero .court-name--home {
   color: var(--home-ink);
 }
 
-.faceoff-team--away {
+.story-hero .court-name--away {
   color: var(--away-ink);
 }
 
-/* After the final buzzer, the losing side steps back. */
-.story-hero-title[data-decided='home'] .faceoff-team--away,
-.story-hero-title[data-decided='away'] .faceoff-team--home {
+.court-name {
+  transition: opacity 400ms var(--m-ease-enter);
+}
+
+.court-names[data-decided='home'] .court-name--away,
+.court-names[data-decided='away'] .court-name--home {
   opacity: 0.5;
-}
-
-.story-hero-vs {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-block: 0.16em 0.1em;
-  font-family: var(--font-home-body);
-  font-size: var(--t-h3);
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  color: var(--p-secondary);
-}
-
-.story-hero-vs::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--p-line-strong);
 }
 
 /* Tug-of-war bar: each side's share of the points, meeting at the seam. */
@@ -3314,19 +3453,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
-  margin-top: 24px;
-  font-size: 0.875rem;
+  gap: 12px 24px;
+  font-size: 0.9375rem;
   line-height: 1.25rem;
 }
 
 .story-hero-actions .btn {
   min-height: 44px;
-  padding: 8px 12px;
-  font-family: inherit;
+  padding: 8px 16px;
   font-size: 1rem;
   line-height: 1.5rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .story-hero-actions .link,
@@ -3365,43 +3502,6 @@
   transform: translateY(1px);
 }
 
-.story-scorecard {
-  min-width: 0;
-  padding: 24px;
-  border: 1px solid var(--p-line-strong);
-  border-radius: var(--r-sm);
-  background: #1f1f1f;
-}
-
-.story-scorecard-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 12px;
-  color: var(--p-secondary);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
-}
-
-.editorial-score-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
-  border-top: 1px solid var(--p-line-strong);
-}
-
-.editorial-team-block {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
 .editorial-team-bar {
   width: 4px;
   height: 32px;
@@ -3409,118 +3509,18 @@
   flex-shrink: 0;
 }
 
-.story-hero .editorial-team-name {
-  display: block;
-  font-family: inherit;
-  font-size: 1.125rem;
-  line-height: 1.75rem;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.editorial-team-sub {
-  display: block;
-  color: var(--p-muted);
-  font-size: 0.75rem;
-  line-height: 1rem;
-}
-
-.editorial-bonus {
-  color: var(--sig-warn-ink);
-}
-
-.editorial-poss {
-  color: var(--sig-clock);
-}
-
-.story-hero .editorial-team-pts {
-  color: var(--p-secondary);
-  font-family: inherit;
-  font-size: 2.25rem;
-  line-height: 2.5rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.05em;
-}
-
-.editorial-score-row.leading .editorial-team-pts {
-  color: #fff;
-}
-
-.story-hero-monument {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end;
-  gap: 4px 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--p-line-strong);
-}
-
-.monument-eyebrow {
-  grid-column: 1 / -1;
-  color: var(--p-secondary);
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 500;
-}
-
-.story-hero .monument-figure {
-  justify-self: start;
-  font-family: inherit;
-  font-size: 3rem;
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
-
-.story-hero .monument-figure.urgent,
-.monument-shot {
-  color: var(--sig-shot);
-}
-
-.monument-caption {
-  display: grid;
-  gap: 4px;
-  color: var(--p-secondary);
-  font-size: 0.75rem;
-  line-height: 1rem;
-  overflow-wrap: anywhere;
-}
-
-.story-tipoff {
-  margin: 8px 0 0;
-  color: var(--p-secondary);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-
 .story-hero-dock {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
   margin: 0;
-  padding-top: 16px;
-  padding-inline-end: 96px;
-  border-top: 1px solid var(--p-line-strong);
 }
 
 .story-hero-dock > div {
   display: flex;
-  flex-wrap: wrap;
   flex-direction: row-reverse;
-  justify-content: flex-end;
   align-items: baseline;
-  gap: 4px 12px;
-  padding-inline: 16px;
-}
-
-.story-hero-dock > div:first-child {
-  padding-inline-start: 0;
-}
-
-.story-hero-dock > div + div {
-  border-inline-start: 1px solid var(--p-line-strong);
+  gap: 8px;
 }
 
 .story-hero-dock dt {
@@ -3531,10 +3531,10 @@
 
 .story-hero .story-hero-dock dd {
   margin: 0;
-  font-family: inherit;
-  font-size: 1.5rem;
+  font-family: var(--font-headline);
+  font-size: 1.75rem;
   line-height: 2rem;
-  font-weight: 600;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4316,9 +4316,6 @@
   .standouts-grid {
     grid-template-columns: 1fr;
   }
-  .story-hero-grid {
-    gap: 24px;
-  }
 }
 
 @media (max-width: 640px) {
@@ -4643,49 +4640,6 @@
   animation: heroRise 640ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
 }
 
-.story-hero-watermark {
-  transform: translate3d(0, calc(var(--hero-p, 0) * -90px), 0) scale(calc(1 + var(--hero-p, 0) * 0.08));
-  will-change: transform;
-}
-
-.monument-glitch {
-  position: relative;
-  display: inline-block;
-}
-
-.monument-glitch::before,
-.monument-glitch::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-}
-
-.monument-glitch::before {
-  color: #f43f5e;
-  animation: glitchRed 6.5s infinite;
-}
-
-.monument-glitch::after {
-  color: #38bdf8;
-  animation: glitchBlue 6.5s infinite;
-}
-
-@keyframes glitchRed {
-  0%, 92%, 100% { opacity: 0; transform: translate(0, 0); }
-  93% { opacity: 0.55; transform: translate(-4px, -1px); clip-path: inset(12% 0 58% 0); }
-  94.5% { opacity: 0.4; transform: translate(3px, 1px); clip-path: inset(62% 0 14% 0); }
-  96% { opacity: 0; transform: translate(0, 0); }
-}
-
-@keyframes glitchBlue {
-  0%, 92%, 100% { opacity: 0; transform: translate(0, 0); }
-  93.2% { opacity: 0.5; transform: translate(4px, 1px); clip-path: inset(48% 0 22% 0); }
-  95% { opacity: 0.35; transform: translate(-3px, -1px); clip-path: inset(16% 0 60% 0); }
-  96.2% { opacity: 0; transform: translate(0, 0); }
-}
-
 /* 2. Marquee Pause Control */
 .story-marquee {
   position: relative;
@@ -4982,8 +4936,6 @@
     display: none;
   }
   .story-canvas::before,
-  .monument-glitch::before,
-  .monument-glitch::after,
   .shot-dot-pop,
   .quarter-story-col,
   .quarters-bg-num,
@@ -5952,38 +5904,43 @@
   .story-hero {
     padding-block: 16px 24px;
   }
-  .story-hero-inner,
-  .story-hero-grid {
+  .story-hero-inner {
     gap: 16px;
   }
-  .story-hero-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .court {
+    --circle: 128px;
+    column-gap: 8px;
   }
-  .story-hero .story-hero-title {
-    font-size: clamp(2.5rem, 12.5vw, 3.5rem);
+  /* Each name gets a third of the phone: scale it to fit and break only between words. */
+  .story-hero .court-names {
+    font-size: clamp(1.25rem, 6.4vw, 2rem);
+  }
+  .court-name {
+    overflow-wrap: break-word;
+  }
+  .court-meta {
+    flex-direction: column;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+  .story-hero .court-period {
+    font-size: 1.125rem;
+    line-height: 1.25rem;
   }
   .faceoff-tug {
-    margin-block: 20px;
+    margin-block: 4px;
   }
-  .story-hero-actions {
-    display: grid;
-    grid-template-columns: repeat(2, max-content);
-    margin-top: 12px;
+  .court-period,
+  .court-caption {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+  .story-hero-foot {
+    padding-inline-end: 64px;
   }
   .story-hero-actions .btn {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-  .story-scorecard {
-    padding: 12px 16px;
-  }
-  .story-hero-dock > div {
-    flex-direction: column-reverse;
-    align-items: start;
-    padding-inline: 8px;
-  }
-  .story-hero-dock {
-    padding-inline-end: 64px;
+    flex-basis: 100%;
+    justify-content: center;
   }
   .detail-utility-bar {
     flex-direction: column;
@@ -7425,8 +7382,6 @@
 .story-serif-title em,
 .story-hero-title,
 .origin-italic-callout,
-.editorial-team-name,
-.editorial-team-pts,
 .monument-figure,
 .story-hero-dock dd,
 .origin-metric-val,
