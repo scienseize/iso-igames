@@ -104,6 +104,7 @@ export function GamesPage() {
   const originTrackRef = useRef<HTMLElement | null>(null)
   const quarterTrackRef = useRef<HTMLElement | null>(null)
   const standoutsTrackRef = useRef<HTMLElement | null>(null)
+  const taglineRef = useRef<HTMLHeadingElement | null>(null)
   const archiveSectionRef = useRef<HTMLElement | null>(null)
   const finaleRef = useRef<HTMLElement | null>(null)
   const stampRef = useRef<HTMLDivElement | null>(null)
@@ -294,7 +295,14 @@ export function GamesPage() {
         }
       }
 
-      // 6. Floating scroll badge: gone once the finale is near, otherwise hidden while scrolling
+      // 6. Reveal the tagline as its heading moves from the bottom toward the center.
+      const tagline = taglineRef.current
+      if (tagline && pinned) {
+        const progress = (vh * 0.88 - tagline.getBoundingClientRect().top) / (vh * 0.48)
+        tagline.style.setProperty('--tagline-p', String(Math.max(0, Math.min(1, progress))))
+      }
+
+      // 7. Floating scroll badge: gone once the finale is near, otherwise hidden while scrolling.
       const stamp = stampRef.current
       if (stamp) {
         const finaleTop = finaleRef.current?.getBoundingClientRect().top ?? Infinity
@@ -473,26 +481,10 @@ export function GamesPage() {
               </div>
 
               <div className="wrap story-hero-inner">
-                {/* Top Hero Utility Rail: Live Status + Integrated Past Games Switcher */}
                 <div className="story-hero-top hero-anim-1">
-                  <div className="story-org-lockup">
-                    <img src="/iso.jpg" alt="ISO — iGames organizer emblem" className="story-org-crest" />
-                    <div className="story-org-meta mono">
-                      <span>iGAMES</span>
-                      <span className="story-org-sub">ORGANIZED BY ISO</span>
-                    </div>
-                  </div>
-
-                  <div className="story-hero-pills">
-                    <StatusBadge status={game.status} />
-                    <span className="story-clock-chip mono">
-                      {isLive
-                        ? `${formatPeriod(currentPeriod, game.rules.periods)} · SHOT ${shotHidden ? '—' : formatShotClock(clock.shotMs)}`
-                        : isFinal
-                          ? `FINAL · ${formatPeriod(game.period, game.rules.periods)}`
-                          : formatDateLabel(game.scheduled_at)}
-                    </span>
-                  </div>
+                  <p className="story-hero-kicker">
+                    iAcademy basketball <span aria-hidden="true">/</span> Organized by ISO
+                  </p>
 
                   <div className="story-switcher-controls" role="region" aria-label="Game mode and past games switcher">
                     {liveGame && liveGame.id !== game.id && (
@@ -519,7 +511,9 @@ export function GamesPage() {
                     <button
                       type="button"
                       className="switcher-pill switcher-pill--ghost"
-                      onClick={() => archiveSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                      onClick={() => archiveSectionRef.current?.scrollIntoView({
+                        behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+                      })}
                     >
                       Schedule
                     </button>
@@ -531,9 +525,9 @@ export function GamesPage() {
                     <div className="story-drawer-inner">
                       <div className="story-drawer-head">
                         <div>
-                          <span className="story-eyebrow">SWITCH UNFOLD</span>
+                          <span className="story-eyebrow">Choose a game</span>
                           <p className="story-drawer-sub">
-                            Pick the live matchup or any completed game to unfold its full quarter-by-quarter recap from the top.
+                            Switch to a live score, a game recap, or an upcoming matchup.
                           </p>
                         </div>
                         <button
@@ -577,7 +571,7 @@ export function GamesPage() {
                                   <strong className="mono">{g.status === 'scheduled' ? '—' : g.away_points}</strong>
                                 </div>
                               </div>
-                              {selected && <span className="drawer-current-tag mono">CURRENTLY UNFOLDING</span>}
+                              {selected && <span className="drawer-current-tag mono">Viewing now</span>}
                             </button>
                           )
                         })}
@@ -587,11 +581,39 @@ export function GamesPage() {
                 )}
 
                 <div className="story-hero-grid">
-                  {/* Left: Editorial Matchup Headline + Hairline Score Ledger */}
                   <div className="story-hero-ledger hero-anim-2">
                     <h1 id="story-hero-title" className="story-hero-title">
                       {game.home_team.name} <span className="story-hero-vs">vs</span> {game.away_team.name}
                     </h1>
+                    <p className="story-hero-summary">
+                      {isLive
+                        ? 'Follow the live score, game clock, and every play from courtside.'
+                        : isFinal
+                          ? 'See where the game turned, from the opening basket to the final score.'
+                          : 'Check tipoff and follow the official score here when play begins.'}
+                    </p>
+
+                    <div className="story-hero-actions">
+                      {isLive ? (
+                        <button type="button" className="btn btn-live" onClick={() => setDashboardOpen(true)}>
+                          <span className="btn-live-dot" aria-hidden="true" />
+                          Watch live
+                        </button>
+                      ) : (
+                        <a href="#chapter-origin" className="btn btn-primary">
+                          {isFinal ? 'Read game recap ↓' : 'Preview matchup ↓'}
+                        </a>
+                      )}
+                      {isLive && <a href="#chapter-origin" className="link">Follow the plays ↓</a>}
+                      <Link to={`/games/${game.id}`} className="link">Full box score →</Link>
+                    </div>
+                  </div>
+
+                  <div className="story-scorecard hero-anim-3">
+                    <div className="story-scorecard-head">
+                      <span>Official scoreboard</span>
+                      <StatusBadge status={game.status} />
+                    </div>
 
                     <div className="editorial-score-rows">
                       <div
@@ -630,110 +652,63 @@ export function GamesPage() {
                         <span className="editorial-team-pts">{isScheduled ? '—' : game.away_points}</span>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Right: Monumental Serif Display with Live Clock / Final Margin */}
-                  <div className="story-hero-monument hero-anim-3">
-                    <div className="monument-eyebrow mono">
-                      {isLive
-                        ? `${formatPeriod(currentPeriod, game.rules.periods)} · GAME CLOCK`
-                        : isFinal
-                          ? margin === 0
-                            ? 'FINAL SCORE'
-                            : `${winnerName.toUpperCase()} WIN BY ${margin}`
-                          : 'SCHEDULED TIP-OFF'}
-                    </div>
+                    <div className="story-hero-monument">
+                      <div className="monument-eyebrow mono">
+                        {isLive
+                          ? `${formatPeriod(currentPeriod, game.rules.periods)} · Game clock`
+                          : isFinal
+                            ? margin === 0
+                              ? 'Final score'
+                              : `${winnerName} win by ${margin}`
+                            : 'Scheduled tipoff'}
+                      </div>
 
-                    <div
-                      key={`${game.id}-${isLive ? 'live' : leadingScore}`}
-                      className={`monument-figure monument-glitch${clockUrgent ? ' urgent' : ''}${isFinal ? ' final' : ''}`}
-                      data-text={isLive ? formatGameClock(clock.gameMs) : isFinal ? String(leadingScore) : 'VS'}
-                      aria-label={isLive ? `Game clock ${formatGameClock(clock.gameMs)}` : `Leading score ${leadingScore}`}
-                    >
-                      {isLive ? formatGameClock(clock.gameMs) : isFinal ? leadingScore : 'VS'}
-                    </div>
+                      <div
+                        key={`${game.id}-${isLive ? 'live' : leadingScore}`}
+                        className={`monument-figure monument-glitch${clockUrgent ? ' urgent' : ''}${isFinal ? ' final' : ''}`}
+                        data-text={isLive ? formatGameClock(clock.gameMs) : isFinal ? String(leadingScore) : 'VS'}
+                        aria-label={isLive ? `Game clock ${formatGameClock(clock.gameMs)}` : isFinal ? `Leading score ${leadingScore}` : undefined}
+                      >
+                        {isLive ? formatGameClock(clock.gameMs) : isFinal ? leadingScore : 'VS'}
+                      </div>
 
-                    <div className="monument-caption mono">
-                      {isLive ? (
-                        <>
+                      <div className="monument-caption mono">
+                        {isLive && (
                           <span>
-                            SHOT CLOCK <strong className="monument-shot">{shotHidden ? '—' : formatShotClock(clock.shotMs)}</strong>
+                            Shot clock <strong className="monument-shot">{shotHidden ? '—' : formatShotClock(clock.shotMs)}</strong>
                           </span>
-                          {topScorer && topScorer.line.points > 0 && (
-                            <span>
-                              HIGH: #{topScorer.player.jersey_number} {topScorer.player.name.toUpperCase()} ({topScorer.line.points} PTS)
-                            </span>
-                          )}
-                        </>
-                      ) : isFinal ? (
-                        <>
-                          <span>FINAL SCORE · {game.home_points}–{game.away_points}</span>
-                          {topScorer && topScorer.line.points > 0 && (
-                            <span>
-                              GAME HIGH: #{topScorer.player.jersey_number} {topScorer.player.name.toUpperCase()} · {topScorer.line.points} PTS
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        <span>
-                          {game.rules.periods}×{Math.round(game.rules.period_ms / 60_000)}M · {Math.round(game.rules.shot_ms / 1000)}S CLOCK
-                        </span>
-                      )}
+                        )}
+                        {!isScheduled && topScorer && topScorer.line.points > 0 && (
+                          <span>
+                            High scorer: #{topScorer.player.jersey_number} {topScorer.player.name} · {topScorer.line.points} pts
+                          </span>
+                        )}
+                        {isScheduled && (
+                          <span>
+                            {game.rules.periods} × {Math.round(game.rules.period_ms / 60_000)} min · {Math.round(game.rules.shot_ms / 1000)} sec shot clock
+                          </span>
+                        )}
+                      </div>
                     </div>
+                    {isScheduled && <p className="story-tipoff">{formatDateLabel(game.scheduled_at)}</p>}
                   </div>
                 </div>
 
-                {/* Bottom Hero Action Bar + Still Docked Telemetry Strip */}
-                <div className="story-hero-bottom hero-anim-4">
-                  <div className="story-hero-actions">
-                    {isLive ? (
-                      <>
-                        <button type="button" className="btn btn-live" onClick={() => setDashboardOpen(true)}>
-                          <span className="btn-live-dot" aria-hidden="true" />
-                          Watch live
-                        </button>
-                        <a href="#chapter-origin" className="btn btn-secondary">
-                          Unfold game ↓
-                        </a>
-                      </>
-                    ) : (
-                      <>
-                        <a href="#chapter-origin" className="btn btn-primary">
-                          {isFinal ? 'Unfold recap ↓' : 'Preview matchup ↓'}
-                        </a>
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={() => setDrawerOpen(true)}
-                        >
-                          {pastGames.length > 0 ? `Past games (${pastGames.length})` : 'Switch game'}
-                        </button>
-                      </>
-                    )}
-                    <Link to={`/games/${game.id}`} className="link">
-                      Full box score →
-                    </Link>
+                <dl className="story-hero-dock hero-anim-4" aria-label="Game highlights">
+                  <div>
+                    <dt>Lead changes</dt>
+                    <dd>{story.leadChanges}</dd>
                   </div>
-
-                  <dl className="story-hero-dock mono" aria-label="Game highlights">
-                    <div>
-                      <dt>LEAD CHANGES</dt>
-                      <dd>{story.leadChanges}</dd>
-                    </div>
-                    <div>
-                      <dt>MAX LEAD</dt>
-                      <dd>
-                        {story.largestLead.margin > 0
-                          ? `+${story.largestLead.margin}`
-                          : '—'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>3PT MADE</dt>
-                      <dd>{story.totalThrees}</dd>
-                    </div>
-                  </dl>
-                </div>
+                  <div>
+                    <dt>Largest lead</dt>
+                    <dd>{story.largestLead.margin > 0 ? `+${story.largestLead.margin}` : '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Threes made</dt>
+                    <dd>{story.totalThrees}</dd>
+                  </div>
+                </dl>
               </div>
             </section>
 
@@ -1060,6 +1035,20 @@ export function GamesPage() {
           </div>
         </section>
 
+        <div className="story-tagline">
+          <h2 ref={taglineRef} className="wrap story-tagline-title">
+            {['Every possession counts.', 'See how the score was built.'].map((line) => (
+              <span key={line}>
+                {line.split(' ').map((word, wordIndex) => (
+                  <span key={word} style={{ '--word-i': wordIndex } as React.CSSProperties}>
+                    {word}{' '}
+                  </span>
+                ))}
+              </span>
+            ))}
+          </h2>
+        </div>
+
         {/* ====================================================================
             CHAPTER 6: FULL OFFICIAL BOX SCORE & PLAY-BY-PLAY LEDGER
             ==================================================================== */}
@@ -1193,9 +1182,8 @@ export function GamesPage() {
           <div className="wrap">
             <div className="section-head">
               <div>
-                <span className="story-eyebrow mono">05 · PAST GAMES & SCHEDULE</span>
                 <h2 id="archive-heading" className="story-serif-title story-serif-title--md">
-                  Unfold another game recap
+                  Game schedule and results
                 </h2>
               </div>
               <span className="section-meta mono">
@@ -1235,6 +1223,13 @@ export function GamesPage() {
                 />
               </div>
             </div>
+
+            {filteredArchive.length === 0 && (
+              <EmptyState
+                title="No games match"
+                description="Try another team name or choose a different game status."
+              />
+            )}
 
             <div className="fixture-ledger">
               {filteredArchive.map((g) => {
@@ -1281,7 +1276,7 @@ export function GamesPage() {
 
                     <div className="fixture-actions-col">
                       {isViewing ? (
-                        <span className="archive-viewing-pill mono">Now unfolding</span>
+                        <span className="archive-viewing-pill mono">Viewing now</span>
                       ) : (
                         <button
                           type="button"
@@ -1291,7 +1286,7 @@ export function GamesPage() {
                           {g.status === 'live'
                             ? 'Watch live →'
                             : g.status === 'final'
-                              ? 'Scroll recap →'
+                              ? 'Read recap →'
                               : 'Preview →'}
                         </button>
                       )}

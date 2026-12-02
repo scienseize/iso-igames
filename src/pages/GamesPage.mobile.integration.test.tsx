@@ -19,7 +19,7 @@ async function renderPhone(gameId: string, reducedMotion = false) {
   const distance = 1000
   let scrollY = 0
   let frame: FrameRequestCallback | undefined
-  const tops = { origin: 1000, quarters: 3000, standouts: 5000, finale: 7000 }
+  const tops = { origin: 1000, quarters: 3000, standouts: 5000, finale: 7000, tagline: 9000 }
   vi.stubGlobal('innerWidth', 360)
   vi.stubGlobal('innerHeight', height)
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: reducedMotion }))
@@ -32,7 +32,7 @@ async function renderPhone(gameId: string, reducedMotion = false) {
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height + distance)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const stage = (Object.keys(tops) as (keyof typeof tops)[]).find((key) =>
-      this.classList.contains(`story-${key}${key === 'finale' ? '' : '-track'}`),
+      this.classList.contains(key === 'tagline' ? 'story-tagline-title' : `story-${key}${key === 'finale' ? '' : '-track'}`),
     )
     return new DOMRect(0, stage ? tops[stage] - scrollY : 0, 360, height + distance)
   })
@@ -161,6 +161,19 @@ test('phone scroll stamp resets its idle delay and stays hidden near the finale'
   unmount()
   tick(2500)
   expect(stamp.dataset.state).toBe('hidden')
+})
+
+test.each([false, true])('tagline follows scroll with reduced motion set to %s', async (reducedMotion) => {
+  const { container, scrollAt } = await renderPhone(SEED_IDS.games.live, reducedMotion)
+  const title = container.querySelector<HTMLElement>('.story-tagline-title')!
+  const progress = () => title.style.getPropertyValue('--tagline-p')
+
+  scrollAt('tagline', -0.8)
+  expect(progress()).toBe(reducedMotion ? '' : '0')
+  scrollAt('tagline', -0.4)
+  if (!reducedMotion) expect(Number(progress())).toBeGreaterThan(0)
+  scrollAt('tagline', 0)
+  expect(progress()).toBe(reducedMotion ? '' : '1')
 })
 
 test.each([

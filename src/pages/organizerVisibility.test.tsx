@@ -78,8 +78,7 @@ test('the home page updates board links as organizer access changes', async () =
   const store = await renderAt('/', false)
   const header = within(screen.getByRole('banner'))
   const ledger = within(await screen.findByRole('region', { name: 'Full box score & play-by-play' }))
-  expect(screen.getByText('iGAMES', { exact: true })).toBeTruthy()
-  expect(screen.getByText('ORGANIZED BY ISO', { exact: true })).toBeTruthy()
+  expect(screen.getByText(/iAcademy basketball.*Organized by ISO/)).toBeTruthy()
   expect(linkTo(`/board/${live}`)).toBe(0)
 
   await act(async () => { await store.signInOrganizer('coach@league.org') })
