@@ -104,7 +104,6 @@ export function GamesPage() {
   const originTrackRef = useRef<HTMLElement | null>(null)
   const quarterTrackRef = useRef<HTMLElement | null>(null)
   const standoutsTrackRef = useRef<HTMLElement | null>(null)
-  const taglineRef = useRef<HTMLHeadingElement | null>(null)
   const archiveSectionRef = useRef<HTMLElement | null>(null)
   const finaleRef = useRef<HTMLElement | null>(null)
   const stampRef = useRef<HTMLDivElement | null>(null)
@@ -295,14 +294,7 @@ export function GamesPage() {
         }
       }
 
-      // 6. Reveal the tagline as its heading moves from the bottom toward the center.
-      const tagline = taglineRef.current
-      if (tagline && pinned) {
-        const progress = (vh * 0.88 - tagline.getBoundingClientRect().top) / (vh * 0.48)
-        tagline.style.setProperty('--tagline-p', String(Math.max(0, Math.min(1, progress))))
-      }
-
-      // 7. Floating scroll badge: gone once the finale is near, otherwise hidden while scrolling.
+      // 6. Floating scroll badge: gone once the finale is near, otherwise hidden while scrolling.
       const stamp = stampRef.current
       if (stamp) {
         const finaleTop = finaleRef.current?.getBoundingClientRect().top ?? Infinity
@@ -1034,20 +1026,6 @@ export function GamesPage() {
             </div>
           </div>
         </section>
-
-        <div className="story-tagline">
-          <h2 ref={taglineRef} className="wrap story-tagline-title">
-            {['Every possession counts.', 'See how the score was built.'].map((line) => (
-              <span key={line}>
-                {line.split(' ').map((word, wordIndex) => (
-                  <span key={word} style={{ '--word-i': wordIndex } as React.CSSProperties}>
-                    {word}{' '}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </h2>
-        </div>
 
         {/* ====================================================================
             CHAPTER 6: FULL OFFICIAL BOX SCORE & PLAY-BY-PLAY LEDGER

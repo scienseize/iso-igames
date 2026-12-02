@@ -4054,54 +4054,6 @@
   font-size: var(--t-small);
 }
 
-.story-tagline {
-  padding-block: 80px;
-  border-bottom: 1px solid var(--p-line);
-  background: #181818;
-}
-
-.story-tagline-title {
-  margin-block: 0;
-  font-family: var(--font-landing);
-  font-size: 3rem;
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-}
-
-.story-tagline-title > span {
-  display: block;
-  max-width: 680px;
-}
-
-.story-tagline-title > span + span {
-  --line-start: 4;
-  margin-top: 8px;
-}
-
-.story-tagline-title > span > span {
-  opacity: clamp(0.35, calc(0.35 + (var(--tagline-p, 1) * 10 - var(--line-start, 0) - var(--word-i)) * 0.65), 1);
-  transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (max-width: 768px) {
-  .story-tagline {
-    padding-block: 48px;
-  }
-  .story-tagline-title {
-    font-size: 2.25rem;
-    line-height: 2.5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .story-tagline-title > span > span {
-    opacity: 1;
-    transition: none;
-  }
-}
-
 /* ============================================================================
    CHAPTER 7: PAST GAMES ARCHIVE & BAM83 HOVERABLE FINALE
    ============================================================================ */
