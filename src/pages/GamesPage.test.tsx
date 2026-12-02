@@ -65,7 +65,6 @@ test('the hero keeps one ISO watermark when switching from a scheduled game to a
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   const store = new MockGameStore({ enableBroadcastChannel: false })
   await store.signOutOrganizer()
-  const final = (await store.getGameBundle(SEED_IDS.games.final))!.game
   render(
     <DataSourceProvider source={store}>
       <MemoryRouter initialEntries={[`/?game=${SEED_IDS.games.scheduled}`]}>
@@ -87,7 +86,7 @@ test('the hero keeps one ISO watermark when switching from a scheduled game to a
   fireEvent.click(switcher().getByRole('button', { name: /^Past games/ }))
   const drawer = within(screen.getByRole('dialog', { name: 'Choose a live game or past game recap' }))
   fireEvent.click(drawer.getByRole('button', { name: /Watch recap/ }))
-  await expectHero(/Ravens\s+vs\s+Harbor Falcons/, String(Math.max(final.home_points, final.away_points)))
+  await expectHero(/Ravens\s+vs\s+Harbor Falcons/, 'Final')
 
   fireEvent.click(switcher().getByRole('button', { name: 'Back to live' }))
   await expectHero(/Ravens\s+vs\s+Hornets/, '4:18')
