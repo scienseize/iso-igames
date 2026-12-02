@@ -141,6 +141,6 @@ test('a finished game has no Watch live action on the home page', async () => {
   await store.signOutOrganizer()
   renderWithStore(store, <GamesPage />)
 
-  expect(await screen.findByRole('link', { name: /Unfold recap/ })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: /Read game recap/ })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Watch live' })).toBeNull()
 })
