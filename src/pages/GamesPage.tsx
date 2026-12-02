@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { BoxScoreTable } from '../components/BoxScoreTable'
@@ -165,13 +164,7 @@ export function GamesPage() {
     if (!heroEntered || !heroRef.current || !window.matchMedia) return
     const media = gsap.matchMedia(heroRef)
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.registerPlugin(ScrollTrigger)
       gsap.from('.matchup-team', { y: 24, opacity: 0, stagger: 0.1, duration: 0.65, ease: 'power3.out' })
-      gsap.to('.matchup-photo', {
-        scale: 1.07,
-        ease: 'none',
-        scrollTrigger: { trigger: heroRef.current, start: 'top top', end: 'bottom top', scrub: true },
-      })
     })
     return () => media.revert()
   }, { scope: heroRef, dependencies: [heroEntered, game?.id], revertOnUpdate: true })
@@ -473,7 +466,6 @@ export function GamesPage() {
               aria-labelledby="story-hero-title"
             >
               <div className="matchup-poster" style={{ '--home': game.home_team.color, '--away': game.away_team.color } as React.CSSProperties}>
-                <div className="matchup-photo" aria-hidden="true" />
                 <h1 id="story-hero-title" className="matchup-title">
                   <span className="matchup-team matchup-home">
                     <small aria-hidden="true">Home team</small>
