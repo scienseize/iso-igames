@@ -7,7 +7,7 @@ import {
   THREE_CORNER_Y,
   THREE_RADIUS,
 } from '../lib/court'
-import type { EventType, Side } from '../lib/stats'
+import type { EventType } from '../lib/stats'
 
 export const COURT_SVG_SCALE = 30
 export const COURT_SVG_PAD = 15
@@ -23,17 +23,6 @@ export const FIBA_BACKBOARD_HALF_W = 0.9
 export const FIBA_RIM_R = 0.225
 
 export type CourtPoint = { x: number; y: number }
-
-/**
- * Place a recorded shot (half-court metres: x across, 0 = basket centre; y from the
- * baseline) on a full landscape court: X along the 28 m length from the home baseline,
- * Y across the 15 m width. Home attacks the left basket, away the right one.
- */
-export function shotOnFullCourt(side: Side, x: number, y: number): { X: number; Y: number } {
-  const length = HALF_COURT_LENGTH * 2
-  const midY = COURT_WIDTH / 2
-  return side === 'home' ? { X: y, Y: midY - x } : { X: length - y, Y: midY + x }
-}
 
 export function isFieldGoalType(type: EventType): type is 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' {
   return type === 'fg2_made' || type === 'fg2_miss' || type === 'fg3_made' || type === 'fg3_miss'
