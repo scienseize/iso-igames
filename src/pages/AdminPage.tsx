@@ -1,5 +1,6 @@
 import { type FormEvent, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { SeasonAwards } from './SeasonAwards'
 import { AppShell } from '../components/AppShell'
 import { StatusBadge } from '../components/StatusBadge'
 import { JerseyBadge, TeamBadge } from '../components/TeamBadge'
@@ -27,9 +28,9 @@ export function AdminPage() {
   const { user, isOrganizer, signIn, signOut } = useOrganizerAuth()
   const { teams } = useTeams()
   const { players } = usePlayers()
-  const { games } = useGames()
+  const { games, loading: gamesLoading, error: gamesError } = useGames()
 
-  const [tab, setTab] = useState<'games' | 'teams' | 'players'>('games')
+  const [tab, setTab] = useState<'games' | 'teams' | 'players' | 'awards'>('games')
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [loginEmail, setLoginEmail] = useState('iso@iacademy.edu.ph')
 
@@ -398,7 +399,7 @@ export function AdminPage() {
       {isOrganizer && (
         <>
         <div style={{ marginBottom: 24 }}>
-          <div className="tabs" role="tablist">
+          <div className="tabs" role="tablist" style={{ flexWrap: 'wrap' }}>
             <button
               type="button"
               role="tab"
@@ -426,9 +427,15 @@ export function AdminPage() {
             >
               Players ({players.length})
             </button>
+            <button type="button" role="tab" aria-selected={tab === 'awards'}
+              className={`tab-btn${tab === 'awards' ? ' active' : ''}`} onClick={() => setTab('awards')}>
+              Season Awards
+            </button>
           </div>
         </div>
 
+        {tab === 'awards' && (gamesError ? <p role="alert">{gamesError}</p> : gamesLoading ? <p>Loading games…</p> :
+          <SeasonAwards games={games} players={players} />)}
         {tab === 'games' && (
           <div className="admin-split">
             <section className="panel panel-pad">

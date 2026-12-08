@@ -461,6 +461,10 @@ export class MockGameStore implements GameDataSource {
       })
   }
 
+  async listGamePlayerStats(gameId: string) {
+    return [...this.computePlayerGameStats(gameId).values()]
+  }
+
   async getGameBundle(gameId: string): Promise<{
     game: GameWithTeams
     roster: RosterPlayer[]

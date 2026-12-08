@@ -152,3 +152,15 @@ test('a team and a player can be renamed in place', async () => {
   expect((await store.listPlayers()).find((p) => p.id === player.id)).toEqual({ ...player, name: 'Jordan Mercer-Cruz' })
   expect(screen.getByRole('button', { name: 'Add player' })).toBeTruthy()
 })
+
+test('organizer can select final games and see all five season awards', async () => {
+  await renderAdmin()
+  fireEvent.click(screen.getByRole('tab', { name: 'Season Awards' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Select all finals' }))
+  await screen.findByRole('table', { name: 'Scoring Champion' })
+  for (const name of ['MVP', 'Defensive Player', 'Mythical Five', 'Most Efficient']) {
+    expect(screen.getByRole('heading', { name })).toBeTruthy()
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+  expect(screen.queryByRole('table')).toBeNull()
+})

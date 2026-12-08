@@ -110,6 +110,7 @@ export interface GameDataSource {
     shots: GameEventRow[]
   } | null>
   listGames(): Promise<GameWithTeams[]>
+  listGamePlayerStats(gameId: string): Promise<PlayerGameStatsRow[]>
   getGameBundle(gameId: string): Promise<{
     game: GameWithTeams
     roster: RosterPlayer[]

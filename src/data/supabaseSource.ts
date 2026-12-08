@@ -238,6 +238,10 @@ export const supabaseSource: GameDataSource = {
     )
   },
 
+  async listGamePlayerStats(gameId) {
+    return must(await supabase.from('player_game_stats').select('*').eq('game_id', gameId))
+  },
+
   async getGameBundle(gameId) {
     const [games, gp, ev] = await Promise.all([
       gamesWithTeams([gameId]),
