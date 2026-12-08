@@ -1,13 +1,26 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { StatusBadge } from '../components/StatusBadge'
 import { JerseyBadge, TeamBadge } from '../components/TeamBadge'
 import { DEFAULT_FIBA_RULES, RULE_PRESETS } from '../data/rules'
-import type { GameRules } from '../data/types'
+import type { GameRules, GameUpdate, GameWithTeams, PlayerRow, TeamRow } from '../data/types'
 import { useDataSource, useGames, useOrganizerAuth, usePlayers, useTeams } from '../state/hooks'
 
 const TEAM_SWATCHES = ['#1f4e9c', '#d98c00', '#b91c1c', '#0f766e', '#1f6b3a', '#0369a1', '#9f1239', '#262626']
+
+/** An ISO time as a datetime-local value, in this browser's time zone. */
+function toLocalInput(iso: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+/** The preset these rules match, or '' for custom ones. */
+function presetFor(rules: GameRules): string {
+  const keys = Object.keys(DEFAULT_FIBA_RULES) as (keyof GameRules)[]
+  return Object.entries(RULE_PRESETS).find(([, p]) => keys.every((k) => p.rules[k] === rules[k]))?.[0] ?? ''
+}
 
 export function AdminPage() {
   const ds = useDataSource()
@@ -20,16 +33,22 @@ export function AdminPage() {
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [loginEmail, setLoginEmail] = useState('iso@iacademy.edu.ph')
 
-  // Team form
+  // Team form: adds a team, or edits the one in editingTeamId
+  const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
+  const teamNameRef = useRef<HTMLInputElement>(null)
   const [teamName, setTeamName] = useState('')
   const [teamColor, setTeamColor] = useState('#1f4e9c')
 
-  // Player form
+  // Player form: adds a player, or edits the one in editingPlayerId
+  const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null)
+  const playerNameRef = useRef<HTMLInputElement>(null)
   const [playerName, setPlayerName] = useState('')
   const [playerJersey, setPlayerJersey] = useState('')
   const [playerTeamId, setPlayerTeamId] = useState('')
 
-  // Game form
+  // Game form: schedules a new game, or edits the scheduled game in editingGameId
+  const [editingGameId, setEditingGameId] = useState<string | null>(null)
+  const homeTeamRef = useRef<HTMLSelectElement>(null)
   const [homeTeamId, setHomeTeamId] = useState('')
   const [awayTeamId, setAwayTeamId] = useState('')
   const [scheduledAt, setScheduledAt] = useState('')
@@ -55,46 +74,89 @@ export function AdminPage() {
     }
   }
 
-  const handleCreateTeam = async (e: FormEvent) => {
+  const resetTeamForm = () => {
+    setEditingTeamId(null)
+    setTeamName('')
+    setTeamColor('#1f4e9c')
+  }
+
+  const startEditTeam = (t: TeamRow) => {
+    setEditingTeamId(t.id)
+    setTeamName(t.name)
+    setTeamColor(t.color)
+    teamNameRef.current?.focus()
+  }
+
+  const handleSaveTeam = async (e: FormEvent) => {
     e.preventDefault()
+    const input = { name: teamName, color: teamColor }
     try {
-      const created = await ds.createTeam({ name: teamName, color: teamColor })
-      setTeamName('')
-      showMessage('success', `Created team "${created.name}".`)
+      if (editingTeamId) {
+        const saved = await ds.updateTeam(editingTeamId, input)
+        resetTeamForm()
+        showMessage('success', `Saved team "${saved.name}".`)
+      } else {
+        const created = await ds.createTeam(input)
+        setTeamName('')
+        showMessage('success', `Created team "${created.name}".`)
+      }
     } catch (err) {
-      showMessage('error', err instanceof Error ? err.message : 'Could not create team.')
+      showMessage('error', err instanceof Error ? err.message : 'Could not save team.')
     }
   }
 
   const handleDeleteTeam = async (id: string, name: string) => {
     try {
       await ds.deleteTeam(id)
+      if (editingTeamId === id) resetTeamForm()
       showMessage('success', `Deleted team "${name}".`)
     } catch (err) {
       showMessage('error', err instanceof Error ? err.message : 'Could not delete team.')
     }
   }
 
-  const handleCreatePlayer = async (e: FormEvent) => {
+  const resetPlayerForm = () => {
+    setEditingPlayerId(null)
+    setPlayerName('')
+    setPlayerJersey('')
+    setPlayerTeamId('')
+  }
+
+  const startEditPlayer = (p: PlayerRow) => {
+    setEditingPlayerId(p.id)
+    setPlayerName(p.name)
+    setPlayerJersey(p.jersey_number?.toString() ?? '')
+    setPlayerTeamId(p.team_id ?? '')
+    playerNameRef.current?.focus()
+  }
+
+  const handleSavePlayer = async (e: FormEvent) => {
     e.preventDefault()
+    const input = {
+      name: playerName,
+      jersey_number: playerJersey.trim() === '' ? null : Number(playerJersey),
+      team_id: playerTeamId || null,
+    }
     try {
-      const jerseyNum = playerJersey.trim() === '' ? null : Number(playerJersey)
-      const created = await ds.createPlayer({
-        name: playerName,
-        jersey_number: jerseyNum,
-        team_id: playerTeamId || null,
-      })
-      setPlayerName('')
-      setPlayerJersey('')
-      showMessage('success', `Added player "${created.name}".`)
+      if (editingPlayerId) {
+        const saved = await ds.updatePlayer(editingPlayerId, input)
+        resetPlayerForm()
+        showMessage('success', `Saved player "${saved.name}".`)
+      } else {
+        const created = await ds.createPlayer(input)
+        setPlayerName('')
+        setPlayerJersey('')
+        showMessage('success', `Added player "${created.name}".`)
+      }
     } catch (err) {
-      showMessage('error', err instanceof Error ? err.message : 'Could not add player.')
+      showMessage('error', err instanceof Error ? err.message : 'Could not save player.')
     }
   }
 
   const handleDeletePlayer = async (id: string, name: string) => {
     try {
       await ds.deletePlayer(id)
+      if (editingPlayerId === id) resetPlayerForm()
       showMessage('success', `Deleted player "${name}".`)
     } catch (err) {
       showMessage('error', err instanceof Error ? err.message : 'Could not delete player.')
@@ -125,6 +187,101 @@ export function AdminPage() {
       showMessage('success', `Scheduled new game (${created.id.slice(0, 8)}).`)
     } catch (err) {
       showMessage('error', err instanceof Error ? err.message : 'Could not create game.')
+    }
+  }
+
+  const resetGameForm = () => {
+    setEditingGameId(null)
+    setHomeTeamId('')
+    setAwayTeamId('')
+    setScheduledAt('')
+    handlePresetChange('fiba')
+  }
+
+  const startEditGame = (g: GameWithTeams) => {
+    setEditingGameId(g.id)
+    setHomeTeamId(g.home_team_id)
+    setAwayTeamId(g.away_team_id)
+    setScheduledAt(toLocalInput(g.scheduled_at))
+    setPresetKey(presetFor(g.rules))
+    setRules({ ...g.rules })
+    homeTeamRef.current?.focus() // also scrolls the form into view on phones
+  }
+
+  /** Read fresh: the console may have started the game since this page loaded it. */
+  const loadScheduled = async (gameId: string) => {
+    const bundle = await ds.getGameBundle(gameId)
+    if (!bundle) throw new Error('This game no longer exists.')
+    if (bundle.game.status !== 'scheduled') {
+      throw new Error('This game has already started, so it can\'t be edited or deleted.')
+    }
+    return bundle
+  }
+
+  const handleUpdateGame = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!editingGameId) return
+    try {
+      const { game, roster, events } = await loadScheduled(editingGameId)
+      const patch: GameUpdate = {
+        home_team_id: homeTeamId,
+        away_team_id: awayTeamId,
+        scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+        rules,
+      }
+      // The saved clocks were set from the old rules.
+      if (rules.period_ms !== game.rules.period_ms) patch.clock_ms = rules.period_ms
+      if (rules.shot_ms !== game.rules.shot_ms) patch.shot_clock_ms = rules.shot_ms
+
+      if (homeTeamId === game.home_team_id && awayTeamId === game.away_team_id) {
+        await ds.updateGame(game.id, patch)
+      } else {
+        if (events.some((ev) => !ev.voided)) throw new Error('This game already has stats, so its teams can\'t change.')
+        // A team that stays in the game keeps its roster and lineup, even when it changes sides.
+        const squad = (teamId: string) => {
+          const side = teamId === game.home_team_id ? 'home' : teamId === game.away_team_id ? 'away' : null
+          if (side) {
+            return { ids: roster.filter((p) => p.side === side).map((p) => p.id), lineup: game[`on_court_${side}`] }
+          }
+          const ids = players.filter((p) => p.team_id === teamId).map((p) => p.id)
+          return { ids, lineup: ids.slice(0, 5) }
+        }
+        const home = squad(homeTeamId)
+        const away = squad(awayTeamId)
+        await ds.updateGame(game.id, { ...patch, on_court_home: home.lineup, on_court_away: away.lineup })
+        try {
+          await ds.replaceGameRosters(game.id, {
+            homePlayerIds: home.ids,
+            awayPlayerIds: away.ids.filter((id) => !home.ids.includes(id)),
+          })
+        } catch (err) {
+          // Two requests, no transaction: put the game back so it doesn't keep the old teams' rosters.
+          const { home_team_id, away_team_id, scheduled_at, clock_ms, shot_clock_ms, on_court_home, on_court_away } = game
+          await ds.updateGame(game.id, {
+            home_team_id, away_team_id, scheduled_at, clock_ms, shot_clock_ms, on_court_home, on_court_away,
+            rules: game.rules,
+          })
+          throw err
+        }
+        if (editingRosterGameId === game.id) setEditingRosterGameId(null) // it holds the old rosters
+      }
+      resetGameForm()
+      showMessage('success', 'Saved game changes.')
+    } catch (err) {
+      showMessage('error', err instanceof Error ? err.message : 'Could not save the game.')
+    }
+  }
+
+  const handleDeleteGame = async (g: GameWithTeams) => {
+    const matchup = `${g.home_team.name} vs ${g.away_team.name}`
+    if (!window.confirm(`Delete ${matchup}? Its rosters and scorer PINs go too. This can't be undone.`)) return
+    try {
+      await loadScheduled(g.id)
+      await ds.deleteGame(g.id)
+      if (editingGameId === g.id) resetGameForm()
+      showMessage('success', `Deleted ${matchup}.`)
+    } catch (err) {
+      showMessage('error', err instanceof Error ? err.message : 'Could not delete game.')
     }
   }
 
@@ -273,13 +430,14 @@ export function AdminPage() {
           <div className="admin-split">
             <section className="panel panel-pad">
               <h2 className="panel-title" style={{ marginBottom: 16 }}>
-                Schedule a game
+                {editingGameId ? 'Edit game' : 'Schedule a game'}
               </h2>
-              <form className="form-stack" onSubmit={handleCreateGame}>
+              <form className="form-stack" onSubmit={editingGameId ? handleUpdateGame : handleCreateGame}>
                 <div className="field">
                   <label htmlFor="home-team">Home team</label>
                   <select
                     id="home-team"
+                    ref={homeTeamRef}
                     className="select"
                     value={homeTeamId || teams[0]?.id || ''}
                     onChange={(e) => setHomeTeamId(e.target.value)}
@@ -331,6 +489,7 @@ export function AdminPage() {
                     onChange={(e) => handlePresetChange(e.target.value)}
                     disabled={!isOrganizer}
                   >
+                    {presetKey === '' && <option value="">Custom</option>}
                     {Object.entries(RULE_PRESETS).map(([k, p]) => (
                       <option key={k} value={k}>
                         {p.label}
@@ -432,8 +591,13 @@ export function AdminPage() {
                 </div>
 
                 <button type="submit" className="btn btn-primary" disabled={!isOrganizer}>
-                  Create game
+                  {editingGameId ? 'Save changes' : 'Create game'}
                 </button>
+                {editingGameId && (
+                  <button type="button" className="btn btn-secondary" onClick={resetGameForm}>
+                    Cancel
+                  </button>
+                )}
               </form>
             </section>
 
@@ -484,6 +648,26 @@ export function AdminPage() {
                               >
                                 Edit rosters
                               </button>
+                              {g.status === 'scheduled' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-secondary"
+                                    aria-label={`Edit ${g.home_team.name} vs ${g.away_team.name}`}
+                                    onClick={() => startEditGame(g)}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-danger-outline"
+                                    aria-label={`Delete ${g.home_team.name} vs ${g.away_team.name}`}
+                                    onClick={() => void handleDeleteGame(g)}
+                                  >
+                                    Delete
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -565,13 +749,14 @@ export function AdminPage() {
           <div className="admin-split">
             <section className="panel panel-pad">
               <h2 className="panel-title" style={{ marginBottom: 16 }}>
-                Add team
+                {editingTeamId ? 'Edit team' : 'Add team'}
               </h2>
-              <form className="form-stack" onSubmit={handleCreateTeam}>
+              <form className="form-stack" onSubmit={handleSaveTeam}>
                 <div className="field">
                   <label htmlFor="team-name">Team name</label>
                   <input
                     id="team-name"
+                    ref={teamNameRef}
                     type="text"
                     className="input"
                     placeholder="Metro Comets"
@@ -624,8 +809,13 @@ export function AdminPage() {
                 </div>
 
                 <button type="submit" className="btn btn-primary" disabled={!isOrganizer}>
-                  Create team
+                  {editingTeamId ? 'Save changes' : 'Create team'}
                 </button>
+                {editingTeamId && (
+                  <button type="button" className="btn btn-secondary" onClick={resetTeamForm}>
+                    Cancel
+                  </button>
+                )}
               </form>
             </section>
 
@@ -654,14 +844,24 @@ export function AdminPage() {
                           <td className="mono">{t.color}</td>
                           <td>{count}</td>
                           <td>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-danger-outline"
-                              onClick={() => void handleDeleteTeam(t.id, t.name)}
-                              disabled={!isOrganizer}
-                            >
-                              Delete
-                            </button>
+                            <div style={{ display: 'inline-flex', gap: 8 }}>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-secondary"
+                                aria-label={`Edit ${t.name}`}
+                                onClick={() => startEditTeam(t)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger-outline"
+                                onClick={() => void handleDeleteTeam(t.id, t.name)}
+                                disabled={!isOrganizer}
+                              >
+                                Delete
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       )
@@ -677,13 +877,14 @@ export function AdminPage() {
           <div className="admin-split">
             <section className="panel panel-pad">
               <h2 className="panel-title" style={{ marginBottom: 16 }}>
-                Add player
+                {editingPlayerId ? 'Edit player' : 'Add player'}
               </h2>
-              <form className="form-stack" onSubmit={handleCreatePlayer}>
+              <form className="form-stack" onSubmit={handleSavePlayer}>
                 <div className="field">
                   <label htmlFor="player-name">Full name</label>
                   <input
                     id="player-name"
+                    ref={playerNameRef}
                     type="text"
                     className="input"
                     placeholder="Jordan Mercer"
@@ -729,8 +930,13 @@ export function AdminPage() {
                 </div>
 
                 <button type="submit" className="btn btn-primary" disabled={!isOrganizer}>
-                  Add player
+                  {editingPlayerId ? 'Save changes' : 'Add player'}
                 </button>
+                {editingPlayerId && (
+                  <button type="button" className="btn btn-secondary" onClick={resetPlayerForm}>
+                    Cancel
+                  </button>
+                )}
               </form>
             </section>
 
@@ -764,14 +970,24 @@ export function AdminPage() {
                         </td>
                         <td>{p.career.games ?? 0}</td>
                         <td>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-danger-outline"
-                            onClick={() => void handleDeletePlayer(p.id, p.name)}
-                            disabled={!isOrganizer}
-                          >
-                            Delete
-                          </button>
+                          <div style={{ display: 'inline-flex', gap: 8 }}>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-secondary"
+                              aria-label={`Edit ${p.name}`}
+                              onClick={() => startEditPlayer(p)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger-outline"
+                              onClick={() => void handleDeletePlayer(p.id, p.name)}
+                              disabled={!isOrganizer}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
