@@ -98,8 +98,12 @@ test('phone scroll and quarter buttons keep the visible panel and shot chart in 
   scrollAt('quarters', 1.1)
   expectActive('Q3', 2, '2.0000')
   expect(chart.querySelectorAll('.shot-mark')).toHaveLength(10)
+  const shootingRows = () =>
+    within(within(track).getByRole('table', { name: 'Q3 shooting by team' })).getAllByRole('rowheader').map((th) => th.textContent)
+  expect(shootingRows()).toEqual(['Ravens', 'Hornets'])
   fireEvent.click(filters.getByRole('button', { name: 'Hornets' }))
   expect(chart.querySelectorAll('.shot-mark')).toHaveLength(3)
+  expect(shootingRows()).toEqual(['Hornets'])
 
   fireEvent.click(quarters.getByRole('button', { name: 'Q1' }))
   expect(scrollTo).toHaveBeenLastCalledWith({ top: 3000, behavior: 'smooth' })

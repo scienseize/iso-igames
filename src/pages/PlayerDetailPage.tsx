@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
+import { ShotMap } from '../components/GameStoryVisuals'
 import { StatusBadge } from '../components/StatusBadge'
 import { TeamBadge } from '../components/TeamBadge'
 import { contrastInkForColor } from '../lib/color'
@@ -9,7 +10,7 @@ import { usePlayerDetail } from '../state/hooks'
 
 export function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const { player, gameLog, loading, error } = usePlayerDetail(id)
+  const { player, gameLog, shots, loading, error } = usePlayerDetail(id)
 
   if (loading) {
     return (
@@ -36,6 +37,7 @@ export function PlayerDetailPage() {
   }
 
   const c = player.career
+  const entryOf = (gameId: string) => gameLog.find((entry) => entry.game.id === gameId)
 
   return (
     <AppShell>
@@ -131,6 +133,26 @@ export function PlayerDetailPage() {
             }}
           >
             {formatPlusMinus(c.plus_minus ?? 0)}
+          </div>
+        </div>
+      </section>
+
+      <section className="panel" aria-labelledby="player-shots" style={{ marginBottom: 16 }}>
+        <div className="panel-header">
+          <h2 id="player-shots" className="panel-title">Shot chart</h2>
+          <span className="section-meta">Field goals, all games</span>
+        </div>
+        <div className="detail-shot-panel">
+          <div className="detail-shot-court-wrap court-stage">
+            <ShotMap
+              shots={shots}
+              periods={(e) => entryOf(e.game_id)?.game.rules.periods ?? 4}
+              describe={(e) => {
+                const entry = entryOf(e.game_id)
+                return entry ? `vs ${(entry.side === 'home' ? entry.game.away_team : entry.game.home_team).name}` : ''
+              }}
+              emptyText="No shots recorded yet"
+            />
           </div>
         </div>
       </section>

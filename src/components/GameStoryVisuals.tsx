@@ -4,7 +4,6 @@ import {
   COURT_SVG_W,
   courtToSvg,
   FIBA_FT_LINE_Y,
-  generateFibaShotCoords,
   isFieldGoalType,
 } from '../data/courtSvg'
 import type { FlowPoint, QuarterSummary } from '../data/gameStory'
@@ -385,9 +384,6 @@ interface PlottedShot {
   sy: number
   distanceM: number | null
   kind: 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' | 'ft_made' | 'ft_miss'
-  playerLabel: string
-  teamName: string
-  teamColor: string
 }
 
 export function QuarterShotCourtSvg({
@@ -407,66 +403,11 @@ export function QuarterShotCourtSvg({
   title?: string
   animateKey?: string | number
 }) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const playerMap = useMemo(() => new Map(roster.map((p) => [p.id, p])), [roster])
-
-  const plotted = useMemo<PlottedShot[]>(() => {
-    const visible = shotEvents.filter((e) => (sideFilter === 'both' ? true : e.side === sideFilter))
-    const ftList = visible.filter((e) => e.type === 'ft_made' || e.type === 'ft_miss')
-    const fgList = visible.filter((e) => isFieldGoalType(e.type))
-
-    const out: PlottedShot[] = []
-
-    const cols = 6
-    const ftCenter = courtToSvg(0, FIBA_FT_LINE_Y + 0.85)
-    ftList.forEach((e, idx) => {
-      const row = Math.floor(idx / cols)
-      const col = idx % cols
-      const rowCount = Math.min(cols, ftList.length - row * cols)
-      const spacing = 16
-      const startX = ftCenter.sx - ((rowCount - 1) * spacing) / 2
-      const sx = startX + col * spacing
-      const sy = ftCenter.sy - row * 15
-      const pl = e.player_id ? playerMap.get(e.player_id) : null
-      const team = e.side === 'home' ? game.home_team : game.away_team
-      out.push({
-        event: e,
-        sx,
-        sy,
-        distanceM: null,
-        kind: e.type as PlottedShot['kind'],
-        playerLabel: pl ? `#${pl.jersey_number} ${pl.name}` : team.name,
-        teamName: team.name,
-        teamColor: team.color,
-      })
-    })
-
-    fgList.forEach((e) => {
-      if (!isFieldGoalType(e.type)) return
-      const hasRecordedCoords = e.shot_x !== null && e.shot_y !== null
-      const pt = hasRecordedCoords
-        ? { x: e.shot_x!, y: e.shot_y! }
-        : generateFibaShotCoords(e.id, e.type)
-      const { sx, sy } = courtToSvg(pt.x, pt.y)
-      const pl = e.player_id ? playerMap.get(e.player_id) : null
-      const team = e.side === 'home' ? game.home_team : game.away_team
-
-      out.push({
-        event: e,
-        sx,
-        sy,
-        distanceM: shotDistance(pt.x, pt.y),
-        kind: e.type,
-        playerLabel: pl ? `#${pl.jersey_number} ${pl.name}` : team.name,
-        teamName: team.name,
-        teamColor: team.color,
-      })
-    })
-
-    return out
-  }, [shotEvents, sideFilter, playerMap, game.home_team, game.away_team])
-
-  const hovered = plotted.find((p) => p.event.id === hoveredId) ?? null
+  const shots = useMemo(
+    () => (sideFilter === 'both' ? shotEvents : shotEvents.filter((e) => e.side === sideFilter)),
+    [shotEvents, sideFilter],
+  )
+  const teamOf = (e: GameEventRow) => (e.side === 'home' ? game.home_team : game.away_team)
 
   return (
     <div className="court-stage">
@@ -499,11 +440,85 @@ export function QuarterShotCourtSvg({
         </div>
       </div>
 
+      <ShotMap
+        shots={shots}
+        periods={() => game.rules.periods}
+        describe={(e) => {
+          const player = roster.find((p) => p.id === e.player_id)
+          return player ? `#${player.jersey_number} ${player.name} · ${teamOf(e).name}` : teamOf(e).name
+        }}
+        outline={sideFilter === 'both' ? (e) => teamOf(e).color : undefined}
+        emptyText="No shots logged in this period yet"
+        animateKey={animateKey ?? sideFilter}
+      />
+    </div>
+  )
+}
+
+/** The court, its shots and the legend. A shot with no recorded location is counted, not drawn. */
+export function ShotMap({
+  shots,
+  periods,
+  describe,
+  outline,
+  emptyText,
+  animateKey,
+}: {
+  shots: GameEventRow[]
+  /** Regulation periods in the shot's game, to label overtime. */
+  periods: (e: GameEventRow) => number
+  describe: (e: GameEventRow) => string
+  /** Ring color for made shots, when two teams share the map. */
+  outline?: (e: GameEventRow) => string
+  emptyText: string
+  animateKey?: string | number
+}) {
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
+
+  const plotted = useMemo<PlottedShot[]>(() => {
+    const ftList = shots.filter((e) => e.type === 'ft_made' || e.type === 'ft_miss')
+    const out: PlottedShot[] = []
+
+    const cols = 6
+    const ftCenter = courtToSvg(0, FIBA_FT_LINE_Y + 0.85)
+    ftList.forEach((e, idx) => {
+      const row = Math.floor(idx / cols)
+      const col = idx % cols
+      const rowCount = Math.min(cols, ftList.length - row * cols)
+      const spacing = 16
+      const startX = ftCenter.sx - ((rowCount - 1) * spacing) / 2
+      out.push({
+        event: e,
+        sx: startX + col * spacing,
+        sy: ftCenter.sy - row * 15,
+        distanceM: null,
+        kind: e.type as PlottedShot['kind'],
+      })
+    })
+
+    shots.forEach((e) => {
+      if (!isFieldGoalType(e.type) || e.shot_x === null || e.shot_y === null) return
+      out.push({
+        event: e,
+        ...courtToSvg(e.shot_x, e.shot_y),
+        distanceM: shotDistance(e.shot_x, e.shot_y),
+        kind: e.type,
+      })
+    })
+
+    return out
+  }, [shots])
+
+  const hovered = plotted.find((p) => p.event.id === hoveredId) ?? null
+  const unplaced = shots.length - plotted.length
+
+  return (
+    <>
       <div className="court-frame">
         <svg viewBox={`0 0 ${COURT_SVG_W} ${COURT_SVG_H}`} className="court-svg" role="img" aria-label="FIBA half-court shot chart">
           <FibaCourtLines />
 
-          <g key={animateKey ?? sideFilter}>
+          <g key={animateKey}>
             {plotted.map((s, idx) => {
               const isActive = hoveredId === s.event.id
               const popDelay = `${Math.min(idx, 24) * 34}ms`
@@ -534,13 +549,9 @@ export function QuarterShotCourtSvg({
               const isMade = s.kind === 'fg2_made' || s.kind === 'fg3_made'
               const fill = isMade ? (isThree ? '#e11d48' : '#f0ebe1') : 'none'
               const stroke = isThree
-                ? isMade && sideFilter === 'both'
-                  ? s.teamColor
-                  : '#e11d48'
+                ? (isMade && outline?.(s.event)) || '#e11d48'
                 : isMade
-                  ? sideFilter === 'both'
-                    ? s.teamColor
-                    : '#0f1217'
+                  ? outline?.(s.event) ?? '#0f1217'
                   : 'rgba(240, 235, 225, 0.56)'
 
               return (
@@ -570,21 +581,22 @@ export function QuarterShotCourtSvg({
           {hovered ? (
             <>
               <span>
-                {formatPeriod(hovered.event.period, game.rules.periods)} {formatGameClock(hovered.event.clock_ms)}
+                {formatPeriod(hovered.event.period, periods(hovered.event))} {formatGameClock(hovered.event.clock_ms)}
               </span>
               <strong>{EVENT_LABELS[hovered.event.type].short}</strong>
-              <span>
-                {hovered.playerLabel} · {hovered.teamName}
-              </span>
+              <span>{describe(hovered.event)}</span>
               {hovered.distanceM !== null && (
                 <span style={{ color: 'var(--p-accent-text)' }}>{hovered.distanceM.toFixed(1)}m</span>
               )}
             </>
           ) : (
             <span className="court-hover-idle">
-              {plotted.length > 0
-                ? `${plotted.length} shots · Hover a marker for the play`
-                : 'No shots logged in this period yet'}
+              {[
+                plotted.length > 0 && `${plotted.length} ${plotted.length === 1 ? 'shot' : 'shots'} · Hover a marker for the play`,
+                unplaced > 0 && `${unplaced} not shown, no location recorded`,
+              ]
+                .filter(Boolean)
+                .join(' · ') || emptyText}
             </span>
           )}
         </div>
@@ -603,9 +615,13 @@ export function QuarterShotCourtSvg({
         <span>
           <i className="leg-dot leg-3p-miss" /> 3PT missed
         </span>
-        <span>+ FT made</span>
-        <span style={{ opacity: 0.55 }}>+ FT missed</span>
+        {shots.some((e) => !isFieldGoalType(e.type)) && (
+          <>
+            <span>+ FT made</span>
+            <span style={{ opacity: 0.55 }}>+ FT missed</span>
+          </>
+        )}
       </div>
-    </div>
+    </>
   )
 }

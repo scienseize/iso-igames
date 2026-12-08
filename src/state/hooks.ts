@@ -170,8 +170,9 @@ export function usePlayerDetail(playerId: string | undefined) {
     loadedId: string | undefined
     player: PlayerWithCareer | null
     gameLog: PlayerGameLogEntry[]
+    shots: GameEventRow[]
     error: string | null
-  }>({ loadedId: undefined, player: null, gameLog: [], error: null })
+  }>({ loadedId: undefined, player: null, gameLog: [], shots: [], error: null })
   const [rev, setRev] = useState(0)
 
   const refresh = useCallback(() => setRev((r) => r + 1), [])
@@ -188,6 +189,7 @@ export function usePlayerDetail(playerId: string | undefined) {
             loadedId: playerId,
             player: detail?.player ?? null,
             gameLog: detail?.gameLog ?? [],
+            shots: detail?.shots ?? [],
             error: null,
           })
         })
@@ -197,6 +199,7 @@ export function usePlayerDetail(playerId: string | undefined) {
             loadedId: playerId,
             player: null,
             gameLog: [],
+            shots: [],
             error: err instanceof Error ? err.message : 'Failed to load player.',
           })
         })
@@ -213,6 +216,7 @@ export function usePlayerDetail(playerId: string | undefined) {
   return {
     player: state.loadedId === playerId ? state.player : null,
     gameLog: state.loadedId === playerId ? state.gameLog : [],
+    shots: state.shots, // only read once player is loaded
     loading,
     error: state.loadedId === playerId ? state.error : null,
     refresh,

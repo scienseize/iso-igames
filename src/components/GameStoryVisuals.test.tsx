@@ -23,3 +23,19 @@ test('an empty shot chart keeps its accessible name and filters without a visibl
   rerender(<QuarterShotCourtSvg {...props} title="Second-half shots" />)
   expect(screen.getByText('Second-half shots')).toBeTruthy()
 })
+
+test('shots without a recorded location stay off the map and are counted as not shown', async () => {
+  const store = new MockGameStore({ enableBroadcastChannel: false })
+  const { game, events } = (await store.getGameBundle(SEED_IDS.games.live))!
+  const placed = events.find((event) => event.type === 'fg2_made' && event.shot_x !== null)!
+  const unplaced = { ...placed, id: 'no-location', shot_x: null, shot_y: null }
+  const props = { game, roster: [], sideFilter: 'both' as const, onSideFilter: vi.fn() }
+  const { container, rerender } = render(<QuarterShotCourtSvg {...props} shotEvents={[placed, unplaced]} />)
+
+  expect(container.querySelectorAll('.shot-mark')).toHaveLength(1)
+  expect(screen.getByText(/^1 shot · .* · 1 not shown, no location recorded$/)).toBeTruthy()
+
+  rerender(<QuarterShotCourtSvg {...props} shotEvents={[unplaced]} />)
+  expect(container.querySelectorAll('.shot-mark')).toHaveLength(0)
+  expect(screen.getByText('1 not shown, no location recorded')).toBeTruthy()
+})

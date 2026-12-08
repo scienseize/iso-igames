@@ -90,8 +90,8 @@ function rand01(seed: number, salt: number): number {
 }
 
 /**
- * Deterministic FIBA-accurate shot coordinates in metres for seed data or legacy
- * location-less events. Strictly satisfies isThree(x, y) === is3pt and court bounds.
+ * Deterministic FIBA-accurate shot coordinates in metres, for mock seed data only: never
+ * use them for real games. Strictly satisfies isThree(x, y) === is3pt and court bounds.
  */
 export function generateFibaShotCoords(
   seedKey: string,

@@ -164,10 +164,18 @@ export const supabaseSource: GameDataSource = {
   },
 
   async getPlayerDetail(playerId) {
-    const [p, c, s] = await Promise.all([
+    const [p, c, s, ev] = await Promise.all([
       supabase.from('players').select('*, team:teams(*)').eq('id', playerId).maybeSingle(),
       supabase.from('player_career_stats').select('*').eq('player_id', playerId).maybeSingle(),
       supabase.from('player_game_stats').select('*').eq('player_id', playerId),
+      // ponytail: PostgREST returns at most 1000 rows; page this if a player ever takes more shots than that.
+      supabase
+        .from('game_events')
+        .select('*')
+        .eq('player_id', playerId)
+        .eq('voided', false)
+        .in('type', ['fg2_made', 'fg2_miss', 'fg3_made', 'fg3_miss'])
+        .order('created_at', { ascending: false }),
     ])
     const row = must(p)
     if (!row) return null
@@ -179,7 +187,8 @@ export const supabaseSource: GameDataSource = {
       return game && game.status !== 'scheduled' ? [{ game, side: st.side, stats: st }] : []
     })
     gameLog.sort((a, b) => gameTime(b.game) - gameTime(a.game))
-    return { player, gameLog }
+    const played = new Set(gameLog.map((entry) => entry.game.id))
+    return { player, gameLog, shots: must(ev).filter((e) => played.has(e.game_id)) }
   },
 
   async listGames() {

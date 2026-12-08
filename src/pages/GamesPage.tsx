@@ -809,7 +809,9 @@ export function GamesPage() {
                     className="quarters-slide-track"
                     style={{ '--q-active': activeQuarterIdx } as React.CSSProperties}
                   >
-                    {story.quarters.map((q, idx) => (
+                    {story.quarters.map((q, idx) => {
+                      const scorer = sideFilter === 'both' ? q.topScorer : q.teams[sideFilter].topScorer
+                      return (
                       <div
                         key={q.period}
                         className="quarter-story-col quarter-slide"
@@ -834,38 +836,47 @@ export function GamesPage() {
 
                         <p className="quarter-narrative">{q.narrative}</p>
 
-                        {q.topScorer && (
+                        {scorer && (
                           <div className="quarter-top-chip mono">
                             <span>Top scorer</span>
                             <strong>
-                              #{q.topScorer.player.jersey_number} {q.topScorer.player.name} ·{' '}
-                              {q.topScorer.pts} pts
+                              #{scorer.player.jersey_number} {scorer.player.name} · {scorer.pts} pts
                             </strong>
                           </div>
                         )}
 
-                        <div className="quarter-splits-strip">
-                          <div className="quarter-split-cell">
-                            <span className="quarter-split-val">
-                              {q.fgm}/{q.fga}
-                            </span>
-                            <span className="quarter-split-lbl mono">Field goals</span>
-                          </div>
-                          <div className="quarter-split-cell">
-                            <span className="quarter-split-val">
-                              {q.fg3m}/{q.fg3a}
-                            </span>
-                            <span className="quarter-split-lbl mono">Threes</span>
-                          </div>
-                          <div className="quarter-split-cell">
-                            <span className="quarter-split-val">
-                              {q.ftm}/{q.fta}
-                            </span>
-                            <span className="quarter-split-lbl mono">Free throws</span>
-                          </div>
-                        </div>
+                        <table className="quarter-splits" aria-label={`${q.label} shooting by team`}>
+                          <thead>
+                            <tr>
+                              <th scope="col"><span className="sr-only">Team</span></th>
+                              <th scope="col">Field goals</th>
+                              <th scope="col">Threes</th>
+                              <th scope="col">Free throws</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {(['home', 'away'] as const)
+                              .filter((side) => sideFilter === 'both' || side === sideFilter)
+                              .map((side) => {
+                                const team = side === 'home' ? game.home_team : game.away_team
+                                const t = q.teams[side]
+                                return (
+                                  <tr key={side}>
+                                    <th scope="row">
+                                      <i className="momentum-swatch" style={{ backgroundColor: team.color }} />
+                                      {team.name}
+                                    </th>
+                                    <td>{t.fgm}/{t.fga}</td>
+                                    <td>{t.fg3m}/{t.fg3a}</td>
+                                    <td>{t.ftm}/{t.fta}</td>
+                                  </tr>
+                                )
+                              })}
+                          </tbody>
+                        </table>
                       </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
               </div>
