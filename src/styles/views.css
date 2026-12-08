@@ -6492,6 +6492,90 @@
   }
 }
 
+/* ── Matchup preview (the "Preview matchup" dialog, on the live-dash shell) ──── */
+.matchup-preview {
+  height: fit-content;
+  max-height: min(92dvh, 780px);
+}
+.matchup-preview-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 36px; /* the close button's height */
+}
+.matchup-preview-tipoff {
+  font-size: 0.875rem;
+  color: var(--p-secondary);
+}
+.matchup-preview-tipoff strong {
+  font-size: 1.15rem;
+  color: var(--p-ink);
+}
+.matchup-preview-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.matchup-preview .live-dash-stats {
+  height: auto;
+}
+.matchup-preview .live-dash-stats :is(th, td) {
+  padding-block: 8px;
+}
+.matchup-preview-note {
+  margin: var(--s-3) 0;
+  text-align: center;
+  color: var(--p-secondary);
+}
+.matchup-preview-rosters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--s-5);
+  margin-top: var(--s-4);
+}
+.matchup-preview-roster {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.matchup-preview-roster :is(th, td) {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--p-line);
+  text-align: right;
+}
+.matchup-preview-roster abbr {
+  text-decoration: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--p-muted);
+}
+.matchup-preview-roster td:first-child {
+  width: 2.25rem;
+  text-align: left;
+  color: var(--p-muted);
+}
+.matchup-preview-roster :is(thead th:first-child, tbody th) {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.matchup-preview-roster tbody th {
+  font-weight: 500;
+}
+.matchup-preview-roster a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .matchup-preview {
+    height: 100dvh;
+    max-height: none;
+  }
+  .matchup-preview-rosters {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ── Team timeout countdown (console strip + board clock panel) ─────────────── */
 .board-clock-panel.is-timeout {
   flex-direction: column;
