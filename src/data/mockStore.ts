@@ -553,6 +553,7 @@ export class MockGameStore implements GameDataSource {
       team_id: input.team_id ?? null,
     }
     this.players.push(player)
+    this.joinTeamGames(player)
     this.emitRefresh()
     return player
   }
@@ -573,16 +574,50 @@ export class MockGameStore implements GameDataSource {
       team_id: input.team_id !== undefined ? input.team_id : this.players[idx].team_id,
     }
     if (!updated.name) throw new Error('Player name is required.')
+    const oldTeam = this.players[idx].team_id
     this.players[idx] = updated
+    if (updated.team_id !== oldTeam) {
+      this.leaveScheduledGames(id, oldTeam)
+      this.joinTeamGames(updated)
+    }
     this.emitRefresh()
     return updated
   }
 
+  // These two mirror the sync_player_rosters trigger: a team's players are on the roster of its games.
+  private joinTeamGames(player: PlayerRow) {
+    this.games = this.games.map((g) => {
+      const side = g.home_team_id === player.team_id ? 'home' : g.away_team_id === player.team_id ? 'away' : null
+      if (!side || g.status === 'final') return g
+      if (this.gamePlayers.some((gp) => gp.game_id === g.id && gp.player_id === player.id)) return g
+      this.gamePlayers.push({ game_id: g.id, player_id: player.id, side })
+      const lineup = g[`on_court_${side}`]
+      return g.status === 'scheduled' && lineup.length < 5 ? { ...g, [`on_court_${side}`]: [...lineup, player.id] } : g
+    })
+  }
+
+  /** From one team's scheduled games, or from all of them when the player is deleted. */
+  private leaveScheduledGames(playerId: string, teamId?: string | null) {
+    this.games = this.games.map((g) => {
+      const entry = this.gamePlayers.find((gp) => gp.game_id === g.id && gp.player_id === playerId)
+      if (!entry || g.status !== 'scheduled') return g
+      if (teamId !== undefined && g[`${entry.side}_team_id`] !== teamId) return g
+      this.gamePlayers = this.gamePlayers.filter((gp) => gp !== entry)
+      return {
+        ...g,
+        on_court_home: g.on_court_home.filter((id) => id !== playerId),
+        on_court_away: g.on_court_away.filter((id) => id !== playerId),
+      }
+    })
+  }
+
   async deletePlayer(id: string): Promise<void> {
     this.requireOrganizer()
-    if (this.gamePlayers.some((gp) => gp.player_id === id)) {
-      throw new Error('Cannot delete a player who is on a game roster.')
+    const started = new Set(this.games.filter((g) => g.status !== 'scheduled').map((g) => g.id))
+    if (this.gamePlayers.some((gp) => gp.player_id === id && started.has(gp.game_id))) {
+      throw new Error('This player is on the roster of a game that has started, so they can\'t be deleted.')
     }
+    this.leaveScheduledGames(id)
     this.players = this.players.filter((p) => p.id !== id)
     this.emitRefresh()
   }

@@ -188,6 +188,35 @@ describe('MockGameStore schema invariants', () => {
     expect(after.roster.find((r) => r.id === first)?.side).toBe('away')
   })
 
+  test('a player added, moved or deleted updates the rosters of games still to come', async () => {
+    const store = new MockGameStore({ enableBroadcastChannel: false })
+    await store.signInOrganizer('coach@league.org')
+    const [home, away] = [await store.createTeam({ name: 'Early Home' }), await store.createTeam({ name: 'Early Away' })]
+    const { id } = await store.createGame({ home_team_id: home.id, away_team_id: away.id })
+    const bundle = async () => (await store.getGameBundle(id))!
+    const squad = []
+    for (let n = 1; n <= 6; n++) squad.push(await store.createPlayer({ name: `P${n}`, jersey_number: n, team_id: home.id }))
+    const ids = squad.map((p) => p.id)
+    expect((await bundle()).roster.map((p) => [p.id, p.side])).toEqual(ids.map((p) => [p, 'home']))
+    expect((await bundle()).game.on_court_home).toEqual(ids.slice(0, 5))
+
+    await store.updatePlayer(ids[0], { team_id: away.id })
+    await store.deletePlayer(ids[1])
+    expect((await bundle()).game).toMatchObject({ on_court_home: ids.slice(2, 5), on_court_away: [ids[0]] })
+
+    // Someone marked absent stays off when their details are edited.
+    await store.replaceGameRosters(id, { homePlayerIds: ids.slice(3), awayPlayerIds: [ids[0]] })
+    await store.updatePlayer(ids[2], { name: 'Renamed', team_id: home.id })
+    expect((await bundle()).roster.some((p) => p.id === ids[2])).toBe(false)
+
+    // A late arrival joins a live game on the bench; nobody leaves one.
+    await store.updateGame(id, { status: 'live' })
+    const late = await store.createPlayer({ name: 'Late', team_id: home.id })
+    expect((await bundle()).roster.find((p) => p.id === late.id)?.side).toBe('home')
+    expect((await bundle()).game.on_court_home).not.toContain(late.id)
+    await expect(store.deletePlayer(late.id)).rejects.toThrow('has started')
+  })
+
   test('career stats exclude scheduled games and match game logs', async () => {
     const store = new MockGameStore({ enableBroadcastChannel: false })
     const players = await store.listPlayersWithCareer()

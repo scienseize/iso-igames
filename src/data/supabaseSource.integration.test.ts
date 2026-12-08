@@ -94,14 +94,19 @@ test('an organizer manages teams, players, games and rosters', async () => {
   const updated = await ds.updateGame(game.id, { rules: { foul_out: 6 } })
   expect(updated.rules).toMatchObject({ period_ms: 720_000, foul_out: 6 })
 
-  await expect(ds.deletePlayer(h1.id)).rejects.toThrow('on a game roster')
+  // Started games keep their players; a scheduled one lets go of a deleted player.
+  await ds.updateGame(game.id, { status: 'live' })
+  await expect(ds.deletePlayer(h1.id)).rejects.toThrow('a game that has started')
+  await ds.updateGame(game.id, { status: 'scheduled' })
+  await ds.deletePlayer(a1.id)
+  expect(await rosterOf(game.id)).toEqual([{ player_id: h1.id, side: 'home' }])
   await expect(ds.deleteTeam(home.id)).rejects.toThrow('This team has games')
 
   await ds.deleteGame(game.id)
   expect(await rosterOf(game.id)).toHaveLength(0)
   await ds.deletePlayer(h1.id)
-  await ds.deleteTeam(away.id)
-  expect((await admin.from('players').select('team_id').eq('id', a1.id).single()).data?.team_id).toBeNull()
+  await ds.deleteTeam(home.id)
+  expect((await admin.from('players').select('team_id').eq('id', h2.id).single()).data?.team_id).toBeNull()
 })
 
 test('failed roster creation rolls back the game and a corrected retry can reuse its ID', async () => {
