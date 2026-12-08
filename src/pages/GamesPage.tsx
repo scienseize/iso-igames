@@ -16,7 +16,6 @@ import {
 import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
 import { LiveGameDashboard } from '../components/LiveGameDashboard'
-import { MatchupCourt } from '../components/MatchupCourt'
 import { JerseyBadge, TeamBadge } from '../components/TeamBadge'
 import { computeGameStory } from '../data/gameStory'
 import {
@@ -30,6 +29,12 @@ import {
 import type { GameStatus, Side } from '../data/types'
 import { formatGameClock, formatShotClock } from '../lib/clock'
 import { useBoardClock, useGame, useGames, useOrganizerAuth } from '../state/hooks'
+
+// Which players are on which side. The framing in views.css is per position, so recheck it when reordering.
+const HERO_PHOTOS = {
+  home: ['KI6A9805', 'KI6A9793'],
+  away: ['KI6A9807', 'KI6A9815', 'KI6A9757'],
+}
 
 function formatDateLabel(iso: string | null): string {
   if (!iso) return 'Unscheduled'
@@ -459,8 +464,14 @@ export function GamesPage() {
               className="story-hero"
               aria-labelledby="story-hero-title"
             >
-              <div className="matchup-poster" style={{ '--home': game.home_team.color, '--away': game.away_team.color } as React.CSSProperties}>
-                <MatchupCourt events={events} />
+              <div className="matchup-poster">
+                <div className="matchup-photos" aria-hidden="true">
+                  {(['home', 'away'] as const).map((side) => (
+                    <div key={side} className={`matchup-photos-${side}`}>
+                      {HERO_PHOTOS[side].map((name) => <img key={name} src={`/hero/${name}.webp`} alt="" />)}
+                    </div>
+                  ))}
+                </div>
                 <h1 id="story-hero-title" className="matchup-title">
                   <span className="matchup-team matchup-home">
                     <small aria-hidden="true">Home team</small>

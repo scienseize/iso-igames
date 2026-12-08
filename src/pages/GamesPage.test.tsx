@@ -79,7 +79,7 @@ test('the hero keeps one ISO watermark when switching from a scheduled game to a
 
   const expectHero = async (matchup: RegExp, display: string) => {
     const hero = within(await screen.findByRole('region', { name: matchup }))
-    const watermarks = hero.getAllByAltText('')
+    const watermarks = hero.getAllByAltText('').filter((img) => img.matches('.story-hero-watermark-img'))
     expect(watermarks).toHaveLength(1)
     expect(watermarks[0].getAttribute('src')).toBe('/iso.jpg')
     expect(hero.getByText(display, { selector: '.monument-figure' })).toBeTruthy()
