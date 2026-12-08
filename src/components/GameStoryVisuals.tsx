@@ -38,20 +38,20 @@ export function StoryIntroCurtain({
 }) {
   const steps = useMemo(() => {
     if (!ready) {
-      return [{ label: 'iACADEMY · ORGANIZED BY ISO', score: 'iGAMES', accent: false }]
+      return [{ label: 'iACADEMY · Organized by ISO', score: 'iGames' }]
     }
     const list = quarters.map((q, idx) => {
       const isLast = idx === quarters.length - 1
       const label =
         isLast && isFinal
-          ? 'FINAL'
+          ? 'Final'
           : isLast && isLive
-            ? `${q.label} • LIVE NOW`
-            : `${q.label} • ${q.ordinal}`
-      const score = `${q.cumHome}—${q.cumAway}`
-      return { label, score, accent: isLast }
+            ? `${q.label} · Live now`
+            : q.ordinal
+      const score = `${q.cumHome}–${q.cumAway}`
+      return { label, score }
     })
-    return list.length > 0 ? list : [{ label: 'iGAMES', score: 'TIP-OFF', accent: true }]
+    return list.length > 0 ? list : [{ label: 'iGames', score: 'Tip-off' }]
   }, [ready, quarters, isLive, isFinal])
 
   const [stepIdx, setStepIdx] = useState(0)
@@ -93,14 +93,12 @@ export function StoryIntroCurtain({
     >
       <div className="story-curtain-meta mono">
         {ready && homeName && awayName
-          ? `${homeName.toUpperCase()} VS ${awayName.toUpperCase()}`
-          : 'iGAMES BASKETBALL · COURTSIDE FEED'}
+          ? `${homeName} vs ${awayName}`
+          : 'Intramural basketball'}
       </div>
       <div key={`${ready ? 'r' : 'w'}-${stepIdx}`} className="story-curtain-step">
         <span className="story-curtain-label mono">{current.label}</span>
-        <span className={`story-curtain-num${current.accent ? ' accent' : ''}`}>
-          {current.score}
-        </span>
+        <span className="story-curtain-num">{current.score}</span>
       </div>
       <button
         type="button"
@@ -111,29 +109,19 @@ export function StoryIntroCurtain({
           onDone()
         }}
       >
-        SKIP INTRO
+        Skip intro
       </button>
     </div>
   )
 }
 
 /* ============================================================================
-   1. Rotating Circular Scroll Stamp
+   1. Scroll hint
    ============================================================================ */
-export function ScrollStamp({ label = 'SCROLL TO UNFOLD THE GAME • ' }: { label?: string }) {
+export function ScrollStamp() {
   return (
     <div className="scroll-stamp" aria-hidden="true">
-      <svg viewBox="0 0 100 100" className="scroll-stamp-ring">
-        <defs>
-          <path id="stampCircle" d="M 50, 50 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0" />
-        </defs>
-        <text className="scroll-stamp-text">
-          <textPath href="#stampCircle" startOffset="0%">
-            {label}
-          </textPath>
-        </text>
-      </svg>
-      <span className="scroll-stamp-arrow">↓</span>
+      Keep scrolling ↓
     </div>
   )
 }
@@ -145,7 +133,7 @@ export function ScrollStamp({ label = 'SCROLL TO UNFOLD THE GAME • ' }: { labe
 export function HoopRevealSvg() {
   return (
     <div className="hoop-stage">
-      {/* Radial swish burst ring triggered via CSS when --swish flips to 1 */}
+      {/* Swish ring triggered via CSS when --swish flips to 1 */}
       <div className="hoop-swish-flash" aria-hidden="true" />
 
       <svg
@@ -281,7 +269,7 @@ export function MomentumFlowChart({
   return (
     <div className="momentum-card">
       <div className="momentum-head">
-        <span className="story-eyebrow">SCORE FLOW</span>
+        <span className="story-eyebrow">Score flow</span>
         <div className="momentum-legend mono">
           <span>
             <i className="momentum-swatch" style={{ backgroundColor: game.home_team.color }} />
@@ -307,7 +295,6 @@ export function MomentumFlowChart({
                 textAnchor="end"
                 fill="rgba(240, 235, 225, 0.45)"
                 fontSize="10"
-                fontFamily="JetBrains Mono, monospace"
               >
                 {val}
               </text>
@@ -337,7 +324,6 @@ export function MomentumFlowChart({
                 textAnchor="middle"
                 fill="rgba(240, 235, 225, 0.5)"
                 fontSize="10"
-                fontFamily="JetBrains Mono, monospace"
               >
                 {formatPeriod(idx + 1, game.rules.periods)}
               </text>
@@ -597,7 +583,7 @@ export function QuarterShotCourtSvg({
           ) : (
             <span className="court-hover-idle">
               {plotted.length > 0
-                ? `${plotted.length} plotted shots · Hover any marker for distance & play details`
+                ? `${plotted.length} shots · Hover a marker for the play`
                 : 'No shots logged in this period yet'}
             </span>
           )}
@@ -606,19 +592,19 @@ export function QuarterShotCourtSvg({
 
       <div className="court-legend mono" aria-label="Shot map legend">
         <span>
-          <i className="leg-dot leg-fg-made" /> 2PT MADE
+          <i className="leg-dot leg-fg-made" /> 2PT made
         </span>
         <span>
-          <i className="leg-dot leg-fg-miss" /> 2PT MISS
+          <i className="leg-dot leg-fg-miss" /> 2PT missed
         </span>
         <span>
-          <i className="leg-dot leg-3p-made" /> 3PT MADE
+          <i className="leg-dot leg-3p-made" /> 3PT made
         </span>
         <span>
-          <i className="leg-dot leg-3p-miss" /> 3PT MISS
+          <i className="leg-dot leg-3p-miss" /> 3PT missed
         </span>
-        <span>+ FT MADE</span>
-        <span style={{ opacity: 0.55 }}>+ FT MISS</span>
+        <span>+ FT made</span>
+        <span style={{ opacity: 0.55 }}>+ FT missed</span>
       </div>
     </div>
   )
