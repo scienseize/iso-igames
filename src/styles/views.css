@@ -1033,10 +1033,12 @@
    ============================================================================ */
 .admin-split {
   display: grid;
-  grid-template-columns: minmax(290px, 370px) 1fr;
+  grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
   gap: var(--s-5);
   align-items: start;
 }
+/* Edit focuses the form's first field; keep it and the form title clear of the sticky header. */
+.admin-split .field > * { scroll-margin-top: calc(var(--nav-h) + 100px); }
 
 .form-stack {
   display: flex;
@@ -2633,7 +2635,7 @@
   .console-grid,
   .admin-split,
   .scorebug-main {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .scorebug-clock-well {
     border-left: 0;
