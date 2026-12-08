@@ -43,6 +43,8 @@ async function renderPhone(gameId: string, reducedMotion = false) {
   })
 
   const store = new MockGameStore({ enableBroadcastChannel: false })
+  // The quarters only show once a game starts, so tip this one off: live in Q1, with a single panel.
+  if (gameId === SEED_IDS.games.scheduled) await store.updateGame(gameId, { status: 'live' })
   await store.signOutOrganizer()
   const view = render(
     <DataSourceProvider source={store}>

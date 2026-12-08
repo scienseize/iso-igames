@@ -16,6 +16,7 @@ import {
 import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
 import { LiveGameDashboard } from '../components/LiveGameDashboard'
+import { MatchupPreview } from '../components/MatchupPreview'
 import { JerseyBadge, TeamBadge } from '../components/TeamBadge'
 import { computeGameStory } from '../data/gameStory'
 import {
@@ -97,6 +98,7 @@ export function GamesPage() {
   const [heroEntered, setHeroEntered] = useState(() => prefersReducedMotion())
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [dashboardOpen, setDashboardOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [archiveFilter, setArchiveFilter] = useState<'all' | GameStatus>('all')
   const [archiveQuery, setArchiveQuery] = useState('')
   const [sideFilter, setSideFilter] = useState<'both' | Side>('both')
@@ -152,6 +154,7 @@ export function GamesPage() {
         setSearchParams({ game: nextId }, { replace: false })
       }
       setDrawerOpen(false)
+      setPreviewOpen(false)
       setManualQuarterIdx(0)
       setScrollQuarterIdx(null)
       lastScrollQRef.current = null
@@ -325,7 +328,7 @@ export function GamesPage() {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [quarterCount, activeGameId, game?.id])
+  }, [quarterCount, activeGameId, game?.id, game?.status]) // the chapters appear when the game starts
 
   // IntersectionObserver for the closing Bam83-style leaders curtain
   const loadedGameId = game?.id ?? null
@@ -347,7 +350,7 @@ export function GamesPage() {
     )
     obs.observe(el)
     return () => obs.disconnect()
-  }, [activeGameId, loadedGameId, standoutCount])
+  }, [activeGameId, loadedGameId, standoutCount, game?.status])
 
   const filteredArchive = useMemo(() => {
     const q = archiveQuery.trim().toLowerCase()
@@ -449,6 +452,9 @@ export function GamesPage() {
       ) : (
         <>
           {dashboardOpen && <LiveGameDashboard gameId={game.id} onClose={() => setDashboardOpen(false)} />}
+          {previewOpen && isScheduled && (
+            <MatchupPreview game={game} roster={roster} games={games} onClose={() => setPreviewOpen(false)} />
+          )}
 
           <div ref={canvasRef} className="story-canvas" data-mode={game.status}>
             {/* Razor 2px fixed scroll progress rail pinned cleanly beneath the top nav */}
@@ -594,10 +600,12 @@ export function GamesPage() {
                     <button type="button" className="matchup-action" onClick={() => setDashboardOpen(true)}>
                       Watch live <span aria-hidden="true">↗</span>
                     </button>
+                  ) : isFinal ? (
+                    <a href="#chapter-origin" className="matchup-action">Read game recap</a>
                   ) : (
-                    <a href="#chapter-origin" className="matchup-action">
-                      {isFinal ? 'Read game recap' : 'Preview matchup'}
-                    </a>
+                    <button type="button" className="matchup-action" onClick={() => setPreviewOpen(true)}>
+                      Preview matchup
+                    </button>
                   )}
                 </div>
               </div>
@@ -690,6 +698,9 @@ export function GamesPage() {
               )}
             </section>
 
+        {/* Chapters 2-6 tell the story of a game, so they wait until it has started. */}
+        {!isScheduled && (
+        <>
         {/* ====================================================================
             CHAPTER 2: PINNED SCROLL-SCRUBBED BALL DROP -> SWISH -> SCORE FLOW
             ==================================================================== */}
@@ -912,7 +923,7 @@ export function GamesPage() {
             <div className="wrap standouts-stage-wrap">
               <header className="story-chapter-head story-chapter-head--center standouts-hero-head">
                 <h2 id="standouts-heading" className="story-serif-title story-serif-title--xl">
-                  {isScheduled ? 'On the roster' : 'Top performers'}
+                  Top performers
                 </h2>
               </header>
 
@@ -924,7 +935,7 @@ export function GamesPage() {
                     style={{ '--team-color': s.teamColor } as React.CSSProperties}
                   >
                     <div className="standout-card-top">
-                      <span className="story-eyebrow mono">{!isScheduled && s.roleLabel}</span>
+                      <span className="story-eyebrow mono">{s.roleLabel}</span>
                       <span className="standout-team mono">{s.teamName}</span>
                     </div>
 
@@ -1108,6 +1119,9 @@ export function GamesPage() {
           </div>
         </section>
 
+        </>
+        )}
+
         {/* ====================================================================
             CHAPTER 7: PAST GAMES & SCHEDULE ARCHIVE
             ==================================================================== */}
@@ -1237,7 +1251,7 @@ export function GamesPage() {
         {/* ====================================================================
             CLOSING CURTAIN: INTERSECTION-REVEALED BAM83 LEADERS FINALE
             ==================================================================== */}
-        {story.standouts.length > 0 && (
+        {!isScheduled && story.standouts.length > 0 && (
           <section
             ref={finaleRef}
             className={`story-finale${finaleVisible ? ' is-visible' : ''}`}

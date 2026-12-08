@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MockGameStore } from '../data/mockStore'
@@ -93,4 +93,24 @@ test('the hero keeps one ISO watermark when switching from a scheduled game to a
 
   fireEvent.click(switcher().getByRole('button', { name: 'Back to live' }))
   await expectHero(/Ravens\s+vs\s+Hornets/, '4:18')
+})
+
+test('the recap sections stay hidden until a scheduled game starts', async () => {
+  const store = new MockGameStore({ enableBroadcastChannel: false })
+  render(
+    <DataSourceProvider source={store}>
+      <MemoryRouter initialEntries={[`/?game=${SEED_IDS.games.scheduled}`]}>
+        <GamesPage />
+      </MemoryRouter>
+    </DataSourceProvider>,
+  )
+  const recap = ['How the game unfolded', 'Top performers', 'Full box score & play-by-play']
+
+  expect(await screen.findByRole('heading', { name: 'Game schedule and results' })).toBeTruthy()
+  for (const name of recap) expect(screen.queryByRole('heading', { name })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Game leaders' })).toBeNull()
+
+  await act(async () => { await store.updateGame(SEED_IDS.games.scheduled, { status: 'live' }) })
+  for (const name of recap) expect(await screen.findByRole('heading', { name })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Game leaders' })).toBeTruthy()
 })
