@@ -1,7 +1,19 @@
+import { isFieldGoalType } from './courtSvg'
 import { formatPeriod, periodDurationMs } from './rules'
 import type { GameEventRow, GameWithTeams, RosterPlayer, Side } from './types'
 import { formatGameClock } from '../lib/clock'
 import { type Line, pointsOf } from '../lib/stats'
+
+/** One team's shooting in one period. */
+export interface QuarterTeam {
+  fgm: number
+  fga: number
+  fg3m: number
+  fg3a: number
+  ftm: number
+  fta: number
+  topScorer: { player: RosterPlayer; pts: number } | null
+}
 
 export interface QuarterSummary {
   period: number
@@ -11,20 +23,9 @@ export interface QuarterSummary {
   awayPts: number
   cumHome: number
   cumAway: number
-  fgm: number
-  fga: number
-  fg3m: number
-  fg3a: number
-  ftm: number
-  fta: number
-  homeFgm: number
-  homeFga: number
-  awayFgm: number
-  awayFga: number
-  homeFouls: number
-  awayFouls: number
+  teams: Record<Side, QuarterTeam>
   shotEvents: GameEventRow[]
-  topScorer: { player: RosterPlayer; pts: number } | null
+  topScorer: QuarterTeam['topScorer']
   narrative: string
 }
 
@@ -151,16 +152,10 @@ export function computeGameStory(
     const pEvents = active.filter((e) => e.period === p)
     let homePts = 0
     let awayPts = 0
-    let fgm = 0
-    let fga = 0
-    let fg3m = 0
-    let fg3a = 0
-    let ftm = 0
-    let fta = 0
-    let homeFgm = 0
-    let homeFga = 0
-    let awayFgm = 0
-    let awayFga = 0
+    const teams: Record<Side, QuarterTeam> = {
+      home: { fgm: 0, fga: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, topScorer: null },
+      away: { fgm: 0, fga: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, topScorer: null },
+    }
     let homeFouls = 0
     let awayFouls = 0
     const ptsByPlayer = new Map<string, number>()
@@ -175,37 +170,19 @@ export function computeGameStory(
         ptsByPlayer.set(e.player_id, (ptsByPlayer.get(e.player_id) ?? 0) + pts)
       }
 
-      if (e.type === 'fg2_made' || e.type === 'fg3_made') {
-        fgm++
-        fga++
-        if (e.side === 'home') {
-          homeFgm++
-          homeFga++
-        } else {
-          awayFgm++
-          awayFga++
+      const team = teams[e.side]
+      const made = pts > 0
+      if (isFieldGoalType(e.type)) {
+        team.fga++
+        if (made) team.fgm++
+        if (e.type === 'fg3_made' || e.type === 'fg3_miss') {
+          team.fg3a++
+          if (made) team.fg3m++
         }
         shotEvents.push(e)
-      } else if (e.type === 'fg2_miss' || e.type === 'fg3_miss') {
-        fga++
-        if (e.side === 'home') homeFga++
-        else awayFga++
-        shotEvents.push(e)
-      }
-
-      if (e.type === 'fg3_made') {
-        fg3m++
-        fg3a++
-      } else if (e.type === 'fg3_miss') {
-        fg3a++
-      }
-
-      if (e.type === 'ft_made') {
-        ftm++
-        fta++
-        shotEvents.push(e)
-      } else if (e.type === 'ft_miss') {
-        fta++
+      } else if (e.type === 'ft_made' || e.type === 'ft_miss') {
+        team.fta++
+        if (made) team.ftm++
         shotEvents.push(e)
       }
 
@@ -218,12 +195,13 @@ export function computeGameStory(
     cumHome += homePts
     cumAway += awayPts
 
-    let topScorer: { player: RosterPlayer; pts: number } | null = null
+    let topScorer: QuarterTeam['topScorer'] = null
     for (const [pid, pts] of ptsByPlayer.entries()) {
       const pl = playerMap.get(pid)
-      if (pl && (!topScorer || pts > topScorer.pts)) {
-        topScorer = { player: pl, pts }
-      }
+      if (!pl) continue
+      const team = teams[pl.side]
+      if (!team.topScorer || pts > team.topScorer.pts) team.topScorer = { player: pl, pts }
+      if (!topScorer || pts > topScorer.pts) topScorer = { player: pl, pts }
     }
 
     const periodMargin = homePts - awayPts
@@ -251,8 +229,6 @@ export function computeGameStory(
         leadTeam
           ? `${leadTeam} ${playing ? 'lead' : 'won'} ${label} ${Math.max(homePts, awayPts)}–${Math.min(homePts, awayPts)}.`
           : `${label} ${playing ? 'is' : 'ended'} level at ${homePts}–${awayPts}.`,
-        topScorer &&
-          `#${topScorer.player.jersey_number} ${topScorer.player.name} ${playing ? 'has' : 'scored'} ${topScorer.pts} ${topScorer.pts === 1 ? 'point' : 'points'}.`,
         bonusTeams.length > 0 && `${bonusTeams.join(' and ')} reached the team foul limit.`,
       ]
         .filter(Boolean)
@@ -267,18 +243,7 @@ export function computeGameStory(
       awayPts,
       cumHome,
       cumAway,
-      fgm,
-      fga,
-      fg3m,
-      fg3a,
-      ftm,
-      fta,
-      homeFgm,
-      homeFga,
-      awayFgm,
-      awayFga,
-      homeFouls,
-      awayFouls,
+      teams,
       shotEvents,
       topScorer,
       narrative,
@@ -355,7 +320,7 @@ export function computeGameStory(
   })
 
   // 5. Totals
-  const totalThrees = quarters.reduce((s, q) => s + q.fg3m, 0)
+  const totalThrees = quarters.reduce((s, q) => s + q.teams.home.fg3m + q.teams.away.fg3m, 0)
 
   return {
     openingPlay,

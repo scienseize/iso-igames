@@ -43,3 +43,19 @@ test('a quarter being played is described as a lead, a finished one as a win', a
   expect(narrative('live')).toMatch(`${game.home_team.name} lead Q1 2–0.`)
   expect(narrative('final')).toMatch(`${game.home_team.name} won Q1 2–0.`)
 })
+
+test('quarter shooting is kept per team and leaves out undone shots', async () => {
+  const store = new MockGameStore({ enableBroadcastChannel: false })
+  const { game, roster, events } = (await store.getGameBundle(SEED_IDS.games.final))!
+  const base = { ...events[0], period: 1, voided: false }
+  const [home, away] = (['home', 'away'] as const).map((side) => roster.find((p) => p.side === side)!)
+  const shot = (id: string, player: typeof home, type: (typeof base)['type'], voided = false) =>
+    ({ ...base, id, side: player.side, player_id: player.id, type, voided })
+  const [q1] = computeGameStory(game, roster, [
+    shot('1', home, 'fg3_made'), shot('2', home, 'fg2_miss'), shot('3', home, 'fg2_made', true),
+    shot('4', away, 'fg3_miss'), shot('5', away, 'ft_made'), shot('6', away, 'ft_miss'),
+  ], new Map()).quarters
+
+  expect(q1.teams.home).toEqual({ fgm: 1, fga: 2, fg3m: 1, fg3a: 1, ftm: 0, fta: 0, topScorer: { player: home, pts: 3 } })
+  expect(q1.teams.away).toEqual({ fgm: 0, fga: 1, fg3m: 0, fg3a: 1, ftm: 1, fta: 2, topScorer: { player: away, pts: 1 } })
+})

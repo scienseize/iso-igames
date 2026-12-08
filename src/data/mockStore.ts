@@ -1,4 +1,5 @@
 import { boxScore, teamStats } from '../lib/stats'
+import { isFieldGoalType } from './courtSvg'
 import { DEFAULT_FIBA_RULES, normalizeRules } from './rules'
 import { createSeedData } from './seed'
 import type {
@@ -416,6 +417,7 @@ export class MockGameStore implements GameDataSource {
   async getPlayerDetail(playerId: string): Promise<{
     player: PlayerWithCareer
     gameLog: PlayerGameLogEntry[]
+    shots: GameEventRow[]
   } | null> {
     const all = await this.listPlayersWithCareer()
     const player = all.find((p) => p.id === playerId)
@@ -443,7 +445,11 @@ export class MockGameStore implements GameDataSource {
       return tb - ta
     })
 
-    return { player, gameLog }
+    const played = new Set(gameLog.map((entry) => entry.game.id))
+    const shots = this.events.filter(
+      (e) => e.player_id === playerId && !e.voided && played.has(e.game_id) && isFieldGoalType(e.type),
+    )
+    return { player, gameLog, shots }
   }
 
   async listGames(): Promise<GameWithTeams[]> {

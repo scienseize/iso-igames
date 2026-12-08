@@ -3637,38 +3637,35 @@
   color: #f0ebe1;
 }
 
-.quarter-splits-strip {
+.quarter-splits {
+  width: 100%;
   margin-top: 8px;
-  padding-top: 18px;
+  border-collapse: collapse;
   border-top: 1px solid var(--p-line);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: left;
 }
 
-.quarter-split-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-right: 16px;
+.quarter-splits th {
+  padding: 8px 8px 4px 0;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--p-muted);
 }
 
-.quarter-split-cell + .quarter-split-cell {
-  padding-left: 16px;
-  border-left: 1px solid var(--p-line);
+.quarter-splits tbody th {
+  font-size: 0.9rem;
+  color: #f0ebe1;
+  overflow-wrap: anywhere;
 }
 
-.quarter-split-val {
+.quarter-splits td {
+  padding: 4px 8px 4px 0;
   font-family: var(--font-headline);
   font-weight: 700;
-  font-size: clamp(1.9rem, 3.2vw, 2.7rem);
-  line-height: 0.95;
+  font-size: clamp(1.7rem, 2.6vw, 2.2rem);
+  line-height: 1;
   color: #f0ebe1;
   font-variant-numeric: tabular-nums;
-}
-
-.quarter-split-lbl {
-  font-size: 0.8rem;
-  color: var(--p-muted);
 }
 
 .quarters-nav {
@@ -3985,15 +3982,6 @@
   .hero-recap-teaser {
     width: 100%;
     align-items: flex-start;
-  }
-  .quarter-splits-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .quarter-split-cell {
-    padding-right: 8px;
-  }
-  .quarter-split-cell + .quarter-split-cell {
-    padding-left: 8px;
   }
 }
 
@@ -6721,6 +6709,15 @@
     display: none;
   }
 
+  /* Charts on their own panel (game and player pages) have the room. */
+  .detail-shot-court-wrap .court-svg {
+    max-height: none;
+  }
+  .detail-shot-court-wrap .court-legend,
+  .detail-shot-court-wrap .court-hover-readout {
+    display: flex;
+  }
+
   .quarter-story-col {
     gap: 8px;
   }
@@ -6838,7 +6835,6 @@
 .story-hero-dock dd,
 .origin-metric-val,
 .quarter-giant-score,
-.quarter-split-val,
 .standout-pts,
 .story-curtain-num,
 .finale-name-btn,

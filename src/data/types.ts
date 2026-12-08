@@ -100,6 +100,8 @@ export interface GameDataSource {
   getPlayerDetail(playerId: string): Promise<{
     player: PlayerWithCareer
     gameLog: PlayerGameLogEntry[]
+    /** Their field goals in those games, undone ones left out. */
+    shots: GameEventRow[]
   } | null>
   listGames(): Promise<GameWithTeams[]>
   getGameBundle(gameId: string): Promise<{
