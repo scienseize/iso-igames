@@ -8,7 +8,7 @@ import { QuarterShotCourtSvg } from '../components/GameStoryVisuals'
 import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
 import { isFieldGoalType } from '../data/courtSvg'
-import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
+import { formatPeriod, isTeamInBonus, teamFouls, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
 import type { Side } from '../data/types'
 import { formatGameClock, formatShotClock } from '../lib/clock'
 import { useBoardClock, useGame, useOrganizerAuth } from '../state/hooks'
@@ -87,8 +87,8 @@ export function GameDetailPage() {
   }
 
   const currentPeriod = clock.period
-  const homeFouls = teamTotals.home.fouls[currentPeriod] ?? 0
-  const awayFouls = teamTotals.away.fouls[currentPeriod] ?? 0
+  const homeFouls = teamFouls(teamTotals.home.fouls, currentPeriod, game.rules)
+  const awayFouls = teamFouls(teamTotals.away.fouls, currentPeriod, game.rules)
   const homeBonus = isTeamInBonus(homeFouls, game.rules)
   const awayBonus = isTeamInBonus(awayFouls, game.rules)
   const maxTo = timeoutsAllowance(currentPeriod, game.rules)

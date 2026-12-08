@@ -22,6 +22,7 @@ export function EventFeed({
 }) {
   const [periodFilter, setPeriodFilter] = useState<'all' | number>('all')
   const [showVoided, setShowVoided] = useState(false)
+  const [showAll, setShowAll] = useState(false)
 
   const playerMap = useMemo(() => new Map(roster.map((p) => [p.id, p])), [roster])
   const periods = useMemo(() => {
@@ -29,14 +30,16 @@ export function EventFeed({
     return Array.from(set).sort((a, b) => a - b)
   }, [events])
 
-  const filtered = useMemo(() => {
-    const list = events
-      .filter((e) => (showVoided ? true : !e.voided))
-      .filter((e) => (periodFilter === 'all' ? true : e.period === periodFilter))
-      .slice()
-      .reverse()
-    return maxItems ? list.slice(0, maxItems) : list
-  }, [events, periodFilter, showVoided, maxItems])
+  const matching = useMemo(
+    () =>
+      events
+        .filter((e) => (showVoided ? true : !e.voided))
+        .filter((e) => (periodFilter === 'all' ? true : e.period === periodFilter))
+        .slice()
+        .reverse(),
+    [events, periodFilter, showVoided],
+  )
+  const filtered = maxItems && !showAll ? matching.slice(0, maxItems) : matching
 
   return (
     <section className={dark ? 'arena-card' : 'panel'}>
@@ -163,6 +166,15 @@ export function EventFeed({
             )
           })}
         </ul>
+      )}
+      {maxItems && matching.length > maxItems && (
+        <button
+          type="button"
+          className={dark ? 'btn btn-sm btn-arena' : 'btn btn-sm btn-secondary'}
+          onClick={() => setShowAll((all) => !all)}
+        >
+          {showAll ? `Show last ${maxItems}` : `Show all ${matching.length}`}
+        </button>
       )}
     </section>
   )

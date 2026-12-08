@@ -1,7 +1,8 @@
 // One realtime channel per game: `game:<id>`.
 //  - postgres_changes on game_events: new stats and voids (UPDATE), for everyone.
 //  - postgres_changes on games (UPDATE): status, saved clock, lineups.
-//  - broadcast "clock": the console's clock state ~every 250ms (not persisted).
+//  - broadcast "clock": the console's clock state, every 250ms while a clock runs and every second
+//    otherwise, until the game is final (not persisted).
 // supabase.channel() returns the *same* channel for a repeated topic, and callbacks can't be
 // added after subscribe(), so several components on one page share one channel here.
 import type { RealtimeChannel } from '@supabase/supabase-js'
@@ -19,6 +20,15 @@ export type ClockBroadcast = {
   possession: Side | null
   /** A running team timeout (1 minute), shown on the board in place of the game clock. */
   timeout?: { side: Side; clock: ClockSnapshot } | null
+  /** Which console sent this. Two open consoles use it to agree on one that runs the clock. */
+  owner?: ClockOwner
+}
+export type ClockOwner = {
+  id: string
+  /** Goes up each time an operator presses "Take over"; the highest wins. */
+  takeovers: number
+  /** How long it has been in charge. A duration, so laptops with different clocks still agree. */
+  ageMs: number
 }
 export type GameHandlers = {
   onEvent?: (e: EventRow) => void

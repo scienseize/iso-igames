@@ -89,14 +89,14 @@ isOneToOne: false
                   ]
                 },"game_scorer_pins": {
                   Row: {
-                    "expires_at": string,"failed_attempts": number,"game_id": string,"pin_hash": string,"side": Database["public"]['Enums']["side"]
+                    "expires_at": string,"failed_attempts": number,"game_id": string,"pin_hash": string,"session_hashes": (string)[],"side": Database["public"]['Enums']["side"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "expires_at": string,"failed_attempts"?: number,"game_id": string,"pin_hash": string,"side": Database["public"]['Enums']["side"]
+                    "expires_at": string,"failed_attempts"?: number,"game_id": string,"pin_hash": string,"session_hashes"?: (string)[],"side": Database["public"]['Enums']["side"]
                   }
                   Update: {
-                    "expires_at"?: string,"failed_attempts"?: number,"game_id"?: string,"pin_hash"?: string,"side"?: Database["public"]['Enums']["side"]
+                    "expires_at"?: string,"failed_attempts"?: number,"game_id"?: string,"pin_hash"?: string,"session_hashes"?: (string)[],"side"?: Database["public"]['Enums']["side"]
                   }
                   Relationships: [
                     {
@@ -214,7 +214,7 @@ isOneToOne: false
                   ]
                 },"player_game_stats": {
                   Row: {
-                    "ast": number | null,"blk": number | null,"dreb": number | null,"fg_pct": number | null,"fg3_pct": number | null,"fg3a": number | null,"fg3m": number | null,"fga": number | null,"fgm": number | null,"ft_pct": number | null,"fta": number | null,"ftm": number | null,"game_id": string,"oreb": number | null,"pf": number | null,"player_id": string,"plus_minus": number | null,"points": number | null,"reb": number | null,"side": Database["public"]['Enums']["side"],"stl": number | null,"tov": number | null
+                    "ast": number | null,"blk": number | null,"dreb": number | null,"fg_pct": number | null,"fg3_pct": number | null,"fg3a": number | null,"fg3m": number | null,"fga": number | null,"fgm": number | null,"ft_pct": number | null,"fta": number | null,"ftm": number | null,"game_id": string,"oreb": number | null,"pf": number | null,"played": boolean | null,"player_id": string,"plus_minus": number | null,"points": number | null,"reb": number | null,"side": Database["public"]['Enums']["side"],"stl": number | null,"tov": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -309,6 +309,11 @@ isOneToOne: false
                            },
 "replace_game_rosters":
 { Args: { "p_away": (string)[],"p_game_id": string,"p_home": (string)[] }; Returns: undefined
+                           },
+"scorer_login":
+{ Args: { "p_game_id": string,"p_pin": string,"p_side": Database["public"]['Enums']["side"] }; Returns: {
+              "status": string,"token": string
+            }[]
                            },
 "set_lineup":
 { Args: { "p_game_id": string,"p_pin": string,"p_player_ids": (string)[],"p_side": Database["public"]['Enums']["side"] }; Returns: boolean

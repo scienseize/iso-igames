@@ -1,7 +1,9 @@
 import { boxScore, teamStats } from '../lib/stats'
+import { makeUuid } from '../lib/uuid'
 import { isFieldGoalType } from './courtSvg'
 import { DEFAULT_FIBA_RULES, normalizeRules } from './rules'
 import { createSeedData } from './seed'
+import { NotLiveError } from './types'
 import type {
   ClockBroadcast,
   GameChannelHandlers,
@@ -46,14 +48,6 @@ type SyncMessage =
 const PIN_TTL_MS = 6 * 60 * 60 * 1000
 const MAX_PIN_FAILURES = 10
 const CHANNEL_NAME = 'ballgame-tracker-mock-sync-v1'
-
-function makeUuid(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  const rand = () => Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0')
-  return `${rand()}-${rand().slice(0, 4)}-4${rand().slice(0, 3)}-a${rand().slice(0, 3)}-${rand()}${rand().slice(0, 4)}`
-}
 
 function make4DigitPin(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
@@ -285,6 +279,7 @@ export class MockGameStore implements GameDataSource {
         tov: line.tov,
         pf: line.pf,
         plus_minus: line.plus_minus,
+        played: line.played,
       })
     }
     return out
@@ -315,6 +310,7 @@ export class MockGameStore implements GameDataSource {
     for (const g of activeGames) {
       const statsMap = this.computePlayerGameStats(g.id)
       for (const [playerId, s] of statsMap) {
+        if (!s.played) continue
         const cur = acc.get(playerId) ?? {
           games: 0,
           points: 0,
@@ -431,7 +427,7 @@ export class MockGameStore implements GameDataSource {
       if (!game || game.status === 'scheduled') continue
       const statsMap = this.computePlayerGameStats(game.id)
       const stats = statsMap.get(playerId)
-      if (!stats) continue
+      if (!stats?.played) continue
       gameLog.push({
         game: this.buildGameWithTeams(game),
         side: gp.side,
@@ -704,7 +700,7 @@ export class MockGameStore implements GameDataSource {
       throw new Error('player_id is required unless event type is timeout.')
     }
     const row: GameEventRow = {
-      id: makeUuid(),
+      id: event.id ?? makeUuid(),
       game_id: gameId,
       side,
       player_id: event.player_id ?? null,
@@ -796,11 +792,12 @@ export class MockGameStore implements GameDataSource {
   ): Promise<string | null> {
     const check = this.checkScorerPinInternal(gameId, side, pin)
     if (!check.ok) return null
+    if (event.id && this.events.some((e) => e.id === event.id)) return event.id
 
     const game = this.games.find((g) => g.id === gameId)
     if (!game) throw new Error('game not found')
     if (game.status !== 'live') {
-      throw new Error('game is not live')
+      throw new NotLiveError('game is not live')
     }
     const playerId = event.player_id ?? null
     if (event.type !== 'timeout' && !playerId) {
@@ -825,7 +822,7 @@ export class MockGameStore implements GameDataSource {
     }
 
     const row: GameEventRow = {
-      id: makeUuid(),
+      id: event.id ?? makeUuid(),
       game_id: gameId,
       side,
       player_id: playerId,
@@ -850,6 +847,8 @@ export class MockGameStore implements GameDataSource {
     const ev = this.events[idx]
     const check = this.checkScorerPinInternal(ev.game_id, ev.side, pin)
     if (!check.ok) return null
+    if (ev.voided) return true
+    if (this.games.find((g) => g.id === ev.game_id)?.status !== 'live') throw new NotLiveError('game is not live')
     const updated: GameEventRow = { ...ev, voided: true }
     this.events[idx] = updated
     this.emitEvent(updated)

@@ -6503,6 +6503,23 @@
   color: #f5b301;
 }
 
+/* The console went quiet: the clock shown is this screen's own guess. */
+.board-clock-panel.is-lost {
+  position: relative;
+}
+.board-clock-panel.is-lost .board-clock-digits {
+  opacity: 0.45;
+}
+.board-signal-lost {
+  position: absolute;
+  inset: auto 0 2cqh;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: min(10cqh, 4cqw);
+  letter-spacing: 0.12em;
+  color: #f5b301;
+}
+
 .desk-timeout-strip {
   display: flex;
   align-items: center;

@@ -15,6 +15,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.useRealTimers()
 })
 
@@ -87,7 +88,7 @@ test('an organizer broadcasts on commits and ticks, and saves on pause and perio
     clock_ms: game.clock_ms - 250, shot_clock_ms: game.shot_clock_ms - 250, period: game.period,
   }))
 
-  act(() => result.current.setPeriod(4))
+  await act(async () => result.current.setPeriod(4)) // saves go out one at a time
   expect(sendClock).toHaveBeenCalledTimes(4)
   expect(sendClock).toHaveBeenLastCalledWith(expect.objectContaining({
     period: 4, game: { remainingMs: game.rules.period_ms, running: false },

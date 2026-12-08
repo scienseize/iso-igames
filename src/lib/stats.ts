@@ -30,6 +30,8 @@ const COUNTS = {
 type CountKey = keyof typeof COUNTS
 export type Line = Record<CountKey | 'points' | 'reb' | 'plus_minus', number> & {
   side: Side
+  /** On court for, or credited with, at least one event. False for a player who never got in. */
+  played: boolean
   fg_pct: number | null
   fg3_pct: number | null
   ft_pct: number | null
@@ -42,21 +44,21 @@ export function boxScore(events: StatEvent[], roster: RosterEntry[]): Map<string
   const lines = new Map<string, Line>()
   for (const r of roster) {
     const zero = Object.fromEntries(Object.keys(COUNTS).map((k) => [k, 0])) as Record<CountKey, number>
-    lines.set(r.player_id, { ...zero, side: r.side, points: 0, reb: 0, plus_minus: 0, fg_pct: null, fg3_pct: null, ft_pct: null })
+    lines.set(r.player_id, { ...zero, side: r.side, played: false, points: 0, reb: 0, plus_minus: 0, fg_pct: null, fg3_pct: null, ft_pct: null })
   }
   for (const e of events) {
     if (e.voided) continue
     const pts = pointsOf(e.type)
     const line = e.player_id ? lines.get(e.player_id) : undefined
     if (line) {
+      line.played = true
       line.points += pts
       for (const k of Object.keys(COUNTS) as CountKey[]) if ((COUNTS[k] as EventType[]).includes(e.type)) line[k]++
     }
-    if (pts > 0) {
-      for (const [id, l] of lines) {
-        const onCourt = l.side === 'home' ? e.on_court_home : e.on_court_away
-        if (onCourt.includes(id)) l.plus_minus += l.side === e.side ? pts : -pts
-      }
+    for (const [id, l] of lines) {
+      if (!(l.side === 'home' ? e.on_court_home : e.on_court_away).includes(id)) continue
+      l.played = true
+      l.plus_minus += l.side === e.side ? pts : -pts
     }
   }
   for (const l of lines.values()) {

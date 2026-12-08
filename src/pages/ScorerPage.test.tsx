@@ -14,6 +14,7 @@ vi.mock('../lib/buzzer', () => ({ buzz: vi.fn(), unlockAudio: vi.fn() }))
 afterEach(() => {
   cleanup()
   sessionStorage.clear()
+  localStorage.clear()
 })
 
 async function renderScorer(prepare?: (store: MockGameStore) => Promise<unknown>) {

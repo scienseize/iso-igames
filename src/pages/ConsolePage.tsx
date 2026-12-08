@@ -4,7 +4,7 @@ import { EmptyState, LoadingBlocks } from '../components/EmptyState'
 import { EventFeed } from '../components/EventFeed'
 import { QrPinCard } from '../components/QrPinCard'
 import { StatusBadge } from '../components/StatusBadge'
-import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
+import { formatPeriod, isTeamInBonus, teamFouls, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
 import type { ScorerPinStatus, Side } from '../data/types'
 import { formatGameClock, formatShotClock, formatTimeoutClock } from '../lib/clock'
 import { useConsoleClocks, useDataSource, useGame, useOrganizerAuth } from '../state/hooks'
@@ -72,17 +72,31 @@ export function ConsolePage() {
     }
   }, [ds, gameId])
 
+  const { toggleBoth, toggleShotClock, status } = clocks
+  const blockedNotice =
+    status === 'final' ? 'The game is over. Press Reopen to run the clock.' : 'Press Start game first, then run the clock.'
+  const runClocks = useCallback(() => {
+    if (!toggleBoth() && status !== 'live') setConsoleNotice(blockedNotice)
+  }, [toggleBoth, status, blockedNotice])
+  const runShotClock = useCallback(() => {
+    if (!toggleShotClock() && status !== 'live') setConsoleNotice(blockedNotice)
+  }, [toggleShotClock, status, blockedNotice])
+
   // Keyboard shortcuts for court-side laptop operation
   useEffect(() => {
-    if (!game) return
+    if (!game || !isOrganizer) return
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.repeat) {
+        if (e.code === 'Space') e.preventDefault() // a held key acts once, and doesn't scroll
+        return
+      }
 
       if (e.code === 'Space') {
         e.preventDefault()
-        clocks.toggleBoth()
+        runClocks()
       } else if (e.key.toLowerCase() === 'r') {
         e.preventDefault()
         clocks.resetShotClock(game.rules.shot_ms)
@@ -91,7 +105,7 @@ export function ConsolePage() {
         clocks.resetShotClock(game.rules.shot_reset_ms)
       } else if (e.key.toLowerCase() === 's') {
         e.preventDefault()
-        clocks.toggleShotClock()
+        runShotClock()
       } else if (e.key.toLowerCase() === 'p') {
         e.preventDefault()
         clocks.togglePossession()
@@ -102,7 +116,7 @@ export function ConsolePage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [game, clocks])
+  }, [game, isOrganizer, clocks, runClocks, runShotClock])
 
   if (loading) {
     return (
@@ -163,8 +177,10 @@ export function ConsolePage() {
 
   const handleRecordTimeout = async (side: Side) => {
     try {
-      clocks.startTimeout(side) // stops both clocks and starts the 1-minute countdown
+      const id = clocks.callTimeout(side) // stops both clocks and starts the 1-minute countdown
+      if (!id) return
       await ds.recordOrganizerEvent(game.id, side, {
+        id,
         type: 'timeout',
         player_id: null,
         period: clocks.period,
@@ -174,8 +190,13 @@ export function ConsolePage() {
       })
       setConsoleNotice(`Timeout logged for ${side === 'home' ? game.home_team.name : game.away_team.name}.`)
     } catch (err) {
-      setConsoleNotice(err instanceof Error ? err.message : 'Could not log timeout.')
+      const why = err instanceof Error ? err.message : 'no answer from the server'
+      setConsoleNotice(`The timeout is running but not charged (${why}). End it and call it again to charge it.`)
     }
+  }
+
+  const handleEndGame = () => {
+    if (window.confirm('End the game? The phones stop recording. You can reopen it afterwards.')) clocks.setStatus('final')
   }
 
   const handleVoidEvent = async (eventId: string) => {
@@ -202,8 +223,8 @@ export function ConsolePage() {
     setCustomClockInput('')
   }
 
-  const homeFouls = teamTotals.home.fouls[clocks.period] ?? 0
-  const awayFouls = teamTotals.away.fouls[clocks.period] ?? 0
+  const homeFouls = teamFouls(teamTotals.home.fouls, clocks.period, game.rules)
+  const awayFouls = teamFouls(teamTotals.away.fouls, clocks.period, game.rules)
   const homeBonus = isTeamInBonus(homeFouls, game.rules)
   const awayBonus = isTeamInBonus(awayFouls, game.rules)
   const maxTo = timeoutsAllowance(clocks.period, game.rules)
@@ -228,7 +249,7 @@ export function ConsolePage() {
               {game.home_team.name} <em className="mono">{game.home_points}–{game.away_points}</em> {game.away_team.name}
             </span>
           </div>
-          <StatusBadge status={game.status} />
+          <StatusBadge status={clocks.status ?? game.status} />
         </div>
 
         <div className="desk-topbar-right">
@@ -240,35 +261,35 @@ export function ConsolePage() {
             <span className="desk-audio-ok mono">Audio on</span>
           )}
 
-          {game.status === 'scheduled' && (
+          {clocks.status === 'scheduled' && (
             <button
               type="button"
               className="desk-head-action desk-head-action--primary mono"
               onClick={() => {
                 clocks.unlockConsoleAudio()
-                void clocks.setStatus('live')
+                clocks.setStatus('live')
               }}
-              disabled={!isOrganizer}
+              disabled={clocks.following}
             >
               Start game
             </button>
           )}
-          {game.status === 'live' && (
+          {clocks.status === 'live' && (
             <button
               type="button"
               className="desk-head-action desk-head-action--danger mono"
-              onClick={() => void clocks.setStatus('final')}
-              disabled={!isOrganizer}
+              onClick={handleEndGame}
+              disabled={clocks.following}
             >
               End game
             </button>
           )}
-          {game.status === 'final' && (
+          {clocks.status === 'final' && (
             <button
               type="button"
               className="desk-head-action mono"
-              onClick={() => void clocks.setStatus('live')}
-              disabled={!isOrganizer}
+              onClick={() => clocks.setStatus('live')}
+              disabled={clocks.following}
             >
               Reopen
             </button>
@@ -305,6 +326,19 @@ export function ConsolePage() {
         </button>
       </nav>
 
+      {clocks.following && (
+        <div className="desk-notice desk-notice--warn" role="status">
+          <span>Another console is running this clock. This one only follows it.</span>
+          <button type="button" className="desk-key" onClick={clocks.takeOver}>
+            Take over
+          </button>
+        </div>
+      )}
+      {clocks.saveError && (
+        <div className="desk-notice desk-notice--warn" role="status">
+          <span>The last clock or status change isn't saved yet ({clocks.saveError}). Retrying until it is.</span>
+        </div>
+      )}
       {consoleNotice && (
         <div className="desk-notice">
           <span>{consoleNotice}</span>
@@ -317,7 +351,7 @@ export function ConsolePage() {
       {/* Flush Edge-to-Edge Swiss-Ruled Console Chassis (zero nested cards!) */}
       <main className="desk-chassis" data-mobile-pane={mobilePane}>
         {/* LEFT RAIL: TIMING INSTRUMENT + SCOREBOARD */}
-        <div className="desk-pane-primary">
+        <div className="desk-pane-primary" inert={clocks.following || undefined}>
           {/* Section A: Flush Dual-Well LED Clocks */}
           <section className="desk-section desk-clocks-section" aria-label="Game and shot clocks">
             <div className="desk-section-bar mono">
@@ -366,7 +400,7 @@ export function ConsolePage() {
               <button
                 type="button"
                 className={`desk-switch desk-switch--master${clocks.gameRunning ? ' is-running' : ''}`}
-                onClick={clocks.toggleBoth}
+                onClick={runClocks}
               >
                 <span className="desk-switch-label">{clocks.gameRunning ? 'STOP CLOCKS' : 'START CLOCKS'}</span>
                 <span className="desk-switch-key mono">SPACE</span>
@@ -400,7 +434,7 @@ export function ConsolePage() {
                 <button type="button" className="desk-key" onClick={clocks.triggerShotHorn}>
                   Shot horn
                 </button>
-                <button type="button" className="desk-key" onClick={clocks.toggleShotClock}>
+                <button type="button" className="desk-key" onClick={runShotClock}>
                   {clocks.shotRunning ? 'Hold shot' : 'Run shot'} [S]
                 </button>
               </div>
@@ -497,7 +531,7 @@ export function ConsolePage() {
                   type="button"
                   className="desk-to-trigger mono"
                   onClick={() => void handleRecordTimeout('home')}
-                  disabled={!isOrganizer || homeToLeft <= 0}
+                  disabled={homeToLeft <= 0 || clocks.timeoutSide === 'home'}
                 >
                   Call Home T.O.
                 </button>
@@ -558,7 +592,7 @@ export function ConsolePage() {
                   type="button"
                   className="desk-to-trigger mono"
                   onClick={() => void handleRecordTimeout('away')}
-                  disabled={!isOrganizer || awayToLeft <= 0}
+                  disabled={awayToLeft <= 0 || clocks.timeoutSide === 'away'}
                 >
                   Call Away T.O.
                 </button>

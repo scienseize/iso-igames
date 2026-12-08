@@ -7,10 +7,12 @@ import { SEED_IDS } from '../data/seed'
 import type { Side } from '../data/types'
 import { DataSourceProvider } from './DataContext'
 import { useScorerSession } from './hooks'
+import { useOutbox } from './outbox'
 
 afterEach(() => {
   cleanup()
   sessionStorage.clear()
+  localStorage.clear()
 })
 
 async function mountScorer(side: Side = 'home') {
@@ -25,7 +27,7 @@ async function mountScorer(side: Side = 'home') {
     <DataSourceProvider source={source}>{children}</DataSourceProvider>
   )
   const { result } = renderHook(
-    () => useScorerSession(gameId, side, roster, events, game.on_court_home, game.on_court_away),
+    () => useScorerSession(gameId, side, roster, events, game.on_court_home, game.on_court_away, useOutbox(gameId, side)),
     { wrapper },
   )
   return { result, source, game, setScorerLineup, recordEvent }
@@ -61,7 +63,7 @@ test("a stat carries only this phone's lineup; the other side comes from the sav
   const shooter = game.on_court_home[0]
   let id: string | null = null
   await act(async () => {
-    id = await result.current.submitStat('fg2_made', shooter, 3, 200_000, { x: 0, y: 3 })
+    id = result.current.submitStat('fg2_made', shooter, 3, 200_000, { x: 0, y: 3 })
   })
   expect(recordEvent).toHaveBeenCalledWith(game.id, 'home', '2401', expect.not.objectContaining({ on_court_away: expect.anything() }))
   const event = (await source.getGameBundle(game.id))?.events.find((e) => e.id === id)
@@ -77,9 +79,9 @@ test('an away scorer can save an empty lineup and submit a stat at zero on the c
   })
   expect(setScorerLineup).toHaveBeenCalledExactlyOnceWith(game.id, 'away', '2402', [])
 
-  await act(() => result.current.submitStat('timeout', null, 4, 0))
+  await act(async () => void result.current.submitStat('timeout', null, 4, 0))
   expect(recordEvent).toHaveBeenCalledExactlyOnceWith(game.id, 'away', '2402', {
-    type: 'timeout', player_id: null, period: 4, clock_ms: 0, on_court_away: [],
+    id: expect.any(String), type: 'timeout', player_id: null, period: 4, clock_ms: 0, on_court_away: [],
   })
 })
 
@@ -113,7 +115,7 @@ test('a reloaded scorer keeps an explicitly empty saved lineup instead of pickin
     <DataSourceProvider source={source}>{children}</DataSourceProvider>
   )
   const { result } = renderHook(
-    () => useScorerSession(gameId, 'away', roster, events, game.on_court_home, game.on_court_away),
+    () => useScorerSession(gameId, 'away', roster, events, game.on_court_home, game.on_court_away, useOutbox(gameId, 'away')),
     { wrapper },
   )
   expect(result.current.onCourtSide).toEqual([])

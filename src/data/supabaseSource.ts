@@ -3,6 +3,7 @@
 import { joinGame } from '../lib/realtime'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import { normalizeRules } from './rules'
+import { NotLiveError, OfflineError } from './types'
 import type {
   OrganizerUser,
   GameChannelHandlers,
@@ -51,11 +52,40 @@ function requireName(name: string, label: string) {
 }
 
 const JERSEY: Friendly = { '23514': 'Jersey number must be between 0 and 99.', '23503': 'That team no longer exists.' }
-const withRules = (row: { rules: unknown }) => ({ ...row, rules: row.rules as GameRules }) as GameRow
+const withRules = (row: { rules: unknown }) => ({ ...row, rules: normalizeRules(row.rules as Partial<GameRules>) }) as GameRow
 
-// Plain PINs exist only in the response to set_scorer_pin (the table stores a hash), so the console
-// keeps them in memory to show on the QR card. After a reload the card says to issue a new PIN.
-const issuedPins = new Map<string, string>()
+// Plain PINs exist only in the response to set_scorer_pin (the table stores a hash), so the laptop
+// that issued one remembers it for the QR card, across reloads, until it expires or is replaced.
+type IssuedPin = { pin: string; expiresAt: string | null }
+const PIN_PREFIX = 'ballgame_issued_pin:'
+const issuedPins = new Map<string, IssuedPin>() // covers for localStorage where it's unavailable
+function issuedPin(gameId: string, side: string): IssuedPin | null {
+  const key = `${PIN_PREFIX}${gameId}:${side}`
+  try {
+    const stored = localStorage.getItem(key)
+    if (stored) return JSON.parse(stored) as IssuedPin
+  } catch {
+    // fall through
+  }
+  return issuedPins.get(key) ?? null
+}
+function rememberPin(gameId: string, side: string, issued: IssuedPin) {
+  const key = `${PIN_PREFIX}${gameId}:${side}`
+  issuedPins.set(key, issued)
+  try {
+    localStorage.setItem(key, JSON.stringify(issued))
+  } catch {
+    // This tab still has it.
+  }
+}
+function forgetPins() {
+  issuedPins.clear()
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(PIN_PREFIX)) localStorage.removeItem(key)
+  } catch {
+    // Nothing stored.
+  }
+}
 const NO_PIN: ScorerPinStatus = { hasPin: false, locked: false, expired: false, expiresAt: null, lastGeneratedPin: null }
 
 type PinReason = 'invalid' | 'locked' | 'expired' | 'missing'
@@ -68,8 +98,15 @@ const SCORER_ERRORS: Record<string, string> = {
   'lineup must be up to 5 distinct players': 'A lineup is up to 5 different players.',
   'event not found': 'That stat no longer exists.',
 }
-const scorerError = (error: DbError) =>
-  new Error(SCORER_ERRORS[error.message] ?? (error.code === '23514' ? 'Only field goals take a shot location.' : error.message))
+// Codes Postgres gives when it looked at the request and refused it. Anything else (no code, a
+// gateway error, a full connection pool) says nothing about the stat itself, so it can be retried.
+const REFUSED = /^(P0|22|23|42)\w{3}$/
+const scorerError = (error: DbError) => {
+  if (!REFUSED.test(String(error.code ?? ''))) return new OfflineError("Can't reach the server.")
+  const message =
+    SCORER_ERRORS[error.message] ?? (error.code === '23514' ? 'Only field goals take a shot location.' : error.message)
+  return error.message === 'game is not live' ? new NotLiveError(message) : new Error(message)
+}
 
 const GAME_SELECT = '*, home_team:teams!games_home_team_id_fkey(*), away_team:teams!games_away_team_id_fkey(*)'
 const STATUS_ORDER = { live: 0, scheduled: 1, final: 2 } as const
@@ -83,7 +120,7 @@ async function gamesWithTeams(ids?: string[]): Promise<GameWithTeams[]> {
   const byGame = new Map(must(s).map((r) => [r.game_id, r]))
   return must(g).map((row) => ({
     ...row,
-    rules: row.rules as GameRules,
+    rules: normalizeRules(row.rules as Partial<GameRules>),
     home_points: byGame.get(row.id)?.home_points ?? 0,
     away_points: byGame.get(row.id)?.away_points ?? 0,
   }))
@@ -149,6 +186,7 @@ export const supabaseSource: GameDataSource = {
   async signOutOrganizer() {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
+    forgetPins()
   },
 
   listTeams: async () => must(await supabase.from('teams').select('*').order('name')),
@@ -184,7 +222,7 @@ export const supabaseSource: GameDataSource = {
     const games = new Map((await gamesWithTeams(stats.map((r) => r.game_id))).map((g) => [g.id, g]))
     const gameLog: PlayerGameLogEntry[] = stats.flatMap((st) => {
       const game = games.get(st.game_id)
-      return game && game.status !== 'scheduled' ? [{ game, side: st.side, stats: st }] : []
+      return game && game.status !== 'scheduled' && st.played ? [{ game, side: st.side, stats: st }] : []
     })
     gameLog.sort((a, b) => gameTime(b.game) - gameTime(a.game))
     const played = new Set(gameLog.map((entry) => entry.game.id))
@@ -357,6 +395,7 @@ export const supabaseSource: GameDataSource = {
       await supabase
         .from('game_events')
         .insert({
+          ...(event.id ? { id: event.id } : {}),
           game_id: gameId,
           side,
           type: event.type,
@@ -381,7 +420,7 @@ export const supabaseSource: GameDataSource = {
 
   async setScorerPin(gameId, side) {
     const pin = written(await supabase.rpc('set_scorer_pin', { p_game_id: gameId, p_side: side }))
-    issuedPins.set(`${gameId}:${side}`, pin)
+    rememberPin(gameId, side, { pin, expiresAt: null }) // the next status read fills in its expiry
     return pin
   },
 
@@ -391,18 +430,23 @@ export const supabaseSource: GameDataSource = {
       .maybeSingle()
     if (error) throw friendly(error)
     if (!data) return NO_PIN // no PIN yet, or not an organizer
+    // A different expiry means another organizer has issued a newer PIN since.
+    let issued = issuedPin(gameId, side)
+    if (issued && !issued.expiresAt) rememberPin(gameId, side, (issued = { ...issued, expiresAt: data.expires_at }))
     return {
       hasPin: true,
       locked: data.locked,
       expired: data.expired,
       expiresAt: data.expires_at,
-      lastGeneratedPin: issuedPins.get(`${gameId}:${side}`) ?? null,
+      lastGeneratedPin: issued?.expiresAt === data.expires_at ? issued.pin : null,
     }
   },
   async verifyScorerPin(gameId, side, pin) {
-    const { data, error } = await supabase.rpc('verify_scorer_pin', { p_game_id: gameId, p_side: side, p_pin: pin })
+    const { data, error } = await supabase
+      .rpc('scorer_login', { p_game_id: gameId, p_side: side, p_pin: pin })
+      .single()
     if (error) throw scorerError(error)
-    return data === 'ok' ? { ok: true } : { ok: false, reason: data as PinReason }
+    return data.status === 'ok' ? { ok: true, token: data.token } : { ok: false, reason: data.status as PinReason }
   },
 
   // The three writes below return null when the PIN is rejected, and throw on any other error.
@@ -430,7 +474,7 @@ export const supabaseSource: GameDataSource = {
     return joinGame(gameId, {
       onEvent: handlers.onEvent,
       onClock: handlers.onClock,
-      onGame: handlers.onGame && ((g) => handlers.onGame?.({ ...g, rules: g.rules as GameRules })),
+      onGame: handlers.onGame && ((g) => handlers.onGame?.(withRules(g))),
     })
   },
 
@@ -441,6 +485,10 @@ export const supabaseSource: GameDataSource = {
         .channel('all-changes')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, notifyAll)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'game_events' }, notifyAll)
+        // Sent when table changes start flowing, on every (re)connect: catch up on what was missed.
+        .on('system', {}, (p: { extension?: string; status?: string }) => {
+          if (p.extension === 'postgres_changes' && p.status === 'ok') notifyAll()
+        })
         .subscribe()
     }
     return () => {

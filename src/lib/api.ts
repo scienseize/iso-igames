@@ -15,10 +15,14 @@ export type GameRules = {
   timeouts_first_half: number
   timeouts_second_half: number
   timeouts_ot: number
+  /** FIBA: overtime continues the last quarter's team fouls. Missing on games saved before this rule. */
+  ot_fouls_carry_over: boolean
 }
 
 /** p_event for record_event. period/clock_ms default to the game's last saved clock. */
 export type RecordEventInput = {
+  /** Chosen by the sender so a retry can't record the stat twice. */
+  id?: string
   type: EventType
   player_id?: string | null // required unless type is 'timeout'
   period?: number

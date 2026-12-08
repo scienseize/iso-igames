@@ -41,7 +41,7 @@ test('box score counts all event types and rounds shooting rates to three places
   const extra = types.map((type) => ev({ side: 'home', player_id: 'h1', type }))
 
   expect(boxScore([...events, ...extra], roster).get('h1')).toEqual({
-    side: 'home', points: 4, fgm: 1, fga: 3, fg_pct: 0.333, fg3m: 1, fg3a: 2, fg3_pct: 0.5,
+    side: 'home', played: true, points: 4, fgm: 1, fga: 3, fg_pct: 0.333, fg3m: 1, fg3a: 2, fg3_pct: 0.5,
     ftm: 1, fta: 2, ft_pct: 0.5, oreb: 1, dreb: 1, reb: 2, ast: 1, stl: 1, blk: 1, tov: 1,
     pf: 0, plus_minus: 2,
   })
@@ -52,6 +52,14 @@ test('plus/minus counts only points scored while on court', () => {
   expect(box.get('h1')!.plus_minus).toBe(2) // +4 own, -2 opp
   expect(box.get('a1')!.plus_minus).toBe(-2)
   expect(box.get('h2')!.plus_minus).toBe(0) // bench
+})
+
+test('a player has played once on court for, or credited with, any event', () => {
+  const played = (list: StatEvent[]) => [...boxScore(list, roster)].filter(([, l]) => l.played).map(([id]) => id)
+  expect(played([])).toEqual([])
+  expect(played([ev({ side: 'away', type: 'timeout' })])).toEqual(['h1', 'a1']) // on court, no points
+  expect(played([ev({ side: 'home', player_id: 'h2', type: 'foul', on_court_home: [], on_court_away: [] })])).toEqual(['h2'])
+  expect(played([ev({ side: 'home', player_id: 'h1', type: 'foul', voided: true })])).toEqual([])
 })
 
 test('team totals: score, fouls and timeouts per period', () => {

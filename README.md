@@ -7,8 +7,9 @@ Official basketball game operations: game clock, shot clock, buzzer, scoreboard 
 - **Supabase:** Postgres, realtime, and auth. There is no app server.
 - **React + Vite + TypeScript:** a static single-page app, deployed on Vercel.
 - **Stats are an event log.** Each stat is one row in `game_events`, and an undo sets `voided`. Box scores come from SQL views (`player_game_stats`, `player_career_stats`, `team_period_stats`, `game_score`). `src/lib/stats.ts` does the same calculation on the client for instant updates.
-- **The laptop console owns the clocks.** It runs both clocks locally without drift (`src/lib/clock.ts`), broadcasts them on the realtime channel `game:<id>` about every 250 ms, and saves them to `games` on each pause or period change.
-- **Scorers need no accounts.** For each game, the console generates a 4-digit PIN per team (`set_scorer_pin`) and shows it with a QR code. Phones write only through `record_event` and `void_event`, which check the PIN and the roster. After 10 wrong PINs the team is locked out until the PIN is regenerated, and PINs expire after 6 hours.
+- **The laptop console owns the clocks.** It runs both clocks locally without drift (`src/lib/clock.ts`), broadcasts them on the realtime channel `game:<id>` (every 250 ms while running, every second while stopped), and saves them to `games` on each pause or period change and every 10 seconds of play. One console is in charge per game: a second one follows it until its operator presses Take over.
+- **Scorers need no accounts.** For each game, the console generates a 4-digit PIN per team (`set_scorer_pin`) and shows it with a QR code. Phones write only through `record_event` and `void_event`, which check the PIN and the roster. Logging in (`scorer_login`) gives the phone a session token. After 10 wrong PINs, new logins for that team are locked until the PIN is regenerated; phones already logged in keep working. PINs and their tokens expire after 6 hours, and a new PIN signs that team's phones out.
+- **Phones keep unsent stats.** Each stat waits in an outbox on the phone (`src/state/outbox.ts`) until the server has it, so a bad connection delays stats but doesn't lose or double them.
 - **Access:** everyone can read. Only users listed in `organizers` can write.
 
 | Route | Who | What |
@@ -38,6 +39,7 @@ npm run dev             # http://localhost:3000
 | `npm run db:types` | Regenerate `src/lib/database.types.ts` after a schema change |
 | `npm run check` | Run TypeScript checks, lint, and Vitest |
 | `npm run test:db` | Run pgTAP integration tests against the local Supabase database |
+| `npm run test:game` | Play whole games in Chrome (console, board and two phones) against local Supabase, including reloads, lost connections and wrong taps |
 | `npm run test:auth` | Run magic-link integration tests against local Supabase Auth and Mailpit |
 
 Start the stack with `npm run db:start` before running the integration tests. For pgTAP alone, `npx supabase db start` starts Postgres by itself. The pgTAP tests roll back their fixtures, and the Auth tests remove their temporary accounts.
@@ -60,7 +62,7 @@ An account that isn't in `organizers` can sign in but can't change anything.
 1. **Create a Supabase project.** Then link it and push the schema:
    ```bash
    npx supabase link --project-ref <ref>
-   npx supabase db push
+   npx supabase db push --remote
    ```
 2. **Set up auth.** In the Supabase dashboard, go to Auth → URL Configuration. Set the Site URL to your Vercel URL and add `https://<your-app>.vercel.app/**` to the Redirect URLs. Then, under Auth → Sign In / Providers, turn off "Allow new users to sign up". `db push` doesn't carry over `config.jsonc` auth settings, so do this by hand.
 3. **Deploy on Vercel.** Import the repo with the Vite preset, then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. `vercel.json` already rewrites every path to `/index.html`, so deep links work.

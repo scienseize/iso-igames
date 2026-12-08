@@ -13,6 +13,7 @@ export const DEFAULT_FIBA_RULES: GameRules = {
   timeouts_first_half: 2,
   timeouts_second_half: 3,
   timeouts_ot: 1,
+  ot_fouls_carry_over: true,
 }
 
 export const RULE_PRESETS: Record<string, { label: string; rules: GameRules }> = {
@@ -33,6 +34,7 @@ export const RULE_PRESETS: Record<string, { label: string; rules: GameRules }> =
       timeouts_first_half: 3,
       timeouts_second_half: 4,
       timeouts_ot: 2,
+      ot_fouls_carry_over: false,
     },
   },
   rec: {
@@ -48,6 +50,7 @@ export const RULE_PRESETS: Record<string, { label: string; rules: GameRules }> =
       timeouts_first_half: 2,
       timeouts_second_half: 2,
       timeouts_ot: 1,
+      ot_fouls_carry_over: true,
     },
   },
 }
@@ -104,6 +107,14 @@ export function timeoutsRemaining(
   rules: GameRules,
 ): number {
   return Math.max(0, timeoutsAllowance(period, rules) - timeoutsUsedInSegment(timeoutsByPeriod, period, rules))
+}
+
+/** Team fouls that count toward the bonus now. FIBA overtime continues the last quarter's count. */
+export function teamFouls(foulsByPeriod: Record<number, number>, period: number, rules: GameRules): number {
+  let sum = 0
+  const from = period > rules.periods && rules.ot_fouls_carry_over ? rules.periods : period
+  for (let p = from; p <= period; p++) sum += foulsByPeriod[p] ?? 0
+  return sum
 }
 
 export function isTeamInBonus(foulsInPeriod: number, rules: GameRules): boolean {

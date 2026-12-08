@@ -6,7 +6,9 @@ select plan(28);
 
 \set g '\'00000000-0000-0000-0000-000000000001\''
 
--- Arrange as postgres: known PIN for home, game live.
+-- Arrange as postgres: known PIN for home, game live. Clear what local use has added (rolled back below).
+delete from game_events where game_id = :g;
+delete from game_scorer_pins where game_id = :g;
 insert into game_scorer_pins (game_id, side, pin_hash, expires_at)
 values (:g, 'home', crypt('1234', gen_salt('bf')), now() + interval '1 hour');
 update games set status = 'live' where id = :g;

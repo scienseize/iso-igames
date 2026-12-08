@@ -80,6 +80,12 @@ export type OrganizerUser = {
   isOrganizer: boolean
 }
 
+/** The request never got a clear answer (offline, timed out, server down), so it is safe to retry. */
+export class OfflineError extends Error {}
+
+/** The server refused because the game isn't live: it may be (re)opened, so the stat is worth keeping. */
+export class NotLiveError extends Error {}
+
 /**
  * Schema-faithful data source contract matching Supabase tables, views, RPCs, and realtime.
  * MockStore implements this in-memory (+ BroadcastChannel); a live Supabase adapter can drop right in.
@@ -136,7 +142,13 @@ export interface GameDataSource {
   // Scorer PIN RPCs (exact signatures matching supabase/migrations)
   setScorerPin(gameId: string, side: Side): Promise<string>
   getScorerPinStatus(gameId: string, side: Side): Promise<ScorerPinStatus>
-  verifyScorerPin(gameId: string, side: Side, pin: string): Promise<{ ok: boolean; reason?: 'invalid' | 'locked' | 'expired' | 'missing' }>
+  // Scorer calls take the PIN, or the session token that verifyScorerPin returned for it. They throw
+  // OfflineError when there was no answer and NotLiveError when the game isn't live.
+  verifyScorerPin(
+    gameId: string,
+    side: Side,
+    pin: string,
+  ): Promise<{ ok: boolean; token?: string; reason?: 'invalid' | 'locked' | 'expired' | 'missing' }>
   recordEvent(gameId: string, side: Side, pin: string, event: RecordEventInput): Promise<string | null>
   voidEvent(eventId: string, pin: string): Promise<boolean | null>
   /** Save this side's on-court players (0-5 from its roster) so the other phone's stats snapshot them. */
