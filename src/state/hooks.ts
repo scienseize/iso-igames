@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { isFieldGoalType } from '../data/courtSvg'
 import { periodDurationMs, TIMEOUT_MS, TIMEOUT_WARNING_MS } from '../data/rules'
 import type {
   ClockBroadcast,
@@ -13,6 +14,7 @@ import type {
   Side,
   TeamRow,
 } from '../data/types'
+import { NotLiveError, OfflineError } from '../data/types'
 import { buzz, unlockAudio } from '../lib/buzzer'
 import {
   type Clock,
@@ -25,12 +27,18 @@ import {
   stop,
   stopped,
 } from '../lib/clock'
+import type { ClockOwner } from '../lib/realtime'
 import { boxScore, type Line, teamStats, type TeamStats } from '../lib/stats'
+import { everyMs } from '../lib/ticker'
+import { makeUuid } from '../lib/uuid'
 import { DataSourceContext } from './context'
+import type { Outbox } from './outbox'
 
 const EMPTY_ROSTER: RosterPlayer[] = []
 const EMPTY_EVENTS: GameEventRow[] = []
 const EMPTY_LINEUP: string[] = []
+
+const SIGNAL_LOST_MS = 5_000
 
 export function useDataSource() {
   return useContext(DataSourceContext)
@@ -223,7 +231,11 @@ export function usePlayerDetail(playerId: string | undefined) {
   }
 }
 
-export function useGame(gameId: string | undefined) {
+/**
+ * One game, live. `overlay` adds changes that this device has made but the server hasn't confirmed yet
+ * (the scorer phone's outbox), so they count in the score, fouls and timeouts at once.
+ */
+export function useGame(gameId: string | undefined, overlay?: (events: GameEventRow[]) => GameEventRow[]) {
   const ds = useDataSource()
   const [bundleState, setBundleState] = useState<{
     loadedId: string | undefined
@@ -239,11 +251,17 @@ export function useGame(gameId: string | undefined) {
   useEffect(() => {
     if (!gameId) return
     let active = true
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let asked = 0
+    let shown = 0
     const fetchBundle = () => {
+      clearTimeout(retry)
+      const request = ++asked
       void ds
         .getGameBundle(gameId)
         .then((bundle) => {
-          if (!active) return
+          if (!active || request < shown) return // a newer answer is already on screen
+          shown = request
           setBundleState({
             loadedId: gameId,
             game: bundle?.game ?? null,
@@ -254,13 +272,19 @@ export function useGame(gameId: string | undefined) {
         })
         .catch((err) => {
           if (!active) return
-          setBundleState({
-            loadedId: gameId,
-            game: null,
-            roster: [],
-            events: [],
-            error: err instanceof Error ? err.message : 'Failed to load game.',
-          })
+          retry = setTimeout(fetchBundle, 3000)
+          // A failed refresh must not take a running game off the screen: keep what we have.
+          setBundleState((prev) =>
+            prev.loadedId === gameId && prev.game
+              ? prev
+              : {
+                  loadedId: gameId,
+                  game: null,
+                  roster: [],
+                  events: [],
+                  error: err instanceof Error ? err.message : 'Failed to load game.',
+                },
+          )
         })
     }
 
@@ -291,6 +315,7 @@ export function useGame(gameId: string | undefined) {
 
     return () => {
       active = false
+      clearTimeout(retry)
       unsubAll()
       channel.leave()
     }
@@ -298,7 +323,8 @@ export function useGame(gameId: string | undefined) {
 
   const isCurrent = bundleState.loadedId === gameId
   const roster = isCurrent ? bundleState.roster : EMPTY_ROSTER
-  const events = isCurrent ? bundleState.events : EMPTY_EVENTS
+  const savedEvents = isCurrent ? bundleState.events : EMPTY_EVENTS
+  const events = useMemo(() => (overlay ? overlay(savedEvents) : savedEvents), [overlay, savedEvents])
   const game = isCurrent ? bundleState.game : null
   const error = isCurrent ? bundleState.error : null
   const loading = Boolean(gameId) && !isCurrent
@@ -352,12 +378,16 @@ export function useBoardClock(gameId: string | undefined, game: GameWithTeams | 
   const ds = useDataSource()
   const [broadcast, setBroadcast] = useState<BroadcastClockState | null>(null)
   const [now, setNow] = useState(() => performance.now())
+  const heardAtRef = useRef(0)
+  const [signalLost, setSignalLost] = useState(false)
 
   useEffect(() => {
     if (!gameId) return
     const sub = ds.joinGame(gameId, {
       onClock: (payload: ClockBroadcast) => {
         const t = performance.now()
+        heardAtRef.current = t
+        setSignalLost(false)
         setBroadcast({
           gameId,
           gameClock: fromSnapshot(payload.game, t),
@@ -373,6 +403,16 @@ export function useBoardClock(gameId: string | undefined, game: GameWithTeams | 
       sub.leave()
     }
   }, [ds, gameId])
+
+  // The console sends at least once a second during a live game, so silence means it (or this
+  // device's connection) is gone and the clock shown here is a guess.
+  const isLive = game?.status === 'live'
+  useEffect(() => {
+    if (!isLive) return
+    heardAtRef.current = performance.now()
+    const timer = setInterval(() => setSignalLost(performance.now() - heardAtRef.current > SIGNAL_LOST_MS), 1000)
+    return () => clearInterval(timer)
+  }, [isLive, gameId])
 
   const activeBroadcast = broadcast && broadcast.gameId === gameId ? broadcast : null
   const gameClock = activeBroadcast ? activeBroadcast.gameClock : stopped(game?.clock_ms ?? 600_000)
@@ -410,6 +450,8 @@ export function useBoardClock(gameId: string | undefined, game: GameWithTeams | 
     timeoutSide: timeout && timeoutMs > 0 ? timeout.side : null,
     timeoutMs,
     hasBroadcast: Boolean(activeBroadcast),
+    /** Live game, but nothing heard from the console for a few seconds. */
+    signalLost: isLive && signalLost,
   }
 }
 
@@ -423,10 +465,80 @@ type ConsoleClockState = {
   timeout: { side: Side; clock: Clock } | null
 }
 
+const LISTEN_MS = 2_500 // a console in charge is heard at least once a second
+const SAVE_EVERY_MS = 10_000 // while the clock runs, for a replacement laptop
+const RETRY_SAVE_MS = 3_000
+const RESTORE_WITHIN_MS = 60_000
+const PHONE_TIMEOUT_WINDOW_MS = 5_000
+
+const toBroadcast = (st: ConsoleClockState, t: number): ClockBroadcast => ({
+  game: snapshot(st.gameClock, t),
+  shot: snapshot(st.shotClock, t),
+  period: st.period,
+  possession: st.possession,
+  timeout: st.timeout ? { side: st.timeout.side, clock: snapshot(st.timeout.clock, t) } : null,
+})
+
+const fromBroadcast = (gameId: string, c: ClockBroadcast, t: number): ConsoleClockState => ({
+  gameId,
+  gameClock: fromSnapshot(c.game, t),
+  shotClock: fromSnapshot(c.shot, t),
+  period: c.period,
+  possession: c.possession,
+  timeout: c.timeout ? { side: c.timeout.side, clock: fromSnapshot(c.timeout.clock, t) } : null,
+})
+
+/** Should `a` run the clock rather than `b`? Both consoles evaluate this and reach the same answer. */
+function outranks(a: ClockOwner, b: ClockOwner) {
+  if (a.takeovers !== b.takeovers) return a.takeovers > b.takeovers
+  if (Math.abs(a.ageMs - b.ageMs) > 2_000) return a.ageMs > b.ageMs
+  return a.id < b.id
+}
+
+// This laptop's copy of the clock, kept so that a reload or crash doesn't lose the game time.
+type ClockBackup = { at: number; takeovers: number; clock: ClockBroadcast }
+const backupKey = (gameId: string) => `ballgame_clock:${gameId}`
+
+function writeBackup(gameId: string, backup: ClockBackup | null) {
+  try {
+    if (backup) localStorage.setItem(backupKey(gameId), JSON.stringify(backup))
+    else localStorage.removeItem(backupKey(gameId))
+  } catch {
+    // No storage: the clock saved to the game every few seconds is the fallback.
+  }
+}
+
+/** The clock as it would read now had the page not been reloaded. Play goes on during a reload. */
+function readBackup(gameId: string | undefined): { state: ConsoleClockState; takeovers: number } | null {
+  if (!gameId) return null
+  try {
+    const backup = JSON.parse(localStorage.getItem(backupKey(gameId)) ?? 'null') as ClockBackup | null
+    const away = backup ? Date.now() - backup.at : 0
+    if (!backup || away < 0 || away > RESTORE_WITHIN_MS) return null
+    const t = performance.now()
+    const state = fromBroadcast(gameId, backup.clock, t)
+    const late = (c: Clock): Clock => (c.runningSince === null ? c : { ...c, runningSince: t - away })
+    return {
+      takeovers: backup.takeovers,
+      state: {
+        ...state,
+        gameClock: late(state.gameClock),
+        shotClock: late(state.shotClock),
+        timeout: state.timeout && { ...state.timeout, clock: late(state.timeout.clock) },
+      },
+    }
+  } catch {
+    return null
+  }
+}
+
 /**
  * Authoritative clock controller for /console/:gameId.
- * Runs both clocks locally via src/lib/clock.ts, broadcasts every ~250ms,
- * triggers Web Audio buzzer on expiration, and saves to games on pause or period change.
+ * Runs both clocks locally via src/lib/clock.ts, broadcasts them, triggers the Web Audio buzzer on
+ * expiration, and saves to games on every pause or period change and every few seconds in between.
+ *
+ * Only one console runs the clock. A newly opened one listens first; if another is in charge it
+ * follows along (`following`) until the operator takes over.
  */
 export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams | null) {
   const ds = useDataSource()
@@ -434,12 +546,21 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
   // clocks on screen, but never publishes or saves them (Realtime policies enforce the same).
   const { isOrganizer } = useOrganizerAuth()
   const isOrganizerRef = useRef(isOrganizer)
-  useEffect(() => {
-    isOrganizerRef.current = isOrganizer
-  }, [isOrganizer])
-  const [override, setOverride] = useState<ConsoleClockState | null>(null)
+  const [restored] = useState(() => readBackup(gameId))
+  const [override, setOverride] = useState<ConsoleClockState | null>(restored?.state ?? null)
   const [audioUnlocked, setAudioUnlocked] = useState(false)
   const [now, setNow] = useState(() => performance.now())
+  const [following, setFollowing] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  // A status change shows (and the clock obeys it) at once, even while saving it has to wait for wifi.
+  const [pendingStatus, setPendingStatus] = useState<GameStatus | null>(null)
+  if (pendingStatus && pendingStatus === game?.status) setPendingStatus(null)
+  const status = pendingStatus ?? game?.status
+  const statusRef = useRef(status)
+  useEffect(() => {
+    statusRef.current = status
+  }, [status])
 
   const activeState: ConsoleClockState = useMemo(() => {
     if (override && override.gameId === gameId) return override
@@ -458,61 +579,96 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
   const gameBuzzedRef = useRef(false)
   const shotBuzzedRef = useRef(false)
   const timeoutWarnedRef = useRef(false)
+  const ownTimeoutsRef = useRef(new Set<string>())
+
+  // Who runs the clock: this console ('leading'), another ('following'), or not known yet.
+  const roleRef = useRef<'listening' | 'leading' | 'following'>('listening')
+  const meRef = useRef({ id: '', takeovers: restored?.takeovers ?? 0, since: 0 })
+  const leaderRef = useRef<ClockOwner | null>(null)
 
   useEffect(() => {
     stateRef.current = activeState
   }, [activeState])
 
-  // Join realtime channel for broadcasting clocks
-  useEffect(() => {
-    if (!gameId) return
-    const sub = ds.joinGame(gameId, {})
-    channelRef.current = sub
-    return () => {
-      sub.leave()
-      channelRef.current = null
-    }
-  }, [ds, gameId])
+  const lead = useCallback(() => {
+    roleRef.current = 'leading'
+    meRef.current.since = performance.now()
+    setFollowing(false)
+  }, [])
 
   const broadcastNow = useCallback((st: ConsoleClockState, t: number) => {
     if (!isOrganizerRef.current) return
-    channelRef.current?.sendClock({
-      game: snapshot(st.gameClock, t),
-      shot: snapshot(st.shotClock, t),
-      period: st.period,
-      possession: st.possession,
-      timeout: st.timeout ? { side: st.timeout.side, clock: snapshot(st.timeout.clock, t) } : null,
-    })
+    const { id, takeovers, since } = meRef.current
+    const clock = toBroadcast(st, t)
+    channelRef.current?.sendClock({ ...clock, owner: { id, takeovers, ageMs: t - since } })
+    writeBackup(st.gameId, { at: Date.now(), takeovers, clock })
   }, [])
 
+  // Saves go out one at a time, newest values last, and are retried until they get through.
+  const saveRef = useRef<{ patch: Partial<GameRow> | null; busy: boolean; at: number; retry?: ReturnType<typeof setTimeout> }>({
+    patch: null,
+    busy: false,
+    at: 0,
+  })
+  const flushSaves = useCallback(function flush() {
+    const save = saveRef.current
+    if (!gameId || save.busy || !save.patch || !isOrganizerRef.current) return
+    clearTimeout(save.retry)
+    const patch = save.patch
+    save.patch = null
+    save.busy = true
+    void ds.updateGame(gameId, patch).then(
+      () => {
+        save.busy = false
+        setSaveError(null)
+        flush()
+      },
+      (err: unknown) => {
+        save.busy = false
+        save.patch = { ...patch, ...save.patch }
+        setSaveError(err instanceof Error ? err.message : 'no answer from the server')
+        save.retry = setTimeout(flush, RETRY_SAVE_MS)
+      },
+    )
+  }, [ds, gameId])
+  useEffect(() => () => clearTimeout(saveRef.current.retry), [])
+
+  useEffect(() => {
+    isOrganizerRef.current = isOrganizer
+    flushSaves()
+  }, [isOrganizer, flushSaves])
+
   const persistState = useCallback(
-    async (st: ConsoleClockState, extra?: Partial<GameRow>) => {
-      if (!gameId || !isOrganizerRef.current) return
+    (st: ConsoleClockState, extra?: Partial<GameRow>) => {
       const t = performance.now()
-      try {
-        await ds.updateGame(gameId, {
-          clock_ms: Math.round(remaining(st.gameClock, t)),
-          shot_clock_ms: Math.round(remaining(st.shotClock, t)),
-          period: st.period,
-          possession: st.possession,
-          ...extra,
-        })
-      } catch {
-        // Non-fatal if organizer is signed out; UI displays banner
+      const save = saveRef.current
+      save.at = t
+      save.patch = {
+        ...save.patch,
+        clock_ms: Math.round(remaining(st.gameClock, t)),
+        shot_clock_ms: Math.round(remaining(st.shotClock, t)),
+        period: st.period,
+        possession: st.possession,
+        ...extra,
       }
+      flushSaves()
     },
-    [ds, gameId],
+    [flushSaves],
   )
 
+  /** Every change to the clock goes through here. Refused (false) while another console is in charge. */
   const commitState = useCallback(
     (next: ConsoleClockState, t: number, shouldPersist = false, extra?: Partial<GameRow>) => {
+      if (roleRef.current === 'following') return false
+      if (roleRef.current === 'listening') lead()
       stateRef.current = next
       setOverride(next)
       setNow(t)
       broadcastNow(next, t)
-      if (shouldPersist) void persistState(next, extra)
+      if (shouldPersist) persistState(next, extra)
+      return true
     },
-    [broadcastNow, persistState],
+    [broadcastNow, persistState, lead],
   )
 
   const unlockConsoleAudio = useCallback(() => {
@@ -534,82 +690,170 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
     buzz(800, 320)
   }, [unlockConsoleAudio])
 
+  /** Team timeout: stops both clocks (saved) and starts the 1-minute timeout clock. */
+  const startTimeout = useCallback(
+    (side: Side) => {
+      const t = performance.now()
+      const cur = stateRef.current
+      timeoutWarnedRef.current = false
+      const next: ConsoleClockState = {
+        ...cur,
+        gameClock: stop(cur.gameClock, t),
+        shotClock: stop(cur.shotClock, t),
+        timeout: { side, clock: start(stopped(TIMEOUT_MS), t) },
+      }
+      return commitState(next, t, true)
+    },
+    [commitState],
+  )
+
+  /** The same, called by this console's operator. Returns the id to record the timeout under. */
+  const callTimeout = useCallback(
+    (side: Side) => {
+      unlockConsoleAudio()
+      if (!startTimeout(side)) return null
+      const id = makeUuid()
+      ownTimeoutsRef.current.add(id)
+      return id
+    },
+    [unlockConsoleAudio, startTimeout],
+  )
+
+  // Join the game channel: to broadcast clocks, hear other consoles, and stop the clock for a
+  // timeout called on a phone.
+  useEffect(() => {
+    if (!gameId) return
+    roleRef.current = 'listening'
+    meRef.current.id = makeUuid()
+    const sub = ds.joinGame(gameId, {
+      onClock: (clock) => {
+        if (!clock.owner) return
+        const t = performance.now()
+        const { id, takeovers, since } = meRef.current
+        if (roleRef.current === 'leading' && !outranks(clock.owner, { id, takeovers, ageMs: t - since })) return
+        roleRef.current = 'following'
+        leaderRef.current = clock.owner
+        saveRef.current.patch = null // an unsent save is out of date now
+        setSaveError(null)
+        writeBackup(gameId, null)
+        setFollowing(true)
+        stateRef.current = fromBroadcast(gameId, clock, t)
+        setOverride(stateRef.current)
+        setNow(t)
+      },
+      onEvent: (e) => {
+        if (e.type !== 'timeout' || e.voided || ownTimeoutsRef.current.has(e.id)) return
+        // Not one that reaches us late, sent by a phone that was offline when it was called.
+        const cur = stateRef.current
+        const off = Math.abs(remaining(cur.gameClock, performance.now()) - e.clock_ms)
+        if (statusRef.current !== 'live' || cur.period !== e.period || off > PHONE_TIMEOUT_WINDOW_MS) return
+        if (cur.timeout?.side === e.side) return // already running
+        startTimeout(e.side)
+      },
+    })
+    channelRef.current = sub
+    const settle = setTimeout(() => {
+      if (roleRef.current === 'listening') lead()
+    }, LISTEN_MS)
+    return () => {
+      clearTimeout(settle)
+      sub.leave()
+      channelRef.current = null
+    }
+  }, [ds, gameId, lead, startTimeout])
+
+  const takeOver = useCallback(() => {
+    if (roleRef.current !== 'following') return
+    meRef.current.takeovers = (leaderRef.current?.takeovers ?? 0) + 1
+    lead()
+    commitState(stateRef.current, performance.now(), true)
+  }, [lead, commitState])
+
   const isRunning =
     activeState.gameClock.runningSince !== null ||
     activeState.shotClock.runningSince !== null ||
     activeState.timeout !== null
 
+  /** Horns, and stopping the clocks at zero. */
+  const checkExpiry = useCallback(() => {
+    if (roleRef.current === 'following') return // the console in charge does this
+    const t = performance.now()
+    const cur = stateRef.current
+    if (cur.timeout) {
+      const left = remaining(cur.timeout.clock, t)
+      if (left <= TIMEOUT_WARNING_MS && !timeoutWarnedRef.current) {
+        timeoutWarnedRef.current = true
+        buzz(400, 190) // FIBA: short signal at 50 seconds
+      }
+      if (left === 0) {
+        buzz(1500, 190) // end of the timeout
+        commitState({ ...cur, timeout: null }, t)
+        return
+      }
+    }
+    if (cur.gameClock.runningSince !== null && expired(cur.gameClock, t)) {
+      if (!gameBuzzedRef.current) {
+        gameBuzzedRef.current = true
+        buzz(1500, 190)
+      }
+      commitState({ ...cur, gameClock: stop(cur.gameClock, t), shotClock: stop(cur.shotClock, t) }, t, true)
+      return
+    }
+    if (cur.shotClock.runningSince !== null && expired(cur.shotClock, t)) {
+      if (!shotBuzzedRef.current) {
+        shotBuzzedRef.current = true
+        buzz(800, 320)
+      }
+      commitState({ ...cur, shotClock: stop(cur.shotClock, t) }, t)
+    }
+  }, [commitState])
+
+  // Animation frames draw the digits and stop in a hidden tab; the ticker keeps the horn on time there.
   useEffect(() => {
     if (!isRunning) return
     let rafId = 0
-    const tick = () => {
-      const t = performance.now()
-      setNow(t)
-
-      const cur = stateRef.current
-      if (cur.timeout) {
-        const left = remaining(cur.timeout.clock, t)
-        if (left <= TIMEOUT_WARNING_MS && !timeoutWarnedRef.current) {
-          timeoutWarnedRef.current = true
-          buzz(400, 190) // FIBA: short signal at 50 seconds
-        }
-        if (left === 0) {
-          buzz(1500, 190) // end of the timeout
-          commitState({ ...cur, timeout: null }, t, false)
-          return
-        }
-      }
-      if (cur.gameClock.runningSince !== null && expired(cur.gameClock, t)) {
-        const next: ConsoleClockState = {
-          ...cur,
-          gameClock: stop(cur.gameClock, t),
-          shotClock: stop(cur.shotClock, t),
-        }
-        if (!gameBuzzedRef.current) {
-          gameBuzzedRef.current = true
-          buzz(1500, 190)
-        }
-        commitState(next, t, true)
-        return
-      }
-
-      if (cur.shotClock.runningSince !== null && expired(cur.shotClock, t)) {
-        const next: ConsoleClockState = {
-          ...cur,
-          shotClock: stop(cur.shotClock, t),
-        }
-        if (!shotBuzzedRef.current) {
-          shotBuzzedRef.current = true
-          buzz(800, 320)
-        }
-        commitState(next, t, false)
-      }
-
-      rafId = requestAnimationFrame(tick)
+    const draw = () => {
+      setNow(performance.now())
+      checkExpiry()
+      rafId = requestAnimationFrame(draw)
     }
-    rafId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafId)
-  }, [isRunning, commitState])
+    rafId = requestAnimationFrame(draw)
+    const stopTicker = everyMs(50, checkExpiry)
+    return () => {
+      cancelAnimationFrame(rafId)
+      stopTicker()
+    }
+  }, [isRunning, checkExpiry])
 
-  // Broadcast every 250ms while mounted on console so newly opened boards sync immediately
+  // Keep boards and phones in sync, including ones opened just now: 4 times a second while a clock
+  // runs, once a second while stopped, and not at all once the game is over.
   useEffect(() => {
     if (!gameId) return
-    const timer = window.setInterval(() => {
-      broadcastNow(stateRef.current, performance.now())
-    }, 250)
-    return () => window.clearInterval(timer)
-  }, [gameId, broadcastNow])
+    let beat = 0
+    return everyMs(250, () => {
+      beat++
+      const cur = stateRef.current
+      const running = cur.gameClock.runningSince !== null || cur.shotClock.runningSince !== null || cur.timeout !== null
+      if (roleRef.current !== 'leading' || statusRef.current === 'final' || (!running && beat % 4 !== 0)) return
+      const t = performance.now()
+      broadcastNow(cur, t)
+      if (cur.gameClock.runningSince !== null && t - saveRef.current.at >= SAVE_EVERY_MS) persistState(cur)
+    })
+  }, [gameId, broadcastNow, persistState])
 
+  /** False when the clock can't start: the game isn't live, or another console is in charge. */
   const startBoth = useCallback(() => {
     unlockConsoleAudio()
+    if (statusRef.current !== 'live') return false
     const t = performance.now()
     const cur = stateRef.current
     const nextGame = start(cur.gameClock, t)
     const nextShot = start(cur.shotClock, t)
     if (remaining(nextGame, t) > 0) gameBuzzedRef.current = false
     if (remaining(nextShot, t) > 0) shotBuzzedRef.current = false
+    saveRef.current.at = t
     // Resuming play ends any running timeout early.
-    commitState({ ...cur, gameClock: nextGame, shotClock: nextShot, timeout: null }, t, false)
+    return commitState({ ...cur, gameClock: nextGame, shotClock: nextShot, timeout: null }, t)
   }, [unlockConsoleAudio, commitState])
 
   const stopBoth = useCallback(() => {
@@ -620,44 +864,27 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
       gameClock: stop(cur.gameClock, t),
       shotClock: stop(cur.shotClock, t),
     }
-    commitState(next, t, true)
+    return commitState(next, t, true)
   }, [commitState])
-
-  /** Team timeout: stops both clocks (saved) and starts the 1-minute timeout clock. */
-  const startTimeout = useCallback(
-    (side: Side) => {
-      unlockConsoleAudio()
-      const t = performance.now()
-      const cur = stateRef.current
-      timeoutWarnedRef.current = false
-      const next: ConsoleClockState = {
-        ...cur,
-        gameClock: stop(cur.gameClock, t),
-        shotClock: stop(cur.shotClock, t),
-        timeout: { side, clock: start(stopped(TIMEOUT_MS), t) },
-      }
-      commitState(next, t, true)
-    },
-    [unlockConsoleAudio, commitState],
-  )
 
   const endTimeout = useCallback(() => {
-    const t = performance.now()
-    commitState({ ...stateRef.current, timeout: null }, t, false)
+    commitState({ ...stateRef.current, timeout: null }, performance.now())
   }, [commitState])
 
-  const toggleBoth = useCallback(() => {
-    if (stateRef.current.gameClock.runningSince !== null) stopBoth()
-    else startBoth()
-  }, [startBoth, stopBoth])
+  const toggleBoth = useCallback(
+    () => (stateRef.current.gameClock.runningSince !== null ? stopBoth() : startBoth()),
+    [startBoth, stopBoth],
+  )
 
   const toggleShotClock = useCallback(() => {
     unlockConsoleAudio()
     const t = performance.now()
     const cur = stateRef.current
-    const nextShot = cur.shotClock.runningSince !== null ? stop(cur.shotClock, t) : start(cur.shotClock, t)
+    const wasRunning = cur.shotClock.runningSince !== null
+    if (!wasRunning && statusRef.current !== 'live') return false
+    const nextShot = wasRunning ? stop(cur.shotClock, t) : start(cur.shotClock, t)
     if (remaining(nextShot, t) > 0) shotBuzzedRef.current = false
-    commitState({ ...cur, shotClock: nextShot }, t, false)
+    return commitState({ ...cur, shotClock: nextShot }, t)
   }, [unlockConsoleAudio, commitState])
 
   const resetShotClock = useCallback(
@@ -665,23 +892,14 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
       unlockConsoleAudio()
       const t = performance.now()
       const cur = stateRef.current
-      const nextShot = setClock(cur.shotClock, ms, t)
+      const playing = cur.gameClock.runningSince !== null
+      // It stops itself at 0. If play went on, a reset sets it going again; one held by hand stays held.
+      const ranOut = playing && expired(cur.shotClock, t)
+      const nextShot = ranOut ? start(stopped(ms), t) : setClock(cur.shotClock, ms, t)
       shotBuzzedRef.current = false
-      commitState({ ...cur, shotClock: nextShot }, t, cur.gameClock.runningSince === null)
+      commitState({ ...cur, shotClock: nextShot }, t, !playing)
     },
     [unlockConsoleAudio, commitState],
-  )
-
-  const adjustGameClock = useCallback(
-    (deltaMs: number) => {
-      const t = performance.now()
-      const cur = stateRef.current
-      const nextMs = Math.max(0, remaining(cur.gameClock, t) + deltaMs)
-      const nextGame = setClock(cur.gameClock, nextMs, t)
-      if (nextMs > 0) gameBuzzedRef.current = false
-      commitState({ ...cur, gameClock: nextGame }, t, nextGame.runningSince === null)
-    },
-    [commitState],
   )
 
   const setGameClockMs = useCallback(
@@ -689,11 +907,15 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
       const t = performance.now()
       const cur = stateRef.current
       const clamped = Math.max(0, ms)
-      const nextGame = setClock(cur.gameClock, clamped, t)
       if (clamped > 0) gameBuzzedRef.current = false
-      commitState({ ...cur, gameClock: nextGame }, t, nextGame.runningSince === null)
+      commitState({ ...cur, gameClock: setClock(cur.gameClock, clamped, t) }, t, true)
     },
     [commitState],
+  )
+
+  const adjustGameClock = useCallback(
+    (deltaMs: number) => setGameClockMs(remaining(stateRef.current.gameClock, performance.now()) + deltaMs),
+    [setGameClockMs],
   )
 
   const setPeriod = useCallback(
@@ -730,13 +952,13 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
   }, [setPossession])
 
   const setStatus = useCallback(
-    async (nextStatus: GameStatus) => {
+    (nextStatus: GameStatus) => {
       if (!game) return
       const t = performance.now()
       const cur = stateRef.current
       const next: ConsoleClockState =
         nextStatus === 'final'
-          ? { ...cur, gameClock: stop(cur.gameClock, t), shotClock: stop(cur.shotClock, t) }
+          ? { ...cur, gameClock: stop(cur.gameClock, t), shotClock: stop(cur.shotClock, t), timeout: null }
           : cur
       const extra: Partial<GameRow> = { status: nextStatus }
       if (nextStatus === 'live' && !game.started_at) {
@@ -745,16 +967,15 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
       if (nextStatus === 'final') {
         extra.ended_at = new Date().toISOString()
       }
-      if (nextStatus === 'live' && game.status === 'final') {
+      if (nextStatus === 'live' && statusRef.current === 'final') {
         extra.ended_at = null
       }
-      stateRef.current = next
-      setOverride(next)
-      setNow(t)
-      broadcastNow(next, t)
-      await persistState(next, extra)
+      if (commitState(next, t, true, extra)) {
+        statusRef.current = nextStatus
+        setPendingStatus(nextStatus)
+      }
     },
-    [game, broadcastNow, persistState],
+    [game, commitState],
   )
 
   const gameMs = remaining(activeState.gameClock, now)
@@ -763,9 +984,17 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
   return {
     gameMs,
     shotMs,
+    /** The game's status, including a change still being saved. */
+    status,
+    /** Why the last change hasn't reached the server yet, or null. It is retried until it does. */
+    saveError,
+    /** Another console runs the clock; this one shows it and changes nothing until takeOver(). */
+    following,
+    takeOver,
     timeoutSide: activeState.timeout?.side ?? null,
     timeoutMs: activeState.timeout ? remaining(activeState.timeout.clock, now) : 0,
     startTimeout,
+    callTimeout,
     endTimeout,
     gameRunning: activeState.gameClock.runningSince !== null && gameMs > 0,
     shotRunning: activeState.shotClock.runningSince !== null && shotMs > 0,
@@ -789,10 +1018,13 @@ export function useConsoleClocks(gameId: string | undefined, game: GameWithTeams
   }
 }
 
+const RESEND_MS = 2_000
+const DOUBLE_TAP_MS = 200
+
 /**
  * Scorer phone session hook for /score/:gameId/:side.
- * Manages PIN storage, PIN verification, active 5-player lineup tracking,
- * recording events via recordEvent RPC, and undoing events via voidEvent RPC.
+ * Manages the PIN login, the 5-player lineup, and sending the outbox: stats, undos and lineups go
+ * through it in order, one at a time, and are retried until the server has them.
  */
 export function useScorerSession(
   gameId: string | undefined,
@@ -801,10 +1033,13 @@ export function useScorerSession(
   events: GameEventRow[],
   defaultOnCourtHome: string[],
   defaultOnCourtAway: string[],
+  outbox: Outbox,
 ) {
   const ds = useDataSource()
+  const { queued, add, confirm, drop } = outbox
   const storageKey = gameId ? `ballgame_scorer_pin:${gameId}:${side}` : ''
 
+  // The session token from the PIN login (the PIN itself with the mock store).
   const [pin, setPin] = useState<string>(() => {
     if (!storageKey || typeof sessionStorage === 'undefined') return ''
     return sessionStorage.getItem(storageKey) ?? ''
@@ -814,6 +1049,9 @@ export function useScorerSession(
   const [submitting, setSubmitting] = useState(false)
   const [lastError, setLastError] = useState<string | null>(null)
   const [lastRecordedId, setLastRecordedId] = useState<string | null>(null)
+  /** Why the outbox is stuck for now, or null. */
+  const [waiting, setWaiting] = useState<'offline' | 'not-live' | null>(null)
+  const lastTapRef = useRef({ what: '', at: -Infinity })
 
   const sideRoster = useMemo(() => roster.filter((r) => r.side === side), [roster, side])
   const [lineupOverride, setLineupOverride] = useState<{ key: string; ids: string[] } | null>(null)
@@ -835,38 +1073,79 @@ export function useScorerSession(
 
   // Save this phone's lineup whenever the scorer changes it, so stats from the other phone
   // (and the console) snapshot the right five for +/-.
-  const savedLineup = lineupOverride && lineupOverride.key === lineupKey ? onCourtSide : null
-  const savedLineupKey = savedLineup?.join(',')
+  const changedLineup = lineupOverride && lineupOverride.key === lineupKey ? onCourtSide : null
+  const changedLineupKey = changedLineup?.join(',')
   useEffect(() => {
-    if (!gameId || !pin || !pinVerified || !savedLineup) return
-    void ds
-      .setScorerLineup(gameId, side, pin, savedLineup)
-      .then((ok) => {
-        if (ok === null) {
-          setPinVerified(false)
-          setPinError('PIN rejected while saving the lineup. Re-enter the current PIN.')
-        }
-      })
-      .catch((err: unknown) => setLastError(err instanceof Error ? err.message : 'Failed to save lineup.'))
-    // savedLineupKey stands in for the array so a re-render with the same five doesn't resave.
+    if (changedLineup) add({ kind: 'lineup', playerIds: changedLineup })
+    // changedLineupKey stands in for the array so a re-render with the same five doesn't resave.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ds, gameId, side, pin, pinVerified, savedLineupKey])
+  }, [add, lineupKey, changedLineupKey])
 
-  // Auto-verify stored PIN on mount
+  // Send the oldest entry; confirming or dropping it brings up the next one.
+  const next = queued[0]
+  useEffect(() => {
+    if (!gameId || !pin || !pinVerified || !next) return
+    let active = true
+    let retry: ReturnType<typeof setTimeout> | undefined
+    const send = async () => {
+      clearTimeout(retry)
+      try {
+        const accepted =
+          next.kind === 'stat'
+            ? await ds.recordEvent(gameId, side, pin, next.event)
+            : next.kind === 'undo'
+              ? await ds.voidEvent(next.eventId, pin)
+              : await ds.setScorerLineup(gameId, side, pin, next.playerIds)
+        if (!active) return
+        setWaiting(null)
+        if (accepted === null) {
+          // It stays in the outbox and goes out after the next login.
+          const doing = { stat: 'recording a stat', undo: 'undoing', lineup: 'saving the lineup' }[next.kind]
+          setPinVerified(false)
+          setPinError(`PIN rejected while ${doing}. Re-enter the current PIN from the console.`)
+          return
+        }
+        confirm(next)
+      } catch (err) {
+        if (!active) return
+        if (err instanceof OfflineError || err instanceof NotLiveError) {
+          setWaiting(err instanceof OfflineError ? 'offline' : 'not-live')
+          retry = setTimeout(() => void send(), RESEND_MS)
+          return
+        }
+        setWaiting(null)
+        setLastError(err instanceof Error ? err.message : 'The server refused the last entry.')
+        drop(next)
+      }
+    }
+    void send()
+    return () => {
+      active = false
+      clearTimeout(retry)
+    }
+  }, [ds, gameId, side, pin, pinVerified, next, confirm, drop])
+
+  // Auto-verify a stored session on mount
   useEffect(() => {
     if (!gameId || !pin || pinVerified) return
     let active = true
-    void ds.verifyScorerPin(gameId, side, pin).then((res) => {
-      if (!active) return
-      if (res.ok) {
-        setPinVerified(true)
-        setPinError(null)
-      } else {
-        setPinVerified(false)
-      }
-    })
+    let retry: ReturnType<typeof setTimeout> | undefined
+    const verify = () => {
+      void ds.verifyScorerPin(gameId, side, pin).then(
+        (res) => {
+          if (!active || !res.ok) return
+          setPinVerified(true)
+          setPinError(null)
+        },
+        () => {
+          if (active) retry = setTimeout(verify, RESEND_MS)
+        },
+      )
+    }
+    verify()
     return () => {
       active = false
+      clearTimeout(retry)
     }
   }, [ds, gameId, side, pin, pinVerified])
 
@@ -895,12 +1174,16 @@ export function useScorerSession(
           setPinVerified(false)
           return false
         }
-        setPin(clean)
+        const credential = res.token ?? clean
+        setPin(credential)
         setPinVerified(true)
         if (storageKey && typeof sessionStorage !== 'undefined') {
-          sessionStorage.setItem(storageKey, clean)
+          sessionStorage.setItem(storageKey, credential)
         }
         return true
+      } catch {
+        setPinError("Can't reach the server. Check this phone's connection, then enter the PIN again.")
+        return false
       } finally {
         setSubmitting(false)
       }
@@ -942,69 +1225,45 @@ export function useScorerSession(
     [lineupKey, defaultSideLineup],
   )
 
+  /** Puts the stat in the outbox and returns its id. It counts on this phone at once. */
   const submitStat = useCallback(
-    async (
-      type: EventType,
-      playerId: string | null,
-      period: number,
-      clockMs: number,
-      shot?: { x: number; y: number },
-    ) => {
+    (type: EventType, playerId: string | null, period: number, clockMs: number, shot?: { x: number; y: number }) => {
       if (!gameId || !pin) return null
-      setSubmitting(true)
+      // One finger can register twice; nobody means the same stat twice this fast.
+      const what = `${type}:${playerId}`
+      const t = performance.now()
+      if (lastTapRef.current.what === what && t - lastTapRef.current.at < DOUBLE_TAP_MS) return null
+      lastTapRef.current = { what, at: t }
+
       setLastError(null)
-      try {
-        // Send only this side's lineup; the server fills in the other side's saved lineup.
-        const lineup = side === 'home' ? { on_court_home: onCourtSide } : { on_court_away: onCourtSide }
-        const isFieldGoal =
-          type === 'fg2_made' || type === 'fg2_miss' || type === 'fg3_made' || type === 'fg3_miss'
-        const eventId = await ds.recordEvent(gameId, side, pin, {
-          type,
-          player_id: playerId,
-          period,
-          clock_ms: Math.round(clockMs),
-          ...lineup,
-          ...(isFieldGoal && shot ? { shot_x: shot.x, shot_y: shot.y } : {}),
-        })
-        if (!eventId) {
-          setPinVerified(false)
-          setPinError('PIN rejected or expired. Re-enter the current PIN from the console.')
-          return null
-        }
-        setLastRecordedId(eventId)
-        return eventId
-      } catch (err) {
-        setLastError(err instanceof Error ? err.message : 'Failed to record stat.')
-        return null
-      } finally {
-        setSubmitting(false)
-      }
+      const id = makeUuid()
+      const clock_ms = Math.round(clockMs)
+      const at = shot && isFieldGoalType(type) ? { shot_x: shot.x, shot_y: shot.y } : null
+      // Send only this side's lineup; the server fills in the other side's saved lineup.
+      const lineup = side === 'home' ? { on_court_home: onCourtSide } : { on_court_away: onCourtSide }
+      add({
+        kind: 'stat',
+        event: { id, type, player_id: playerId, period, clock_ms, ...lineup, ...at },
+        row: {
+          id, game_id: gameId, side, type, player_id: playerId, period, clock_ms,
+          on_court_home: defaultOnCourtHome, on_court_away: defaultOnCourtAway, ...lineup,
+          shot_x: at?.shot_x ?? null, shot_y: at?.shot_y ?? null,
+          voided: false, created_at: new Date().toISOString(),
+        },
+      })
+      setLastRecordedId(id)
+      return id
     },
-    [ds, gameId, side, pin, onCourtSide],
+    [add, gameId, side, pin, onCourtSide, defaultOnCourtHome, defaultOnCourtAway],
   )
 
   const undoEvent = useCallback(
-    async (eventId: string) => {
-      if (!pin) return false
-      setSubmitting(true)
+    (eventId: string) => {
       setLastError(null)
-      try {
-        const ok = await ds.voidEvent(eventId, pin)
-        if (!ok) {
-          setPinVerified(false)
-          setPinError('PIN rejected while undoing. Re-enter the current PIN.')
-          return false
-        }
-        if (lastRecordedId === eventId) setLastRecordedId(null)
-        return true
-      } catch (err) {
-        setLastError(err instanceof Error ? err.message : 'Failed to undo event.')
-        return false
-      } finally {
-        setSubmitting(false)
-      }
+      add({ kind: 'undo', eventId })
+      setLastRecordedId((last) => (last === eventId ? null : last))
     },
-    [ds, pin, lastRecordedId],
+    [add],
   )
 
   const teamEvents = useMemo(
@@ -1019,6 +1278,9 @@ export function useScorerSession(
     submitting,
     lastError,
     lastRecordedId,
+    /** Entries not yet on the server, and what they are waiting for. */
+    unsent: queued.length,
+    waiting,
     onCourtSide,
     sideRoster,
     teamEvents,

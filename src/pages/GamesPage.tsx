@@ -24,6 +24,7 @@ import {
   formatPlusMinus,
   isTeamInBonus,
   timeoutsAllowance,
+  teamFouls,
   timeoutsRemaining,
 } from '../data/rules'
 import type { GameStatus, Side } from '../data/types'
@@ -395,8 +396,8 @@ export function GamesPage() {
   const isScheduled = game?.status === 'scheduled'
 
   const currentPeriod = clock.period
-  const homeFouls = teamTotals.home.fouls[currentPeriod] ?? 0
-  const awayFouls = teamTotals.away.fouls[currentPeriod] ?? 0
+  const homeFouls = game ? teamFouls(teamTotals.home.fouls, currentPeriod, game.rules) : 0
+  const awayFouls = game ? teamFouls(teamTotals.away.fouls, currentPeriod, game.rules) : 0
   const homeBonus = game ? isTeamInBonus(homeFouls, game.rules) : false
   const awayBonus = game ? isTeamInBonus(awayFouls, game.rules) : false
   const maxTo = game ? timeoutsAllowance(currentPeriod, game.rules) : 0

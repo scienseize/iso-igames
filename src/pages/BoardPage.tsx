@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
-import { formatPeriod, isTeamInBonus, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
+import { formatPeriod, isTeamInBonus, teamFouls, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
 import { formatGameClock, formatTimeoutClock } from '../lib/clock'
 import { useBoardClock, useGame } from '../state/hooks'
 
@@ -196,8 +196,8 @@ export function BoardPage() {
   const isOvertime = period > game.rules.periods
   const periodDisplay = isOvertime ? formatPeriod(period, game.rules.periods) : String(period)
 
-  const homeFouls = teamTotals.home.fouls[period] ?? 0
-  const awayFouls = teamTotals.away.fouls[period] ?? 0
+  const homeFouls = teamFouls(teamTotals.home.fouls, period, game.rules)
+  const awayFouls = teamFouls(teamTotals.away.fouls, period, game.rules)
   const homeBonus = isTeamInBonus(homeFouls, game.rules)
   const awayBonus = isTeamInBonus(awayFouls, game.rules)
   const maxTimeouts = timeoutsAllowance(period, game.rules)
@@ -231,11 +231,16 @@ export function BoardPage() {
       <main className="board-chassis">
         {/* Top Full-Width Panel: Game Clock */}
         <section
-          className={`board-card board-clock-panel${clockUrgent ? ' urgent' : ''}${timeoutTeam ? ' is-timeout' : ''}`}
+          className={`board-card board-clock-panel${clockUrgent ? ' urgent' : ''}${timeoutTeam ? ' is-timeout' : ''}${clock.signalLost ? ' is-lost' : ''}`}
           aria-label={timeoutTeam ? `Timeout ${timeoutTeam.name}` : 'Game clock'}
         >
           {timeoutTeam && <span className="board-timeout-label">TIMEOUT · {timeoutTeam.name.toUpperCase()}</span>}
           <span className="board-clock-digits">{clockText}</span>
+          {clock.signalLost && (
+            <span className="board-signal-lost" role="status">
+              NO SIGNAL FROM CONSOLE
+            </span>
+          )}
         </section>
 
         {/* Bottom Left Panel: Home Header + Poss Arrow, 3-Digit Score, Fouls & Timeouts Footer */}

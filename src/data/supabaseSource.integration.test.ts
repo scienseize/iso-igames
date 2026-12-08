@@ -381,7 +381,7 @@ test('scorer phones log in, save lineups, record and undo stats with only a PIN'
   await supabase.auth.signOut()
   try {
     expect(await ds.verifyScorerPin(game.id, 'home', wrong(homePin))).toEqual({ ok: false, reason: 'invalid' })
-    expect(await ds.verifyScorerPin(game.id, 'home', homePin)).toEqual({ ok: true })
+    expect(await ds.verifyScorerPin(game.id, 'home', homePin)).toEqual({ ok: true, token: expect.stringMatching(/^[0-9a-f]{32}$/) })
     await expect(ds.recordEvent(game.id, 'home', homePin, { type: 'timeout' }))
       .rejects.toThrow("The game isn't live. Wait for the console to start it.")
 

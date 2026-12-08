@@ -8,7 +8,10 @@ import { DataSourceProvider } from '../state/DataContext'
 import { ConsolePage } from './ConsolePage'
 
 vi.mock('../lib/buzzer', () => ({ buzz: vi.fn(), unlockAudio: vi.fn() }))
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 test('S runs and holds the shot clock on its own, but not while typing in a field', async () => {
   const store = new MockGameStore({ enableBroadcastChannel: false })
