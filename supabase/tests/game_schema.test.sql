@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(33);
+select plan(47);
 
 \set game '10000000-0000-4000-8000-000000000001'
 \set home_team '10000000-0000-4000-8000-000000000002'
@@ -172,11 +172,60 @@ select results_eq(
     where game_id = %L and player_id = %L', :'game', :'home_player'),
   'values (0, 2, 0.000::numeric, 0)', 'undo removes the shot and its plus/minus from the box score'
 );
+
+-- A missing PIN is a wrong PIN.
+select is(public.record_event(:'game', 'home', null, '{"type":"timeout"}'), null::uuid, 'a null PIN cannot record');
+select is(public.void_event(:'timeout_id'::uuid, null), null::boolean, 'a null PIN cannot undo');
+select is(public.set_lineup(:'game', 'home', null, '{}'), null::boolean, 'a null PIN cannot change the lineup');
+select is((select status from public.scorer_login(:'game', 'home', null)), 'invalid', 'a null PIN cannot log in');
+
 reset role;
 select is(
   (select failed_attempts::int from game_scorer_pins where game_id = :'game' and side = 'home'),
   2, 'rejected writes and undos are counted against the PIN'
 );
+
+-- A phone that logged in keeps working after somebody else locks the PIN.
+set local role anon;
+select token from public.scorer_login(:'game', 'home', :'home_pin') \gset
+select matches(:'token'::text, '^[0-9a-f]{32}$', 'a login returns a session token');
+reset role;
+update game_scorer_pins set failed_attempts = 10 where game_id = :'game' and side = 'home';
+set local role anon;
+select is((select status from public.scorer_login(:'game', 'home', :'home_pin')), 'locked', 'a locked PIN accepts no new logins');
+select is((select status from public.scorer_login(:'game', 'home', :'token')), 'ok', 'a logged-in phone can reload while locked');
+select is(public.record_event(:'game', 'away', :'token', '{"type":"timeout"}'), null::uuid, 'a token only works for its own side');
+
+-- Sending a stat again with the same id records it once.
+\set retry_id '10000000-0000-4000-8000-000000000009'
+select is(
+  array(select public.record_event(:'game', 'home', :'token', jsonb_build_object('type', 'timeout', 'id', :'retry_id'))
+        from generate_series(1, 2)),
+  array[:'retry_id', :'retry_id']::uuid[], 'a resent stat returns the same id, even while locked'
+);
+select is((select count(*)::int from game_events where id = :'retry_id'), 1, 'a resent stat is recorded once');
+select throws_ok(
+  format('select public.record_event(%L, %L, %L, %L)', :'game', 'away', :'away_pin',
+    jsonb_build_object('type', 'timeout', 'id', :'retry_id')),
+  'P0001', 'event id already used', 'a side cannot claim the other side''s event id'
+);
+
+-- Final: phones can no longer change the result, and only players who played get the game.
+reset role;
+update games set status = 'final' where id = :'game';
+set local role anon;
+select throws_ok(
+  format('select public.void_event(%L, %L)', :'retry_id', :'token'),
+  'P0001', 'game is not live', 'a phone cannot undo after the final buzzer'
+);
+select is((select count(*)::int from player_career_stats where player_id = :'bench_player'), 0, 'a player who never played has no career game');
+
+set local role authenticated;
+set local request.jwt.claim.sub = :'organizer';
+select public.set_scorer_pin(:'game', 'home') as new_pin \gset
+set local role anon;
+select is((select status from public.scorer_login(:'game', 'home', :'token')), 'invalid', 'a new PIN signs the old phones out');
+reset role;
 
 select * from finish();
 rollback;
