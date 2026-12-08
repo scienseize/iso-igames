@@ -1,4 +1,4 @@
-import { formatPct, formatPeriod, periodDurationMs } from './rules'
+import { formatPeriod, periodDurationMs } from './rules'
 import type { GameEventRow, GameWithTeams, RosterPlayer, Side } from './types'
 import { formatGameClock } from '../lib/clock'
 import { type Line, pointsOf } from '../lib/stats'
@@ -60,28 +60,23 @@ export interface GameStoryData {
   openingPlay: OpeningPlay | null
   quarters: QuarterSummary[]
   standouts: StandoutPlayer[]
-  marqueeItems: string[]
   flowPoints: FlowPoint[]
   leadChanges: number
   largestLead: { side: Side | null; margin: number }
   totalThrees: number
-  totalFgm: number
-  totalFga: number
-  totalFtm: number
-  totalFta: number
 }
 
 const ORDINALS: Record<number, string> = {
-  1: 'FIRST QUARTER',
-  2: 'SECOND QUARTER',
-  3: 'THIRD QUARTER',
-  4: 'FOURTH QUARTER',
+  1: 'First quarter',
+  2: 'Second quarter',
+  3: 'Third quarter',
+  4: 'Fourth quarter',
 }
 
 function periodOrdinal(period: number, regulation: number): string {
-  if (period <= regulation) return ORDINALS[period] ?? `PERIOD ${period}`
+  if (period <= regulation) return ORDINALS[period] ?? `Period ${period}`
   const ot = period - regulation
-  return ot === 1 ? 'OVERTIME' : `OVERTIME ${ot}`
+  return ot === 1 ? 'Overtime' : `Overtime ${ot}`
 }
 
 export function computeGameStory(
@@ -111,22 +106,22 @@ export function computeGameStory(
 
     const headline =
       firstScore.type === 'fg3_made'
-        ? 'Splash.'
+        ? 'Splash'
         : firstScore.type === 'fg2_made'
-          ? 'Swish.'
-          : 'On the board.'
+          ? 'Swish'
+          : 'On the board'
     const shotNoun =
       firstScore.type === 'fg3_made'
-        ? 'three-pointer from deep'
+        ? 'three-pointer'
         : firstScore.type === 'fg2_made'
-          ? 'two-point bucket'
+          ? 'two-pointer'
           : 'free throw'
     const subhead =
       firstScore.type === 'fg3_made'
-        ? 'Nothing but net from beyond the arc.'
+        ? 'The first points came from three'
         : firstScore.type === 'fg2_made'
-          ? 'Clean look. First points on the board.'
-          : 'Early trip to the stripe sets the pace.'
+          ? 'The first points came from a two'
+          : 'The first point came from the line'
 
     const scorerLabel = scorer ? `#${scorer.jersey_number} ${scorer.name}` : team.name
     const assistClause = assistPlayer ? `, set up by #${assistPlayer.jersey_number} ${assistPlayer.name}` : ''
@@ -243,22 +238,25 @@ export function computeGameStory(
     if (pEvents.length === 0) {
       narrative =
         game.status === 'scheduled'
-          ? `Tip-off upcoming between ${game.home_team.name} and ${game.away_team.name}. Official live play-by-play and shot map will stream here once the clock starts.`
-          : `No scoring plays logged yet in ${formatPeriod(p, game.rules.periods)}.`
+          ? `${game.home_team.name} play ${game.away_team.name}. Plays and shots show up here once the game starts.`
+          : `Nothing recorded yet in ${formatPeriod(p, game.rules.periods)}.`
     } else {
-      const opener = leadTeam
-        ? `${leadTeam} won the frame ${Math.max(homePts, awayPts)}–${Math.min(homePts, awayPts)}`
-        : `Both sides traded buckets evenly at ${homePts}–${awayPts}`
-      const scorerNote = topScorer
-        ? `, paced by #${topScorer.player.jersey_number} ${topScorer.player.name} with ${topScorer.pts} pts in the quarter`
-        : ''
-      const threeNote =
-        fg3m >= 3 ? `. ${fg3m} three-pointers stretched the floor` : fg3m > 0 ? `. ${fg3m} made from deep` : ''
-      const foulNote =
-        homeFouls >= game.rules.team_foul_bonus || awayFouls >= game.rules.team_foul_bonus
-          ? ' with bonus pressure at the stripe.'
-          : '.'
-      narrative = `${opener}${scorerNote}${threeNote}${foulNote}`
+      const label = formatPeriod(p, game.rules.periods)
+      const playing = game.status === 'live' && p === game.period
+      const bonusTeams = [
+        homeFouls >= game.rules.team_foul_bonus && game.home_team.name,
+        awayFouls >= game.rules.team_foul_bonus && game.away_team.name,
+      ].filter(Boolean)
+      narrative = [
+        leadTeam
+          ? `${leadTeam} ${playing ? 'lead' : 'won'} ${label} ${Math.max(homePts, awayPts)}–${Math.min(homePts, awayPts)}.`
+          : `${label} ${playing ? 'is' : 'ended'} level at ${homePts}–${awayPts}.`,
+        topScorer &&
+          `#${topScorer.player.jersey_number} ${topScorer.player.name} ${playing ? 'has' : 'scored'} ${topScorer.pts} ${topScorer.pts === 1 ? 'point' : 'points'}.`,
+        bonusTeams.length > 0 && `${bonusTeams.join(' and ')} reached the team foul limit.`,
+      ]
+        .filter(Boolean)
+        .join(' ')
     }
 
     quarters.push({
@@ -356,42 +354,16 @@ export function computeGameStory(
     return { ...item, roleLabel }
   })
 
-  // 5. Totals & Marquee
-  const totalFgm = quarters.reduce((s, q) => s + q.fgm, 0)
-  const totalFga = quarters.reduce((s, q) => s + q.fga, 0)
+  // 5. Totals
   const totalThrees = quarters.reduce((s, q) => s + q.fg3m, 0)
-  const totalFtm = quarters.reduce((s, q) => s + q.ftm, 0)
-  const totalFta = quarters.reduce((s, q) => s + q.fta, 0)
-
-  const top = standouts[0]
-  const marqueeItems = [
-    `${game.home_team.name.toUpperCase()} ${game.home_points} — ${game.away_points} ${game.away_team.name.toUpperCase()}`,
-    game.status === 'live'
-      ? `LIVE IN ${formatPeriod(game.period, game.rules.periods)} · COURT-SIDE SYNC`
-      : game.status === 'final'
-        ? `OFFICIAL FINAL RECAP · ${formatPeriod(game.period, game.rules.periods)}`
-        : 'SCHEDULED INTRAMURAL FIXTURE',
-    top && top.line.points > 0
-      ? `HIGH SCORER · #${top.player.jersey_number} ${top.player.name.toUpperCase()} (${top.line.points} PTS)`
-      : 'iGAMES BASKETBALL · iACADEMY',
-    `${totalFgm}-${totalFga} COMBINED FIELD GOALS`,
-    `${totalThrees} THREE-POINTERS MADE`,
-    totalFta > 0 ? `${totalFtm}-${totalFta} FREE THROWS (${formatPct(totalFtm / totalFta)})` : 'FIBA 4×10M · 24S SHOT CLOCK',
-    leadChanges > 0 ? `${leadChanges} LEAD ${leadChanges === 1 ? 'CHANGE' : 'CHANGES'}` : 'ORGANIZED BY ISO · iACADEMY',
-  ]
 
   return {
     openingPlay,
     quarters,
     standouts,
-    marqueeItems,
     flowPoints,
     leadChanges,
     largestLead,
     totalThrees,
-    totalFgm,
-    totalFga,
-    totalFtm,
-    totalFta,
   }
 }

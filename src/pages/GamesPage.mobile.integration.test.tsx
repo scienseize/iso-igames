@@ -53,7 +53,7 @@ async function renderPhone(gameId: string, reducedMotion = false) {
   )
   await act(async () => {})
   const nav = screen.getByRole('navigation', { name: 'Jump to quarter' })
-  if (!reducedMotion) fireEvent.click(screen.getByRole('button', { name: 'SKIP INTRO' }))
+  if (!reducedMotion) fireEvent.click(screen.getByRole('button', { name: 'Skip intro' }))
 
   return {
     ...view,
@@ -68,7 +68,7 @@ async function renderPhone(gameId: string, reducedMotion = false) {
 }
 
 test('phone scroll and quarter buttons keep the visible panel and shot chart in sync at boundaries', async () => {
-  const { container, nav, scrollAt, scrollTo } = await renderPhone(SEED_IDS.games.live)
+  const { nav, scrollAt, scrollTo } = await renderPhone(SEED_IDS.games.live)
   const quarters = within(nav)
   const track = nav.closest('section')!
   const slides = track.querySelectorAll('.quarter-slide')
@@ -100,7 +100,6 @@ test('phone scroll and quarter buttons keep the visible panel and shot chart in 
   expect(chart.querySelectorAll('.shot-mark')).toHaveLength(10)
   fireEvent.click(filters.getByRole('button', { name: 'Hornets' }))
   expect(chart.querySelectorAll('.shot-mark')).toHaveLength(3)
-  expect(container.querySelector('.story-marquee')?.getAttribute('aria-hidden')).toBe('true')
 
   fireEvent.click(quarters.getByRole('button', { name: 'Q1' }))
   expect(scrollTo).toHaveBeenLastCalledWith({ top: 3000, behavior: 'smooth' })
@@ -180,5 +179,5 @@ test.each([
   expect(scrollTo).not.toHaveBeenCalled()
   expect(button.getAttribute('aria-current')).toBe('step')
   expect(track.style.getPropertyValue('--q-pos')).toBe('')
-  expect(within(track).getByText(new RegExp(`SCORE THROUGH ${label}`)).closest('.quarter-slide')?.getAttribute('aria-hidden')).toBe('false')
+  expect(within(track).getByText(new RegExp(`Score through ${label}`)).closest('.quarter-slide')?.getAttribute('aria-hidden')).toBe('false')
 })

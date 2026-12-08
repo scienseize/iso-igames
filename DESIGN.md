@@ -42,10 +42,10 @@ typography:
     letterSpacing: "-0.02em"
   hero-matchup:
     fontFamily: "'Big Shoulders Display', 'Arial Narrow', sans-serif"
-    fontSize: "clamp(2rem, 5vw, 4.5rem)"
-    fontWeight: 900
-    lineHeight: 0.9
-    letterSpacing: "0em"
+    fontSize: "clamp(2rem, 9vw, 9.5rem)"
+    fontWeight: 800
+    lineHeight: 0.88
+    letterSpacing: "-0.01em"
   story-body:
     fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif"
     fontSize: "1rem"
@@ -200,10 +200,10 @@ A dark broadcast set where color only appears when it carries game state.
 ### Hierarchy
 - **Display** (Big Shoulders Display 700, clamp(2.4rem → 4.6rem), 1.08): chapter headlines on the landing story. Italic asides inside them switch to Atkinson Hyperlegible at Program Ink 0.64.
 - **Headline** (Big Shoulders Display 700, clamp(2.1rem → 3.8rem), 1.08): section titles on story and players, plus giant scores and stat figures.
-- **Hero matchup** (Big Shoulders Display 900, uppercase, clamp(2rem → 4.5rem), 0.9; 1.25rem → 2rem on phones): the two team names over their sides of the center court, each in its own lifted team color.
+- **Hero matchup** (Big Shoulders Display 800, uppercase, clamp(2rem → 9.5rem), 0.88; up to 6rem on phones): the two team names over their players' photos, each in its own lifted team color.
 - **App title** (Schibsted Grotesk 500, clamp(1.85rem → 2.75rem), -0.03em): page titles on operate surfaces.
 - **Body** (Schibsted Grotesk 400, 0.906rem, 1.45 in operate; Atkinson Hyperlegible 1rem, 1.5 in story): running text.
-- **Label** (Schibsted Grotesk 500, 0.781rem): field labels, badges, nav metadata. Story eyebrows are uppercase with wide tracking.
+- **Label** (Schibsted Grotesk 500, 0.781rem): field labels, badges, nav metadata. Story labels are sentence case with normal tracking.
 - **Data** (JetBrains Mono 500, 0.844rem, tabular): box-score columns, clocks, jersey numbers.
 
 ### Named Rules
@@ -272,12 +272,12 @@ Fast and confident: sharp shapes tuned for quick taps under pressure, with clear
 ### Team & Jersey Marks
 - Team names carry a 4px × 16px swatch in the team color. Jersey numbers sit in a 22px pill filled with the team color, set in JetBrains Mono 600 with tabular figures.
 
-### Center court with face-off (landing hero)
-The hero's signature: the matchup as a contest, seen from the broadcast camera.
-- **Court:** home on the left, away on the right, split by a half-court hairline. Each side has its name with a 6px rule in the raw team color, its score (the leader in Broadcast Ink, the trailer muted) and its fouls and timeouts. The center circle holds the ISO crest, the period, the clock and the shot clock.
-- **Names:** each in its team color lifted to at least 0.72 OKLCH lightness so dark team colors stay readable, breaking only between words. After a final, the losing side drops to 50% opacity.
-- **Tug bar:** a 10px bar under the court. Each side fills from its edge in its lifted team color, sized by its share of the points scored (50/50 before tipoff), and meets the other at a seam tagged "+margin" (or "Even") in the leader's color. It carries an accessible label stating the lead and score.
-- **Motion:** on entrance, both fills surge in from the edges and collide at the seam (900ms), then the tag appears. Live score changes slide the seam. None of this runs under reduced motion.
+### Matchup poster (landing hero)
+The hero's signature: the two teams' players, with the names in team colors.
+- **Photos:** greyscale player photos, home on the left and away on the right (home above away on phones), under a Story Stage shade that is heaviest at the top and bottom, where the names sit.
+- **Names:** each in its team color lifted to at least 0.76 OKLCH lightness, with a dark text shadow, so every team color keeps at least 3:1 over the photos. Long names shrink to stay on one line, clear of the faces. An invalid color falls back to the poster cream.
+- **Score strip:** under the poster, each side's score, fouls and timeouts around the period, clock and shot clock, with the ISO crest as a watermark.
+- **Motion:** the names rise in once after the intro. Nothing else in the hero moves, and nothing moves under reduced motion.
 
 ### Status Badge
 - Label-size, 600 weight. Live shows a 7px On-Air Red dot with On-Air Red Ink text; Scheduled is Broadcast Muted; Final is Broadcast Secondary.

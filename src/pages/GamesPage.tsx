@@ -273,7 +273,7 @@ export function GamesPage() {
           stTrack.style.setProperty('--st-p', p.toFixed(4))
 
           // Headline dims smoothly between p=0.14..0.34
-          const headFade = 1 - Math.max(0, Math.min(1, (p - 0.14) / 0.2)) * 0.84
+          const headFade = 1 - Math.max(0, Math.min(1, (p - 0.14) / 0.2)) * 0.3
           const headScale = 1 - Math.max(0, Math.min(1, (p - 0.14) / 0.24)) * 0.08
           stTrack.style.setProperty('--st-head-op', headFade.toFixed(4))
           stTrack.style.setProperty('--st-head-scale', headScale.toFixed(4))
@@ -464,7 +464,10 @@ export function GamesPage() {
               className="story-hero"
               aria-labelledby="story-hero-title"
             >
-              <div className="matchup-poster">
+              <div
+                className="matchup-poster"
+                style={{ '--home': game.home_team.color, '--away': game.away_team.color } as React.CSSProperties}
+              >
                 <div className="matchup-photos" aria-hidden="true">
                   {(['home', 'away'] as const).map((side) => (
                     <div key={side} className={`matchup-photos-${side}`}>
@@ -473,12 +476,18 @@ export function GamesPage() {
                   ))}
                 </div>
                 <h1 id="story-hero-title" className="matchup-title">
-                  <span className="matchup-team matchup-home">
+                  <span
+                    className="matchup-team matchup-home"
+                    style={{ '--chars': game.home_team.name.length } as React.CSSProperties}
+                  >
                     <small aria-hidden="true">Home team</small>
                     {game.home_team.name}
                   </span>{' '}
                   <span className="matchup-vs">vs</span>{' '}
-                  <span className="matchup-team matchup-away">
+                  <span
+                    className="matchup-team matchup-away"
+                    style={{ '--chars': game.away_team.name.length } as React.CSSProperties}
+                  >
                     <small aria-hidden="true">Away team</small>
                     {game.away_team.name}
                   </span>
@@ -680,22 +689,6 @@ export function GamesPage() {
               )}
             </section>
 
-        {/* Infinite stat ticker between the hero and the ball drop (decorative duplicate of hero data) */}
-        <div className="story-marquee" aria-hidden="true">
-          <div className="story-marquee-track mono">
-            {[0, 1].map((dup) => (
-              <div key={dup} className="story-marquee-group">
-                {story.marqueeItems.map((item, idx) => (
-                  <span key={`${dup}-${idx}`} className={idx % 3 === 0 ? 'marquee-accent' : undefined}>
-                    {item}
-                    <i className="marquee-dot">•</i>
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-
         {/* ====================================================================
             CHAPTER 2: PINNED SCROLL-SCRUBBED BALL DROP -> SWISH -> SCORE FLOW
             ==================================================================== */}
@@ -705,15 +698,11 @@ export function GamesPage() {
           className="story-origin-track"
           aria-labelledby="origin-heading"
         >
-          <div className="origin-flash" aria-hidden="true" />
           <div className="story-origin-sticky">
             <div className="wrap origin-wrap">
               <header className="story-chapter-head story-origin-head">
-                <span className="story-eyebrow mono">
-                  {isFinal ? 'THE OPENING NOTE' : 'HOW IT STARTED'}
-                </span>
                 <h2 id="origin-heading" className="story-serif-title">
-                  {isFinal ? 'How the night began' : 'How the game unfolded'}
+                  How the game unfolded
                 </h2>
               </header>
 
@@ -731,27 +720,23 @@ export function GamesPage() {
                     <>
                       <div className="story-eyebrow mono">
                         {formatPeriod(story.openingPlay.event.period, game.rules.periods)} ·{' '}
-                        {formatGameClock(story.openingPlay.event.clock_ms)} · FIRST BASKET
+                        {formatGameClock(story.openingPlay.event.clock_ms)} · First basket
                       </div>
-                      <div className="origin-italic-callout">{story.openingPlay.headline}</div>
+                      <div className="origin-callout">{story.openingPlay.headline}</div>
                       <p className="origin-lead">{story.openingPlay.subhead}</p>
                       <p className="origin-body">{story.openingPlay.detail}</p>
                     </>
                   ) : (
                     <>
-                      <div className="story-eyebrow mono">TIP-OFF PENDING</div>
-                      <div className="origin-italic-callout">Ready.</div>
-                      <p className="origin-body">
-                        As soon as the opening bucket is logged on the courtside scorer console, the live narrative and
-                        shot chart populate here automatically.
-                      </p>
+                      <div className="origin-callout">No basket yet</div>
+                      <p className="origin-body">The first basket and the score flow show up here once a team scores.</p>
                     </>
                   )}
 
                   <div className="origin-metrics-row">
                     <div className="origin-metric">
                       <span className="origin-metric-val">{story.leadChanges}</span>
-                      <span className="origin-metric-lbl mono">LEAD CHANGES</span>
+                      <span className="origin-metric-lbl mono">Lead changes</span>
                     </div>
                     <div className="origin-metric">
                       <span className="origin-metric-val">
@@ -759,13 +744,13 @@ export function GamesPage() {
                       </span>
                       <span className="origin-metric-lbl mono">
                         {story.largestLead.side
-                          ? `MAX LEAD · ${(story.largestLead.side === 'home' ? game.home_team.name : game.away_team.name).toUpperCase()}`
-                          : 'LARGEST LEAD'}
+                          ? `Largest lead, ${story.largestLead.side === 'home' ? game.home_team.name : game.away_team.name}`
+                          : 'Largest lead'}
                       </span>
                     </div>
                     <div className="origin-metric">
                       <span className="origin-metric-val">{story.totalThrees}</span>
-                      <span className="origin-metric-lbl mono">3PT MADE</span>
+                      <span className="origin-metric-lbl mono">Threes</span>
                     </div>
                   </div>
                 </div>
@@ -802,11 +787,6 @@ export function GamesPage() {
               <div className="quarters-progress-fill" />
             </div>
 
-            {/* Colossal ghost quarter numeral watermark drifting gently */}
-            <div key={`wm-${activeQuarter.period}`} className="quarters-bg-num" aria-hidden="true">
-              {activeQuarter.period}
-            </div>
-
             <div className="wrap quarters-stage-inner">
               <h2 id="quarters-heading" className="sr-only">
                 Quarter-by-quarter shot map and scoring breakdown
@@ -838,29 +818,28 @@ export function GamesPage() {
                       >
                         <div className="story-eyebrow mono">
                           {q.ordinal}
-                          {isLive && q.period === currentPeriod ? ' · LIVE NOW' : ''}
+                          {isLive && q.period === currentPeriod ? ' · Live now' : ''}
                         </div>
 
                         <div className="quarter-giant-score">
                           <span>{q.cumHome}</span>
-                          <span className="quarter-score-sep">—</span>
+                          <span className="quarter-score-sep">–</span>
                           <span>{q.cumAway}</span>
                         </div>
 
                         <div className="quarter-subline mono">
-                          SCORE THROUGH {q.label} · FRAME: {game.home_team.name.toUpperCase()}{' '}
-                          <strong>{q.homePts}</strong> – <strong>{q.awayPts}</strong>{' '}
-                          {game.away_team.name.toUpperCase()}
+                          Score through {q.label} · {q.label} only: {game.home_team.name}{' '}
+                          <strong>{q.homePts}</strong> – <strong>{q.awayPts}</strong> {game.away_team.name}
                         </div>
 
                         <p className="quarter-narrative">{q.narrative}</p>
 
                         {q.topScorer && (
                           <div className="quarter-top-chip mono">
-                            <span>QUARTER HIGH</span>
+                            <span>Top scorer</span>
                             <strong>
                               #{q.topScorer.player.jersey_number} {q.topScorer.player.name} ·{' '}
-                              {q.topScorer.pts} PTS
+                              {q.topScorer.pts} pts
                             </strong>
                           </div>
                         )}
@@ -870,19 +849,19 @@ export function GamesPage() {
                             <span className="quarter-split-val">
                               {q.fgm}/{q.fga}
                             </span>
-                            <span className="quarter-split-lbl mono">FIELD GOALS</span>
+                            <span className="quarter-split-lbl mono">Field goals</span>
                           </div>
                           <div className="quarter-split-cell">
                             <span className="quarter-split-val">
                               {q.fg3m}/{q.fg3a}
                             </span>
-                            <span className="quarter-split-lbl mono">THREES</span>
+                            <span className="quarter-split-lbl mono">Threes</span>
                           </div>
-                          <div className="quarter-split-cell quarter-split-cell--accent">
+                          <div className="quarter-split-cell">
                             <span className="quarter-split-val">
                               {q.ftm}/{q.fta}
                             </span>
-                            <span className="quarter-split-lbl mono">FREE THROWS</span>
+                            <span className="quarter-split-lbl mono">Free throws</span>
                           </div>
                         </div>
                       </div>
@@ -920,10 +899,8 @@ export function GamesPage() {
           <div className="story-standouts-sticky">
             <div className="wrap standouts-stage-wrap">
               <header className="story-chapter-head story-chapter-head--center standouts-hero-head">
-                <span className="story-eyebrow mono">ON-COURT IMPACT</span>
                 <h2 id="standouts-heading" className="story-serif-title story-serif-title--xl">
-                  The ones who{' '}
-                  <em>{isLive ? 'are setting the pace.' : isFinal ? 'sealed the night.' : 'lead the floor.'}</em>
+                  {isScheduled ? 'On the roster' : 'Top performers'}
                 </h2>
               </header>
 
@@ -935,7 +912,7 @@ export function GamesPage() {
                     style={{ '--team-color': s.teamColor } as React.CSSProperties}
                   >
                     <div className="standout-card-top">
-                      <span className="story-eyebrow mono">{s.roleLabel}</span>
+                      <span className="story-eyebrow mono">{!isScheduled && s.roleLabel}</span>
                       <span className="standout-team mono">{s.teamName}</span>
                     </div>
 
@@ -954,7 +931,7 @@ export function GamesPage() {
 
                       <div className="standout-pts-block">
                         <span className="standout-pts">{s.line.points}</span>
-                        <span className="standout-pts-lbl mono">PTS</span>
+                        <span className="standout-pts-lbl mono">pts</span>
                       </div>
                     </div>
 
@@ -1001,7 +978,6 @@ export function GamesPage() {
           <div className="wrap">
             <div className="story-ledger-head">
               <div>
-                <span className="story-eyebrow mono">OFFICIAL EVENT LOG</span>
                 <h2 id="ledger-heading" className="story-serif-title story-serif-title--md">
                   Full box score & play-by-play
                 </h2>
@@ -1085,7 +1061,7 @@ export function GamesPage() {
 
               <span className="section-meta">
                 <span className="on-court-dot" aria-hidden="true" />
-                Active five pinned · Foul-out at {game.rules.foul_out} PF
+                On court listed first · {game.rules.foul_out} fouls and out
               </span>
             </div>
 
@@ -1132,7 +1108,7 @@ export function GamesPage() {
                 </h2>
               </div>
               <span className="section-meta mono">
-                {filteredArchive.length} of {games.length} fixtures
+                {filteredArchive.length} of {games.length} games
               </span>
             </div>
 
@@ -1162,7 +1138,7 @@ export function GamesPage() {
                   id="archive-search"
                   type="search"
                   className="input"
-                  placeholder="Ravens, Hornets…"
+                  placeholder="Team name"
                   value={archiveQuery}
                   onChange={(e) => setArchiveQuery(e.target.value)}
                 />
@@ -1253,7 +1229,7 @@ export function GamesPage() {
           <section
             ref={finaleRef}
             className={`story-finale${finaleVisible ? ' is-visible' : ''}`}
-            aria-label="Game leaders curtain"
+            aria-label="Game leaders"
           >
             <div className="wrap story-finale-inner">
               <div className="finale-names" role="list">
@@ -1282,9 +1258,9 @@ export function GamesPage() {
               {activeFinale && (
                 <div key={activeFinale.player.id} className="finale-stat-readout mono" aria-live="polite">
                   <strong>
-                    #{activeFinale.player.jersey_number} {activeFinale.player.name.toUpperCase()}
+                    #{activeFinale.player.jersey_number} {activeFinale.player.name}
                   </strong>
-                  <span>{activeFinale.teamName.toUpperCase()}</span>
+                  <span>{activeFinale.teamName}</span>
                   <span>{activeFinale.line.points} PTS</span>
                   <span>{activeFinale.line.reb} REB</span>
                   <span>{activeFinale.line.ast} AST</span>
@@ -1296,9 +1272,9 @@ export function GamesPage() {
               )}
 
               <p className="finale-hint mono">
-                HOVER OR TAP EACH NAME FOR OFFICIAL GAME LINE ·{' '}
+                Pick a name to see their stats ·{' '}
                 <Link to="/players" className="link">
-                  ALL iGAMES LEADERS →
+                  All players →
                 </Link>
               </p>
             </div>
