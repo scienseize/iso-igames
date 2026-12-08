@@ -11,13 +11,13 @@
     "typecheck": "tsc -b",
     "test": "vitest run --exclude '**/*.integration.test.ts'",
     "test:admin": "vitest run src/data/supabaseSource.integration.test.ts",
+    "test:game": "node --test tests/game-simulation.e2e.mjs",
     "test:auth": "node --test tests/organizer-auth.integration.mjs",
     "test:db": "supabase test db",
     "check": "npm run typecheck && npm run lint && npm test",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
-    "test:db": "supabase test db"
+    "db:types": "supabase gen types typescript --local > src/lib/database.types.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -37,6 +37,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^28.1.0",
     "oxlint": "^1.94.0",
+    "playwright-core": "^1.65.2",
     "supabase": "^3.4.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
