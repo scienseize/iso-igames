@@ -18,10 +18,8 @@ insert into players (id, name, team_id) values
   (:'home_player', 'TAP Starter', :'home_team'),
   (:'away_player', 'TAP Visitor', :'away_team'),
   (:'bench_player', 'TAP Reserve', :'home_team');
-insert into game_players (game_id, player_id, side) values
-  (:'game', :'home_player', 'home'),
-  (:'game', :'away_player', 'away'),
-  (:'game', :'bench_player', 'home');
+-- The players were added after the game, and are on its roster anyway.
+update games set on_court_home = '{}', on_court_away = '{}' where id = :'game';
 insert into auth.users (id) values (:'organizer'), (:'spectator');
 insert into organizers (user_id) values (:'organizer');
 

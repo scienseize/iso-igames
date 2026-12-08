@@ -80,6 +80,7 @@ Put the values that `db:start` prints into `.env.local`, using `.env.example` as
   - Anyone can read every table except `game_scorer_pins`.
   - Only users listed in `organizers` can write (`is_organizer()`).
   - Phones write only through the `record_event` and `void_event` RPCs, which check the PIN (or the session token from `scorer_login`).
+- **A team's players are on its games' rosters.** The `sync_player_rosters` trigger on `players` keeps `game_players` in step when someone joins, leaves or is deleted; `mockStore.ts` mirrors it. The roster editor is only for marking who isn't playing.
 - **The console owns the clocks.** It broadcasts clock snapshots and saves them to `games` on each pause or period change, and every 10 s of play. Other devices rebuild the clock with `fromSnapshot`.
 - **One console leads.** Every clock change goes through `commitState` in `useConsoleClocks`, which refuses while another console is in charge. It sends at least once a second during a live game; the board reports a lost signal after 5 s of silence.
 - **Phone writes go through the outbox** (`src/state/outbox.ts`) and may be sent more than once, so the RPCs behind it must be idempotent. `record_event` takes the event's id from the phone.

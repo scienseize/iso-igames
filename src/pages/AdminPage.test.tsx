@@ -94,6 +94,21 @@ test('a new team brings its own players, and a failed roster save puts the game 
   expect(side(after, 'away')).toEqual(side(before, 'away'))
 })
 
+test('the roster editor lists only the two teams, with everyone ticked', async () => {
+  const { store, before, edit } = await renderAdmin()
+  const late = await act(() => store.createPlayer({ name: 'Late Signing', jersey_number: 99, team_id: before.game.home_team_id }))
+  fireEvent.click(edit.parentElement!.querySelector('button')!) // Edit rosters, in the same row
+  await screen.findByText(/Everyone on each team is included/)
+  const boxes = screen.getAllByRole<HTMLInputElement>('checkbox')
+  expect(boxes).toHaveLength(before.roster.length + 1)
+  expect(boxes.every((b) => b.checked)).toBe(true)
+
+  fireEvent.click(screen.getByRole('checkbox', { name: /Late Signing/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save rosters' }))
+  await screen.findByText('Saved game rosters.')
+  expect((await store.getGameBundle(id))!.roster.some((p) => p.id === late.id)).toBe(false)
+})
+
 test('deleting asks first', async () => {
   const { store } = await renderAdmin()
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)

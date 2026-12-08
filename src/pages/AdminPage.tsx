@@ -308,6 +308,9 @@ export function AdminPage() {
     list.includes(id) ? list.filter((x) => x !== id) : [...list, id]
 
   const editingGame = games.find((g) => g.id === editingRosterGameId) ?? null
+  /** A team's players, plus anyone already on its roster for this game. */
+  const squadOf = (teamId: string, rosterIds: string[]) =>
+    players.filter((p) => p.team_id === teamId || rosterIds.includes(p.id))
 
   return (
     <AppShell>
@@ -692,13 +695,16 @@ export function AdminPage() {
                     </button>
                   </div>
 
+                  <p style={{ color: 'var(--p-muted)', marginBottom: 12 }}>
+                    Everyone on each team is included. Untick anyone who isn't playing.
+                  </p>
                   <div className="roster-grid">
                     <div>
                       <div style={{ fontWeight: 500, marginBottom: 8 }}>
-                        Home ({homeRosterIds.length} selected)
+                        {editingGame.home_team.name} ({homeRosterIds.length} playing)
                       </div>
                       <div className="roster-check-list">
-                        {players.map((p) => (
+                        {squadOf(editingGame.home_team_id, homeRosterIds).map((p) => (
                           <label key={p.id} className="roster-check-item">
                             <input
                               type="checkbox"
@@ -715,10 +721,10 @@ export function AdminPage() {
 
                     <div>
                       <div style={{ fontWeight: 500, marginBottom: 8 }}>
-                        Away ({awayRosterIds.length} selected)
+                        {editingGame.away_team.name} ({awayRosterIds.length} playing)
                       </div>
                       <div className="roster-check-list">
-                        {players.map((p) => (
+                        {squadOf(editingGame.away_team_id, awayRosterIds).map((p) => (
                           <label key={p.id} className="roster-check-item">
                             <input
                               type="checkbox"

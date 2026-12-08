@@ -292,7 +292,7 @@ export const supabaseSource: GameDataSource = {
 
   async deletePlayer(id) {
     written(await supabase.from('players').delete().eq('id', id).select('id'), {
-      '23503': 'This player is on a game roster or has game stats, so they can\'t be deleted.',
+      '23503': 'This player is on the roster of a game that has started, so they can\'t be deleted.',
     })
     notify()
   },
