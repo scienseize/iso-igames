@@ -3038,6 +3038,10 @@
 /* Matchup poster and live score strip */
 .story-hero {
   --poster-ink: #fff3d8;
+  /* Fills the first screen, so the next chapter starts below the fold. */
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--nav-h) - var(--dock-h, 0px));
   padding: clamp(10px, 1.4vw, 24px) var(--gut) 0;
   background: #151614;
   color: var(--poster-ink);
@@ -3051,6 +3055,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: 1fr auto 1fr;
+  flex: 1 0 auto;
   min-height: clamp(440px, 69svh, 820px);
   padding: var(--inset);
   border-radius: 5px;
@@ -6585,7 +6590,10 @@
 }
 
 .hoop-ball-group {
-  transform: translate(180px, calc(-520px + var(--hoop-p, 1) * 750px)) rotate(calc(var(--hoop-p, 1) * 360deg));
+  /* The stage is centred in the screen, so taller screens need a higher start. */
+  --ball-start: max(520px, 65vh - 100px);
+  transform: translate(180px, calc(230px - (1 - var(--hoop-p, 1)) * (230px + var(--ball-start)))) rotate(calc(var(--hoop-p, 1) * 360deg));
+  opacity: calc(var(--hoop-p, 1) * 50); /* hidden until the drop starts, whatever the layout */
 }
 
 /* Desktop: the panel wrapper is invisible to the 3-column grid */
