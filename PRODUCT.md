@@ -34,7 +34,7 @@ A big-league feel for a school intramural: broadcast-style live scoreboards, a b
 
 - **Game day:** one laptop at the scorer's table runs the clocks and buzzer and is connected to the big screen. Two scorers sit courtside with their phones, on the internet, and scan a QR code shown on the console to start entering stats.
 - **Public pages** are mostly read on phones, during games and after them. Stats are public and read-only.
-- **The console owns the clocks.** It broadcasts clock snapshots about every 250 ms and saves them on each pause or period change. Other devices rebuild the clock from those snapshots.
+- **The console owns the clocks.** It broadcasts clock snapshots about every 250 ms during play and saves them on each pause or period change, and every 10 seconds of play. One console is in charge at a time. Other devices rebuild the clock from those snapshots.
 
 ## Capabilities and Constraints
 
