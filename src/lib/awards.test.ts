@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { seasonAwards } from './awards'
 import type { PlayerGameStatsRow } from '../data/types'
 
-test('award ranks use team games, actual appearances, exact ties and shooting volume', () => {
+test('award ranks use appearance-based averages, team eligibility, exact ties and shooting volume', () => {
   const games = Array.from({ length: 10 }, (_, i) => ({ id: String(i), home_team_id: 'h', away_team_id: 'a' }))
   const rows = games.flatMap((g, i) => Array.from({ length: 8 }, (_, n): PlayerGameStatsRow => ({
     game_id: g.id, player_id: String(n), side: 'home', played: i < (n === 7 ? 6 : 7),
@@ -12,7 +12,7 @@ test('award ranks use team games, actual appearances, exact ties and shooting vo
   const [scoring, mvp, defense, five, shooting] = seasonAwards(games, rows)
   expect(scoring.rows).toHaveLength(7)
   expect(scoring.rows[0].score).toBe(6)
-  expect(mvp.rows[0]).toMatchObject({ id: '6', score: 6.3 })
+  expect(mvp.rows[0]).toMatchObject({ id: '6', score: 9 })
   expect(defense.rows[0].score).toBe(5)
   expect(five.rows.map(p => p.rank)).toEqual([1, 2, 2, 2, 2, 2, 2])
   expect(shooting.rows).toHaveLength(6)

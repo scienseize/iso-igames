@@ -15,7 +15,7 @@ export function seasonAwards(games: Game[], rows: PlayerGameStatsRow[]) {
     if (!row.played || !row.player_id || !game) continue
     const p = totals.get(row.player_id) ?? { id: row.player_id, gp: 0, teamGames: 0, points: 0, eff: 0, defense: 0, stops: 0, attempts: 0 }
     const team = row.side === 'home' ? game.home_team_id : game.away_team_id
-    p.teamGames = Math.max(p.teamGames, schedule.get(team)!)
+    p.teamGames = schedule.get(team)!
     p.gp++
     const points = row.points ?? 0
     const stops = (row.stl ?? 0) + (row.blk ?? 0)
@@ -38,12 +38,12 @@ export function seasonAwards(games: Game[], rows: PlayerGameStatsRow[]) {
     })
     return sorted
   }
-  const mvp = rank(p => p.eff / p.teamGames, p => p.eff / p.gp)
+  const mvp = rank(p => p.eff / p.gp, p => p.gp)
   return [
     { title: 'Scoring Champion', metric: 'Points per game', rule: 'Ties favor more total points.', rows: rank(p => p.points / p.gp, p => p.points) },
-    { title: 'MVP', metric: 'EFF per team game', rule: 'FIBA efficiency credits points, rebounds, assists, steals and blocks, then subtracts misses and turnovers. Ties favor higher EFF per appearance.', rows: mvp },
+    { title: 'MVP', metric: 'EFF per game played', rule: 'FIBA efficiency credits points, rebounds, assists, steals and blocks, then subtracts misses and turnovers. Ties favor more games played.', rows: mvp },
     { title: 'Defensive Player', metric: 'Defensive score per game', rule: 'Each steal and block counts twice, plus one per defensive rebound. Ties favor more combined steals and blocks.', rows: rank(p => p.defense / p.gp, p => p.stops) },
-    { title: 'Mythical Five', metric: 'EFF per team game', rule: 'Top five MVP ranks, including players tied for fifth.', rows: mvp.filter(p => p.rank <= 5) },
+    { title: 'Mythical Five', metric: 'EFF per game played', rule: 'Top five MVP ranks, including players tied for fifth.', rows: mvp.filter(p => p.rank <= 5) },
     { title: 'Most Efficient', metric: 'True shooting %', rule: 'Points divided by twice the weighted attempts (FGA + 0.44 × FTA). Requires four weighted attempts per appearance. Ties favor more weighted attempts.', rows: rank(p => 1250 * p.points / p.attempts, p => p.attempts, eligible.filter(p => p.attempts >= 100 * p.gp)) },
   ]
 }
