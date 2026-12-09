@@ -5998,6 +5998,23 @@
     font-size: 0.64rem;
   }
 
+  /* Free throws come up less than boards and assists: one short row, label inline. */
+  .scoring-ft .console-key.key-score,
+  .scoring-ft .console-key.key-miss {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .scoring-ft .key-big {
+    font-size: 1rem;
+  }
+
+  .scoring-ft .key-sub {
+    font-size: 0.75rem;
+  }
+
   /* Row 5A: 5-column single horizontal stats bar (OREB | DREB | AST | STL | BLK) */
   .deck-zone-stats {
     display: grid;
@@ -6012,8 +6029,12 @@
   }
 
   .deck-zone-stats .console-key {
-    min-height: 44px;
+    min-height: 64px;
     padding: 4px 2px;
+  }
+
+  .deck-zone-stats .key-mid {
+    font-size: 1.05rem;
   }
 
   .deck-zone-stats .key-sub {
@@ -6030,21 +6051,31 @@
     padding: 4px;
   }
 
-  /* Mobile Overlay Sheets for Substitutions & Full Event Tape */
-  .scorer-sub-drawer {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 70;
-    max-height: 55dvh;
-    overflow-y: auto;
-    background: var(--p-surface);
-    border-top: 1px solid var(--p-line-strong);
-    border-radius: 20px 20px 0 0;
-    box-shadow: 0 -8px 32px #0005;
-    padding: 12px 12px calc(14px + env(safe-area-inset-bottom));
+  /* Substitutions: the bench takes the court's place, under the on-court tiles, so a
+     sheet never covers the player being subbed out. */
+  .scoring-bank-layout.is-subbing .shot-picker,
+  .scoring-bank-layout.is-subbing .scoring-ft {
+    display: none;
   }
+
+  .scoring-bank-layout.is-subbing .scoring-side,
+  .scoring-bank-layout.is-subbing .scorer-roster {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .scorer-sub-drawer {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--p-surface);
+    border: 1px solid var(--p-line-strong);
+    border-radius: 14px;
+    padding: 12px;
+  }
+
+  /* Full event tape overlay */
 
   .scorer-deck-tape {
     display: none;
@@ -6134,9 +6165,6 @@
     max-height: 240px;
   }
 
-  .scorer-sub-drawer {
-    max-height: 75dvh;
-  }
 }
 
 @media (max-width: 900px) and (max-height: 540px) and (min-width: 560px) {
@@ -6149,6 +6177,10 @@
 
   .scoring-side {
     justify-content: space-between;
+  }
+
+  .scoring-bank-layout.is-subbing {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -595,7 +595,7 @@ export function ScorerPage() {
                 </div>
               </div>
 
-              {/* Zone 1: Shot location picker, the on-court five and free throws */}
+              {/* Zone 1: Shot location picker, free throws, then the on-court five next to the stat keys */}
               <section className="deck-zone deck-zone-scoring" aria-label="Scoring action zone">
                 <div className="deck-zone-head deck-zone-head--desktop">
                   <span className="deck-zone-title">1. Player, shot spot and free throws</span>
@@ -606,7 +606,7 @@ export function ScorerPage() {
                   </span>
                 </div>
 
-                <div className="scoring-bank-layout">
+                <div className={`scoring-bank-layout${subMode ? ' is-subbing' : ''}`}>
                   <ShotLocationPicker
                     armedPoint={armedShot}
                     recentShots={scorer.teamEvents.filter(
@@ -620,131 +620,7 @@ export function ScorerPage() {
                   />
 
                   <div className="scoring-side">
-                  {/* Players sit beside the court, so a scorer picks who, then where, without reaching. */}
-                  <section
-                    className="scorer-roster"
-                    style={{ '--team-color': team.color } as React.CSSProperties}
-                    aria-label="Active on-court players"
-                  >
-                    <div className="deck-zone-head deck-zone-head--desktop">
-                      <span className="deck-zone-title">
-                        Player ({onCourtPlayers.length}/5 on court)
-                      </span>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${subMode ? 'btn-arena-accent' : 'btn-arena'}`}
-                        onClick={() => {
-                          setSubMode((s) => !s)
-                          setSubOutId(null)
-                        }}
-                      >
-                        {subMode ? 'Done subs' : 'Substitutions'}
-                      </button>
-                    </div>
-
-                    <div className="scorer-court-grid">
-                      {onCourtPlayers.map((p) => {
-                        const line = box.get(p.id)
-                        const pf = line?.pf ?? 0
-                        const fouledOut = pf >= game.rules.foul_out
-                        const foulWarn = !fouledOut && pf === game.rules.foul_out - 1
-                        const isActive = subMode ? subOutId === p.id : effectiveSelectedPlayerId === p.id
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            aria-pressed={isActive}
-                            className={`scorer-player-tile${isActive ? ' selected' : ''}${fouledOut ? ' foul-out' : ''}`}
-                            onClick={() => {
-                              if (subMode) setSubOutId(p.id)
-                              else setSelectedPlayerId(p.id)
-                            }}
-                          >
-                            <div className="scorer-tile-top">
-                              <span className="scorer-jersey">#{p.jersey_number ?? '—'}</span>
-                              {isActive && (
-                                <span className="scorer-active-chip">
-                                  {subMode ? 'OUT' : 'ON'}
-                                </span>
-                              )}
-                              {!isActive && fouledOut && <span className="scorer-fo-chip">FO</span>}
-                            </div>
-                            <span className="scorer-pname">{shortLastName(p.name)}</span>
-                            <div className="scorer-tile-foot">
-                              <span className="scorer-pmeta">{line?.points ?? 0}p</span>
-                              <span className="scorer-foul-pips" aria-label={`${pf} personal fouls`}>
-                                {Array.from({ length: game.rules.foul_out }, (_, idx) => (
-                                  <span
-                                    key={idx}
-                                    className={`foul-pip${idx < pf ? (fouledOut || foulWarn ? ' danger' : ' on') : ''}`}
-                                  />
-                                ))}
-                              </span>
-                            </div>
-                          </button>
-                        )
-                      })}
-                    </div>
-
-                    {subMode && (
-                      <div className="scorer-sub-drawer">
-                        <div className="scorer-sub-head">
-                          <span className="scorer-sub-hint">
-                            {subOutId
-                              ? `Sub in for #${playerMap.get(subOutId)?.jersey_number ?? '—'} ${shortLastName(playerMap.get(subOutId)?.name ?? '')}`
-                              : 'Tap on-court player above, then tap bench player:'}
-                          </span>
-                          <button
-                            type="button"
-                            className="scorer-sheet-close mono"
-                            onClick={() => {
-                              setSubMode(false)
-                              setSubOutId(null)
-                            }}
-                          >
-                            Done
-                          </button>
-                        </div>
-                        {benchPlayers.length === 0 ? (
-                          <div style={{ fontSize: 'var(--t-small)', color: 'var(--p-muted)' }}>
-                            No bench players available.
-                          </div>
-                        ) : (
-                          <div className="scorer-bench-grid">
-                            {benchPlayers.map((bp) => {
-                              const bl = box.get(bp.id)
-                              return (
-                                <button
-                                  key={bp.id}
-                                  type="button"
-                                  className="scorer-bench-btn"
-                                  disabled={!subOutId && onCourtPlayers.length >= 5}
-                                  onClick={() => {
-                                    if (subOutId) {
-                                      scorer.swapPlayer(subOutId, bp.id)
-                                      setSubOutId(null)
-                                    } else {
-                                      scorer.toggleOnCourt(bp.id)
-                                    }
-                                  }}
-                                >
-                                  <span className="mono" style={{ fontWeight: 700 }}>
-                                    #{bp.jersey_number ?? '—'}
-                                  </span>
-                                  <span>{shortLastName(bp.name)}</span>
-                                  <span className="mono" style={{ color: 'var(--p-muted)', fontSize: '0.72rem' }}>
-                                    {bl?.points ?? 0}p · {bl?.pf ?? 0}f
-                                  </span>
-                                </button>
-                              )
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </section>
-
-                    <div className="zone-grid-2">
+                    <div className="zone-grid-2 scoring-ft">
                       <button
                         type="button"
                         className={`console-key key-score${keyFiredClass('ft_made')}`}
@@ -764,6 +640,129 @@ export function ScorerPage() {
                         <span className="key-sub">FT Miss</span>
                       </button>
                     </div>
+                    {/* Players sit beside the court, so a scorer picks who, then where, without reaching. */}
+                    <section
+                      className="scorer-roster"
+                      style={{ '--team-color': team.color } as React.CSSProperties}
+                      aria-label="Active on-court players"
+                    >
+                      <div className="deck-zone-head deck-zone-head--desktop">
+                        <span className="deck-zone-title">
+                          Player ({onCourtPlayers.length}/5 on court)
+                        </span>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${subMode ? 'btn-arena-accent' : 'btn-arena'}`}
+                          onClick={() => {
+                            setSubMode((s) => !s)
+                            setSubOutId(null)
+                          }}
+                        >
+                          {subMode ? 'Done subs' : 'Substitutions'}
+                        </button>
+                      </div>
+
+                      <div className="scorer-court-grid">
+                        {onCourtPlayers.map((p) => {
+                          const line = box.get(p.id)
+                          const pf = line?.pf ?? 0
+                          const fouledOut = pf >= game.rules.foul_out
+                          const foulWarn = !fouledOut && pf === game.rules.foul_out - 1
+                          const isActive = subMode ? subOutId === p.id : effectiveSelectedPlayerId === p.id
+                          return (
+                            <button
+                              key={p.id}
+                              type="button"
+                              aria-pressed={isActive}
+                              className={`scorer-player-tile${isActive ? ' selected' : ''}${fouledOut ? ' foul-out' : ''}`}
+                              onClick={() => {
+                                if (subMode) setSubOutId(p.id)
+                                else setSelectedPlayerId(p.id)
+                              }}
+                            >
+                              <div className="scorer-tile-top">
+                                <span className="scorer-jersey">#{p.jersey_number ?? '—'}</span>
+                                {isActive && (
+                                  <span className="scorer-active-chip">
+                                    {subMode ? 'OUT' : 'ON'}
+                                  </span>
+                                )}
+                                {!isActive && fouledOut && <span className="scorer-fo-chip">FO</span>}
+                              </div>
+                              <span className="scorer-pname">{shortLastName(p.name)}</span>
+                              <div className="scorer-tile-foot">
+                                <span className="scorer-pmeta">{line?.points ?? 0}p</span>
+                                <span className="scorer-foul-pips" aria-label={`${pf} personal fouls`}>
+                                  {Array.from({ length: game.rules.foul_out }, (_, idx) => (
+                                    <span
+                                      key={idx}
+                                      className={`foul-pip${idx < pf ? (fouledOut || foulWarn ? ' danger' : ' on') : ''}`}
+                                    />
+                                  ))}
+                                </span>
+                              </div>
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      {subMode && (
+                        <div className="scorer-sub-drawer">
+                          <div className="scorer-sub-head">
+                            <span className="scorer-sub-hint">
+                              {subOutId
+                                ? `Sub in for #${playerMap.get(subOutId)?.jersey_number ?? '—'} ${shortLastName(playerMap.get(subOutId)?.name ?? '')}`
+                                : 'Tap on-court player above, then tap bench player:'}
+                            </span>
+                            <button
+                              type="button"
+                              className="scorer-sheet-close mono"
+                              onClick={() => {
+                                setSubMode(false)
+                                setSubOutId(null)
+                              }}
+                            >
+                              Done
+                            </button>
+                          </div>
+                          {benchPlayers.length === 0 ? (
+                            <div style={{ fontSize: 'var(--t-small)', color: 'var(--p-muted)' }}>
+                              No bench players available.
+                            </div>
+                          ) : (
+                            <div className="scorer-bench-grid">
+                              {benchPlayers.map((bp) => {
+                                const bl = box.get(bp.id)
+                                return (
+                                  <button
+                                    key={bp.id}
+                                    type="button"
+                                    className="scorer-bench-btn"
+                                    disabled={!subOutId && onCourtPlayers.length >= 5}
+                                    onClick={() => {
+                                      if (subOutId) {
+                                        scorer.swapPlayer(subOutId, bp.id)
+                                        setSubOutId(null)
+                                      } else {
+                                        scorer.toggleOnCourt(bp.id)
+                                      }
+                                    }}
+                                  >
+                                    <span className="mono" style={{ fontWeight: 700 }}>
+                                      #{bp.jersey_number ?? '—'}
+                                    </span>
+                                    <span>{shortLastName(bp.name)}</span>
+                                    <span className="mono" style={{ color: 'var(--p-muted)', fontSize: '0.72rem' }}>
+                                      {bl?.points ?? 0}p · {bl?.pf ?? 0}f
+                                    </span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </section>
                   </div>
                 </div>
               </section>
