@@ -4,12 +4,15 @@ import { useGames, useOrganizerAuth } from '../state/hooks'
 
 const navClass = ({ isActive }: { isActive: boolean }) => `nav-link${isActive ? ' active' : ''}`
 
-// Two views: the public gets Games, Players and box scores; organizers get Admin plus the live
-// game's Console, Board and Box score. Public pages stay reachable by URL for organizers.
+// Two views: the public gets Games, Players and box scores; organizers get Admin plus a game's
+// Console, Board and Box score. Public pages stay reachable by URL for organizers.
 export function AppShell({ children, bleed = false }: { children: ReactNode; bleed?: boolean }) {
   const { isOrganizer, signOut } = useOrganizerAuth()
   const { games } = useGames()
-  const liveGame = games.find((g) => g.status === 'live')
+  // The live game, else the soonest scheduled one so the console and board can be set up before
+  // tip-off, else the latest. Games come newest first.
+  const deskGame =
+    games.find((g) => g.status === 'live') ?? games.findLast((g) => g.status === 'scheduled') ?? games[0]
 
   return (
     <div className={isOrganizer ? 'app-shell app-shell--organizer' : 'app-shell'}>
@@ -33,15 +36,15 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
                 <NavLink to="/admin" className={navClass}>
                   Admin
                 </NavLink>
-                {liveGame && (
+                {deskGame && (
                   <>
-                    <NavLink to={`/console/${liveGame.id}`} className={navClass}>
+                    <NavLink to={`/console/${deskGame.id}`} className={navClass}>
                       Console
                     </NavLink>
-                    <Link to={`/board/${liveGame.id}`} target="_blank" rel="noreferrer" className="nav-link">
+                    <Link to={`/board/${deskGame.id}`} target="_blank" rel="noreferrer" className="nav-link">
                       Board ↗
                     </Link>
-                    <NavLink to={`/games/${liveGame.id}`} className={navClass}>
+                    <NavLink to={`/games/${deskGame.id}`} className={navClass}>
                       Box score
                     </NavLink>
                   </>

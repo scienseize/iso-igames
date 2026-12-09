@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Two views: the public sees Games, Players and box scores; organizers see Admin plus the live
-// game's Console, Board and Box score. Renders the real pages on the mock store.
+// Two views: the public sees Games, Players and box scores; organizers see Admin plus a game's
+// Console, Board and Box score. Renders the real pages on the mock store.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -68,10 +68,27 @@ test('an organizer header has Admin and the live game Console, Board and Box sco
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
 })
 
-test('with no live game, the organizer header is just Admin', async () => {
+test('with no live game, the organizer header points at the next scheduled game', async () => {
+  const next = SEED_IDS.games.scheduled
   await renderAt('/admin', true, (store) => store.updateGame(live, { status: 'final' }))
   await screen.findByRole('tablist')
-  expect(primaryNav()).toEqual({ Admin: '/admin' })
+  expect(primaryNav()).toEqual({
+    Admin: '/admin',
+    Console: `/console/${next}`,
+    'Board ↗': `/board/${next}`,
+    'Box score': `/games/${next}`,
+  })
+})
+
+test('with nothing live or scheduled, the organizer header points at the latest game', async () => {
+  await renderAt('/admin', true, async (store) => {
+    await store.updateGame(live, { status: 'final' })
+    await store.updateGame(SEED_IDS.games.scheduled, { status: 'final' })
+  })
+  await screen.findByRole('tablist')
+  const latest = within(screen.getByRole('navigation', { name: 'Primary' })).getByRole('link', { name: 'Console' })
+  // The scheduled game is the newest by date, so it is the latest once it is final.
+  expect(latest.getAttribute('href')).toBe(`/console/${SEED_IDS.games.scheduled}`)
 })
 
 test('the home page updates board links as organizer access changes', async () => {
