@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, type RefObject, useCallback, useMemo, useState } from 'react'
 import {
   COURT_SVG_H,
   COURT_SVG_W,
@@ -14,16 +14,35 @@ import { shotDistance } from '../lib/court'
 import { FibaCourtLines } from './FibaHalfCourt'
 
 /* ============================================================================
-   1. Architectural Backboard, Hoop & Basketball SVG
+   1. Scroll hint
    ============================================================================ */
-export const HoopRevealSvg = memo(function HoopRevealSvg() {
+export const ScrollStamp = memo(function ScrollStamp() {
+  return (
+    <div className="scroll-stamp" aria-hidden="true">
+      Keep scrolling ↓
+    </div>
+  )
+})
+
+/* ============================================================================
+   2. Scroll-Scrubbed Architectural Backboard, Hoop & Basketball SVG
+      Driven directly on leaf <g> refs (zero ancestor CSS-var invalidation!)
+   ============================================================================ */
+export const HoopRevealSvg = memo(function HoopRevealSvg({
+  ballRef,
+  netRef,
+}: {
+  ballRef?: RefObject<SVGGElement | null>
+  netRef?: RefObject<SVGGElement | null>
+}) {
   return (
     <div className="hoop-stage">
+      <div className="hoop-swish-flash" aria-hidden="true" />
       <svg
         viewBox="0 0 360 340"
         className="hoop-svg"
         role="img"
-        aria-label="Stylized basketball hoop and ball dropping through the net"
+        aria-label="Stylized basketball hoop and ball dropping through the net as you scroll"
       >
         {/* Backboard outer & inner frame */}
         <rect
@@ -71,8 +90,8 @@ export const HoopRevealSvg = memo(function HoopRevealSvg() {
           strokeWidth="2"
         />
 
-        {/* Scroll-driven basketball (zero React re-renders — pure GPU CSS vars!) */}
-        <g className="hoop-ball-group">
+        {/* Scroll-driven basketball (direct leaf DOM transform — zero subtree recalc) */}
+        <g ref={ballRef} className="hoop-ball-group">
           <circle cx="0" cy="0" r="32" fill="#ece5d8" stroke="#0f1217" strokeWidth="2" />
           <line x1="-32" y1="0" x2="32" y2="0" stroke="#0f1217" strokeWidth="1.6" />
           <line x1="0" y1="-32" x2="0" y2="32" stroke="#0f1217" strokeWidth="1.6" />
@@ -80,8 +99,8 @@ export const HoopRevealSvg = memo(function HoopRevealSvg() {
           <path d="M 21 -24 Q 6 0 21 24" fill="none" stroke="#0f1217" strokeWidth="1.5" />
         </g>
 
-        {/* Net mesh with scroll-triggered swish flare */}
-        <g className="hoop-net-group" stroke="rgba(226, 234, 244, 0.38)" strokeWidth="1.2" fill="none">
+        {/* Net mesh with one-shot swish flare */}
+        <g ref={netRef} className="hoop-net-group" stroke="rgba(226, 234, 244, 0.38)" strokeWidth="1.2" fill="none">
           {[-52, -35, -18, 0, 18, 35, 52].map((dx, i) => (
             <path
               key={i}
@@ -226,6 +245,7 @@ export const MomentumFlowChart = memo(function MomentumFlowChart({
           <>
             <path
               d={awayPath}
+              pathLength={1}
               className="flow-curve flow-curve--away"
               fill="none"
               stroke={game.away_team.color}
@@ -234,6 +254,7 @@ export const MomentumFlowChart = memo(function MomentumFlowChart({
             />
             <path
               d={homePath}
+              pathLength={1}
               className="flow-curve flow-curve--home"
               fill="none"
               stroke={game.home_team.color}

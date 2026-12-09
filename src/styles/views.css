@@ -3505,24 +3505,41 @@
 }
 
 /* ============================================================================
-   CHAPTER 4: QUARTER-BY-QUARTER BREAKDOWN (NATURAL FLOW + INSTANT TABS)
+   CHAPTER 4: PINNED QUARTER-BY-QUARTER SCROLL BREAKDOWN
    ============================================================================ */
 .story-quarters-track {
   position: relative;
-  padding: clamp(48px, 7vw, 92px) 0;
+  min-height: calc(var(--q-count, 3) * 90vh);
   border-bottom: 1px solid var(--p-line);
   background: var(--p-well);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 660px;
-  contain: layout style;
 }
 
-.quarters-header-row {
+.story-quarters-sticky {
+  position: sticky;
+  top: var(--nav-h);
+  min-height: calc(100svh - var(--nav-h));
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px 0 24px;
+  contain: layout style paint;
+}
+
+.quarters-progress-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(226, 234, 244, 0.08);
+}
+
+.quarters-progress-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: #eef2f6;
 }
 
 .quarters-stage-inner {
@@ -4205,9 +4222,9 @@
 }
 
 /* ============================================================================
-   COMPOSITOR-ONLY MOTION LAYER (ZERO JS SCROLL LISTENERS, ZERO STICKY TRAPS)
-   Pure CSS scroll-driven progress rail + one-shot IntersectionObserver reveals
-   using GPU transform & opacity only.
+   COMPOSITOR-SAFE PINNED SCROLL CHOREOGRAPHY (ZERO REFLOW, ZERO SUBTREE RECALC)
+   All scroll transforms/opacities are written directly to leaf elements; sticky
+   viewports use CSS containment and zero permanent will-change / blur shadows.
    ============================================================================ */
 
 @keyframes storyScrollProgress {
@@ -4231,59 +4248,150 @@
   }
 }
 
-/* One-shot IntersectionObserver chapter reveal (GPU transform + opacity only) */
-.story-reveal {
+/* Floating scroll hint: hides while scrolling, returns after 2.5s idle */
+.story-stamp-dock {
+  position: fixed;
+  right: clamp(16px, 3.5vw, 40px);
+  bottom: calc(var(--dock-h, 0px) + clamp(16px, 4vh, 40px));
+  z-index: 40;
+  pointer-events: none;
+  transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1), visibility 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-stamp-dock[data-state='hidden'],
+.story-stamp-dock[data-state='gone'] {
   opacity: 0;
-  transform: translate3d(0, 20px, 0);
-  transition:
-    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  visibility: hidden;
 }
 
-.story-reveal.is-visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
+.scroll-stamp {
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  border: 1px solid var(--p-line-strong);
+  border-radius: var(--r-sm);
+  background: var(--p-surface);
+  color: var(--p-secondary);
 }
 
-/* Chapter 2: How the game unfolded (natural flow, zero sticky pin) */
+/* Chapter 2: Pinned Scroll-Scrubbed Ball-Drop -> Swish -> Narrative & Score Flow */
 .story-origin-track {
   position: relative;
-  padding: clamp(48px, 7vw, 96px) 0;
+  min-height: 240vh;
   border-bottom: 1px solid var(--p-line);
   scroll-margin-top: var(--nav-h);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 560px;
-  contain: layout style;
+}
+
+.story-origin-sticky {
+  position: sticky;
+  top: var(--nav-h);
+  min-height: calc(100svh - var(--nav-h));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px 0 36px;
+  overflow: hidden;
+  contain: layout style paint;
 }
 
 .story-origin-head {
-  margin-bottom: var(--s-6);
+  margin-bottom: var(--s-5);
 }
 
 .hoop-stage {
   position: relative;
   width: 100%;
-  max-width: 260px;
+  max-width: 290px;
   display: grid;
   place-items: center;
+}
+
+.hoop-svg {
+  overflow: visible;
 }
 
 .hoop-ball-group {
   transform-box: fill-box;
   transform-origin: center;
-  transform: translate(180px, 198px);
+  transform: translate3d(180px, 230px, 0);
 }
 
-/* Quarter panel & shot map lightweight fade-in (replaces 25+ individual dotPop animations) */
-@keyframes quarterFadeIn {
-  from {
+.hoop-net-group {
+  transform-origin: 180px 206px;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hoop-swish-flash {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(226, 234, 244, 0.65);
+  transform: translate3d(-50%, -50%, 0) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.story-origin-track[data-swished='true'] .hoop-swish-flash {
+  animation: swishBurst 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes swishBurst {
+  0% {
+    opacity: 0.85;
+    transform: translate3d(-50%, -50%, 0) scale(0.45);
+  }
+  100% {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(-50%, -50%, 0) scale(1.4);
   }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+}
+
+/* Desktop: the panel wrapper is invisible to the 3-column grid */
+.origin-panel {
+  display: contents;
+}
+
+.origin-narrative { order: 0; }
+.origin-hoop-col { order: 1; }
+.origin-flow-col { order: 2; }
+
+/* One-shot score-flow curve draw triggered on swish (zero per-scroll-frame CPU SVG repaints) */
+.flow-curve {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-origin-track[data-swished='true'] .flow-curve {
+  stroke-dashoffset: 0;
+}
+
+.flow-end-dot {
+  opacity: 0;
+  transition: opacity 280ms ease 420ms;
+}
+
+.story-origin-track[data-swished='true'] .flow-end-dot {
+  opacity: 1;
+}
+
+/* Chapter 4: Horizontal quarter slide track + lightweight single-layer shot fade */
+.quarters-viewport {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.quarters-slide-track {
+  display: flex;
+}
+
+.quarter-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding-right: 32px;
+  animation: none;
 }
 
 @keyframes shotLayerIn {
@@ -4296,28 +4404,33 @@
 }
 
 .shot-marks-layer {
-  animation: shotLayerIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: shotLayerIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.quarter-story-col {
-  animation: quarterFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Chapter 5: Top performers (flat broadcast cards, one-shot staggered reveal) */
+/* Chapter 5: Pinned Standouts Card-Deck Choreography */
 .story-standouts-track {
   position: relative;
-  padding: clamp(48px, 7vw, 96px) 0;
+  min-height: 230vh;
   border-bottom: 1px solid var(--p-line);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 480px;
-  contain: layout style;
+}
+
+.story-standouts-sticky {
+  position: sticky;
+  top: var(--nav-h);
+  min-height: calc(100svh - var(--nav-h));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 36px 0;
+  overflow: hidden;
+  contain: layout style paint;
 }
 
 .standouts-stage-wrap {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 32px;
 }
 
 .standouts-hero-head {
@@ -4325,18 +4438,7 @@
 }
 
 .standout-wave {
-  opacity: 0;
-  transform: translate3d(0, 16px, 0);
-  transition:
-    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--stagger-i, 0) * 60ms),
-    transform 480ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--stagger-i, 0) * 60ms),
-    border-color 180ms var(--m-ease),
-    background-color 180ms var(--m-ease);
-}
-
-.story-standouts-track.is-visible .standout-wave {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transition: border-color 180ms var(--m-ease), background-color 180ms var(--m-ease);
 }
 
 .standout-wave:hover {
@@ -4353,11 +4455,11 @@
 
 .story-finale .finale-name-btn {
   display: inline-block;
-  transform: translate3d(0, 100%, 0);
+  transform: translate3d(0, 105%, 0);
   opacity: 0;
   transition:
-    transform 500ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fn-i, 0) * 70ms),
-    opacity 400ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fn-i, 0) * 70ms),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fn-i, 0) * 80ms),
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fn-i, 0) * 80ms),
     color 180ms var(--m-ease);
 }
 
@@ -4374,17 +4476,40 @@
 @media (prefers-reduced-motion: reduce) {
   .matchup-team,
   .shot-marks-layer,
-  .quarter-story-col,
   .finale-stat-readout,
-  .story-progress-fill {
+  .story-progress-fill,
+  .hoop-swish-flash {
     animation: none !important;
   }
-  .story-reveal,
+  .story-stamp-dock {
+    display: none;
+  }
+  .story-origin-track,
+  .story-quarters-track,
+  .story-standouts-track {
+    min-height: auto;
+  }
+  .story-origin-sticky,
+  .story-quarters-sticky,
+  .story-standouts-sticky {
+    position: static;
+    min-height: auto;
+  }
   .story-finale .finale-name-btn,
-  .standout-wave {
+  .origin-reveal-left,
+  .origin-reveal-right,
+  .standout-wave,
+  .standouts-hero-head {
     opacity: 1 !important;
     transform: none !important;
-    transition: color 180ms var(--m-ease), background-color 180ms var(--m-ease), border-color 180ms var(--m-ease) !important;
+  }
+  .flow-curve {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+  .flow-end-dot {
+    opacity: 1 !important;
+    transition: none !important;
   }
 }
 
@@ -6473,32 +6598,151 @@
 }
 
 /* ============================================================================
-   MOBILE & TABLET LANDING LAYOUT (<= 960px):
-   Fast natural scrolling, zero sticky scroll-traps, flat 1px hairline cards,
-   44px touch targets, and instant quarter switching.
+   MOBILE & TABLET PINNED SCROLL FLOW (<= 960px):
+   Keeps all Bam83 scroll animations (ball drop -> swish -> panel, horizontal
+   quarter track, standout card deck) while eliminating mobile GPU killers
+   (tighter track heights, zero blur drop shadows, zero nested scroll traps).
    ============================================================================ */
 @media (max-width: 960px) {
-  .story-origin-track,
-  .story-quarters-track,
+  .story-origin-track {
+    min-height: 195vh;
+  }
+
+  .story-quarters-track {
+    min-height: calc(var(--q-count, 3) * 72vh);
+  }
+
   .story-standouts-track {
-    padding: 36px 0;
+    min-height: 190vh;
+  }
+
+  .story-origin-sticky,
+  .story-quarters-sticky,
+  .story-standouts-sticky {
+    height: calc(100svh - var(--nav-h) - var(--dock-h, 0px));
+    min-height: 0;
+    padding: 16px 0;
+    justify-content: flex-start;
+  }
+
+  .origin-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
   }
 
   .story-origin-head {
-    margin-bottom: 20px;
+    margin-bottom: 10px;
   }
 
-  /* Hide decorative hoop on phones so the opening basket and score flow show immediately */
+  /* Hoop and post-swish panel share one cell; panel replaces the hoop after swish */
+  .origin-stage-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .origin-hoop-col,
+  .origin-panel {
+    grid-area: 1 / 1;
+  }
+
   .origin-hoop-col {
-    display: none;
+    align-items: flex-end;
+    padding-bottom: 4vh;
+  }
+
+  .hoop-stage,
+  .hoop-svg {
+    max-width: min(74vw, 300px);
+  }
+
+  .origin-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    position: relative;
+    z-index: 1;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .story-origin-track[data-swished='true'] .origin-panel {
+    visibility: visible;
+  }
+
+  .story-origin-track[data-swished='true'] .origin-hoop-col {
+    pointer-events: none;
   }
 
   .origin-callout {
-    font-size: clamp(2.2rem, 10vw, 3rem);
+    font-size: clamp(2.1rem, 9.5vw, 2.8rem);
   }
 
-  .quarters-header-row {
-    align-items: center;
+  .origin-metrics-row {
+    margin-top: 4px;
+    padding-top: 10px;
+  }
+
+  .origin-metric-val {
+    font-size: 1.85rem;
+  }
+
+  .momentum-card {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  /* Quarters: compact court + horizontal sliding track fit cleanly in one viewport */
+  .quarters-stage-inner {
+    height: 100%;
+    gap: 10px;
+  }
+
+  .quarters-split {
+    flex: 1;
+    min-height: 0;
+    align-content: start;
+    gap: 10px;
+  }
+
+  .court-svg {
+    max-height: 29svh;
+  }
+
+  .court-legend,
+  .court-hover-readout {
+    display: none;
+  }
+
+  /* Charts on their own panel (game and player pages) keep full height and legend. */
+  .detail-shot-court-wrap .court-svg {
+    max-height: none;
+  }
+  .detail-shot-court-wrap .court-legend,
+  .detail-shot-court-wrap .court-hover-readout {
+    display: flex;
+  }
+
+  .quarter-story-col {
+    gap: 8px;
+  }
+
+  .quarter-giant-score {
+    font-size: clamp(2.8rem, 13vw, 4rem);
+  }
+
+  .quarter-narrative {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .quarters-nav {
@@ -6511,34 +6755,67 @@
     min-height: 44px;
   }
 
-  .quarters-split {
-    gap: 20px;
-  }
-
-  .court-svg {
-    max-height: 38svh;
-  }
-
-  /* Charts on their own panel (game and player pages) keep full height. */
-  .detail-shot-court-wrap .court-svg {
-    max-height: none;
-  }
-
-  .quarter-story-col {
-    gap: 10px;
-  }
-
-  .quarter-giant-score {
-    font-size: clamp(2.8rem, 13vw, 4.2rem);
-  }
-
+  /* Standouts: flat broadcast card deck (zero 48px blur drop shadows!) */
   .standouts-stage-wrap {
-    gap: 20px;
+    display: grid;
+    height: 100%;
+    align-items: center;
+  }
+
+  .standouts-hero-head,
+  .standouts-grid {
+    grid-area: 1 / 1;
   }
 
   .standouts-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
+    grid-template-rows: 1fr;
+    align-items: center;
+  }
+
+  .standout-card {
+    grid-area: 1 / 1;
+    border-color: var(--p-line-strong);
+  }
+
+  .standout-wave--1 {
+    margin: 18px -6px 0 10px;
+    background: var(--p-raised);
+  }
+
+  .standout-wave--2 {
+    margin: 36px 8px 0 -4px;
+    background: var(--p-surface);
+  }
+
+  .standouts-hero-head {
+    align-self: start;
+    padding-top: 24px;
+  }
+}
+
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) {
+  .story-origin-sticky,
+  .story-quarters-sticky,
+  .story-standouts-sticky {
+    height: auto;
+  }
+  .origin-stage-grid,
+  .standouts-stage-wrap,
+  .standouts-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .origin-panel {
+    visibility: visible;
+    overflow: visible;
+  }
+  .origin-hoop-col {
+    display: none;
+  }
+  .standout-wave--1,
+  .standout-wave--2 {
+    margin: 0;
   }
 }
 
