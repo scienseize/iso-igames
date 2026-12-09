@@ -2290,9 +2290,11 @@
   cursor: pointer;
 }
 
-.scorer-bench-btn:hover:not(:disabled) {
-  background: var(--p-hover);
-  border-color: var(--p-ink);
+@media (hover: hover) and (pointer: fine) {
+  .scorer-bench-btn:hover:not(:disabled) {
+    background: var(--p-hover);
+    border-color: var(--p-ink);
+  }
 }
 
 .scorer-bench-btn:disabled {
@@ -2459,8 +2461,10 @@
   color: var(--sig-good-ink);
 }
 
-.console-key.key-score:hover:not(:disabled) {
-  background: rgba(22, 163, 74, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .console-key.key-score:hover:not(:disabled) {
+    background: rgba(22, 163, 74, 0.3);
+  }
 }
 
 .console-key.key-miss {
@@ -2471,9 +2475,11 @@
   color: var(--p-muted);
 }
 
-.console-key.key-miss:hover:not(:disabled) {
-  color: var(--p-ink);
-  border-color: var(--p-line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .console-key.key-miss:hover:not(:disabled) {
+    color: var(--p-ink);
+    border-color: var(--p-line-strong);
+  }
 }
 
 .console-key.key-board {
@@ -2483,8 +2489,10 @@
   color: #bae6fd;
 }
 
-.console-key.key-board:hover:not(:disabled) {
-  background: rgba(14, 116, 144, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .console-key.key-board:hover:not(:disabled) {
+    background: rgba(14, 116, 144, 0.3);
+  }
 }
 
 .console-key.key-play {
@@ -2494,8 +2502,10 @@
   color: #dbeafe;
 }
 
-.console-key.key-play:hover:not(:disabled) {
-  background: rgba(11, 107, 203, 0.34);
+@media (hover: hover) and (pointer: fine) {
+  .console-key.key-play:hover:not(:disabled) {
+    background: rgba(11, 107, 203, 0.34);
+  }
 }
 
 .console-key.key-danger {
@@ -2505,8 +2515,10 @@
   color: var(--sig-live-ink);
 }
 
-.console-key.key-danger:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 0.28);
+@media (hover: hover) and (pointer: fine) {
+  .console-key.key-danger:hover:not(:disabled) {
+    background: rgba(220, 38, 38, 0.28);
+  }
 }
 
 .console-key.key-warn {
@@ -2516,8 +2528,10 @@
   color: var(--sig-warn-ink);
 }
 
-.console-key.key-warn:hover:not(:disabled) {
-  background: rgba(217, 119, 6, 0.28);
+@media (hover: hover) and (pointer: fine) {
+  .console-key.key-warn:hover:not(:disabled) {
+    background: rgba(217, 119, 6, 0.28);
+  }
 }
 
 .console-key.key-fired {
@@ -5550,122 +5564,71 @@
     overflow: hidden;
   }
 
-  /* Row 1: Single-line telemetry topbar */
+  /* Keep the running score above the thumb-sized session controls. */
   .scorer-topbar {
-    width: 100%;
-    max-width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 5px 8px;
-    gap: 6px;
-    flex-shrink: 0;
-    border-left-width: 4px;
-    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "team score" "clock actions";
+    gap: 2px 8px;
+    flex: none;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 14px;
   }
 
-  .scorer-topbar-team {
-    gap: 1px;
-    min-width: 0;
-    flex: 1 1 auto;
+  .scorer-topbar-team { grid-area: team; min-width: 0; }
+  .scorer-topbar-score { display: contents; }
+  .scorer-team-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .scorer-team-title-row::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--team-color);
   }
-
-  .scorer-team-name {
-    font-size: 0.92rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .scorer-team-meta {
-    font-size: 0.65rem;
-    gap: 6px;
-    flex-wrap: nowrap;
-    white-space: nowrap;
-  }
-
-  .scorer-team-meta span {
-    white-space: nowrap;
-  }
-
-  .scorer-side-pill,
-  .scorer-opp-label,
-  .scorer-box-link {
-    display: none;
-  }
-
-  .scorer-topbar-clock {
-    padding: 3px 7px;
-    gap: 6px;
-    order: 0;
-    flex-shrink: 0;
-  }
-
-  .scorer-period-tag {
-    font-size: 0.68rem;
-    padding-right: 5px;
-  }
-
-  .scorer-clock-readout {
-    font-size: 0.95rem;
-  }
-
-  .scorer-shot-readout {
-    font-size: 0.85rem;
-    padding-left: 5px;
-  }
-
-  .scorer-topbar-score {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
+  .scorer-team-meta { font-size: 0.72rem; }
+  .scorer-side-pill, .scorer-opp-label, .scorer-box-link { display: none; }
   .scorer-score-pill {
-    font-size: 0.98rem;
+    grid-area: score;
+    justify-self: end;
+    font-size: 1.65rem;
+    letter-spacing: -0.06em;
   }
-
-  .scorer-score-sep {
-    margin: 0 2px;
+  .scorer-topbar-clock {
+    grid-area: clock;
+    justify-self: start;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    gap: 6px;
   }
-
-  .scorer-topbar-actions {
-    gap: 4px;
-  }
-
-  .scorer-mini-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 30px;
-    padding: 0 7px;
-    border-radius: 2px;
-    border: 1px solid var(--p-line-strong);
+  .scorer-period-tag, .scorer-shot-readout { font-size: 0.85rem; }
+  .scorer-clock-readout { font-size: 1.1rem; }
+  .scorer-topbar-actions { grid-area: actions; gap: 4px; }
+  .scorer-mini-btn, .scorer-lock-btn, .scorer-sheet-close {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 12px;
     background: var(--p-raised);
     color: var(--p-secondary);
-    font-size: 0.66rem;
-    font-weight: 600;
-    text-transform: uppercase;
+    font: 600 0.8rem var(--font-text);
     cursor: pointer;
   }
-
   .scorer-mini-btn.active {
-    background: #f0ebe1;
-    border-color: #f0ebe1;
-    color: #0b0e13;
-  }
-
-  .scorer-lock-btn {
-    min-height: 30px !important;
-    padding: 0 7px !important;
-    font-size: 0.66rem !important;
+    background: var(--p-ink);
+    color: var(--p-bg);
   }
 
   /* PIN gate fits cleanly inside 100dvh */
   .pin-gate-card {
     margin: auto;
-    padding: 16px;
+    padding: 20px;
+    border-radius: 20px;
     gap: 12px;
     max-height: 100%;
     overflow-y: auto;
@@ -5678,7 +5641,9 @@
   }
 
   .pin-key {
-    height: 46px;
+    height: 48px;
+    border: 0;
+    border-radius: 14px;
     font-size: 1.15rem;
   }
 
@@ -5715,9 +5680,40 @@
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    padding: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     gap: 4px;
     flex-shrink: 0;
+  }
+
+  .scorer-console {
+    --r-sm: 10px;
+    --r-md: 14px;
+    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  }
+  .scorer-deck-primary { overflow-y: auto; }
+  .scorer-deck-primary .deck-zone-scoring { min-height: 245px; }
+  .scorer-console button { touch-action: manipulation; }
+  .scorer-console .shot-clear-btn { min-width: 44px; min-height: 44px; }
+  @media (prefers-reduced-motion: reduce) {
+    .scorer-console button:enabled:active { transform: none; }
+  }
+  .scorer-console .console-key { border-width: 1px; transition: none; }
+  .scorer-console .key-score {
+    background: #19472e;
+    color: #dbffe7;
+    border-color: #306646;
+  }
+  .scorer-console .key-big { font-size: 1.45rem; }
+  .scorer-console .key-sub { font-size: 0.72rem; }
+  .scorer-console .scorer-player-tile.selected {
+    background: #163958;
+    border-color: var(--p-accent-text);
+  }
+  .scorer-sub-drawer .scorer-bench-btn, .scorer-deck-tape .btn { min-height: 44px; }
+  @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    .scorer-console button:enabled:active { transform: scale(0.97); }
   }
 
   /* Row 2: Compact 5-player on-court strip */
@@ -5728,11 +5724,11 @@
 
   .scorer-player-tile {
     min-width: 0;
-    min-height: 52px;
+    min-height: 62px;
     padding: 4px 4px;
     gap: 2px;
-    border-top-width: 2px;
-    border-bottom-width: 2px;
+    border-width: 1px;
+    border-radius: 10px;
   }
 
   .scorer-jersey {
@@ -5764,8 +5760,8 @@
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    padding: 4px 8px;
-    min-height: 32px;
+    padding: 0 8px;
+    min-height: 44px;
     flex-wrap: nowrap;
     gap: 6px;
     flex-shrink: 0;
@@ -5829,9 +5825,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 26px;
+    min-height: 44px;
     padding: 0 8px;
-    border-radius: 2px;
+    border-radius: 10px;
     border: 1px solid rgba(225, 29, 72, 0.7);
     background: rgba(225, 29, 72, 0.18);
     color: #fda4af;
@@ -5906,11 +5902,11 @@
     background: rgba(15, 16, 14, 0.92);
     padding: 4px;
     border: 1px solid var(--p-line-strong);
-    border-radius: 2px;
+    border-radius: 10px;
   }
 
   .shot-commit-btn {
-    min-height: 40px !important;
+    min-height: 44px !important;
     padding: 4px 6px;
   }
 
@@ -5925,12 +5921,14 @@
   }
 
   .console-key.key-score {
-    min-height: 46px;
+    min-height: 48px;
+    border: 0;
+    border-radius: 14px;
     padding: 4px;
   }
 
   .console-key.key-miss {
-    min-height: 32px;
+    min-height: 44px;
     padding: 2px 4px;
   }
 
@@ -5988,23 +5986,10 @@
     max-height: 55dvh;
     overflow-y: auto;
     background: var(--p-surface);
-    border-top: 2px solid var(--p-accent-text);
+    border-top: 1px solid var(--p-line-strong);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 32px #0005;
     padding: 12px 12px calc(14px + env(safe-area-inset-bottom));
-  }
-
-  .scorer-sheet-close {
-    display: inline-flex;
-    align-items: center;
-    min-height: 30px;
-    padding: 0 10px;
-    border-radius: 2px;
-    border: 1px solid var(--p-line-strong);
-    background: var(--p-raised);
-    color: #f0ebe1;
-    font-size: 0.7rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    cursor: pointer;
   }
 
   .scorer-deck-tape {
@@ -6031,55 +6016,6 @@
     font-size: 0.74rem;
     letter-spacing: 0.1em;
     color: var(--p-secondary);
-  }
-}
-
-@media (max-width: 400px) {
-  .scorer-topbar {
-    padding: 4px 6px;
-    gap: 4px;
-  }
-
-  .scorer-team-name {
-    font-size: 0.84rem;
-  }
-
-  .scorer-team-meta {
-    font-size: 0.6rem;
-    gap: 4px;
-  }
-
-  .scorer-topbar-clock {
-    padding: 2px 5px;
-    gap: 4px;
-  }
-
-  .scorer-period-tag {
-    font-size: 0.64rem;
-    padding-right: 4px;
-  }
-
-  .scorer-clock-readout {
-    font-size: 0.86rem;
-  }
-
-  .scorer-shot-readout {
-    font-size: 0.78rem;
-    padding-left: 4px;
-  }
-
-  .scorer-score-pill {
-    font-size: 0.9rem;
-  }
-
-  .scorer-topbar-score {
-    gap: 4px;
-  }
-
-  .scorer-mini-btn,
-  .scorer-lock-btn {
-    padding: 0 5px !important;
-    font-size: 0.62rem !important;
   }
 }
 
@@ -6122,7 +6058,7 @@
   }
 
   .pin-key {
-    height: 38px;
+    height: 44px;
     font-size: 1rem;
   }
 

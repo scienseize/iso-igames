@@ -443,6 +443,7 @@ export function ScorerPage() {
                 <>
                   <button
                     type="button"
+                    aria-pressed={subMode}
                     className={`scorer-mini-btn mono${subMode ? ' active' : ''}`}
                     onClick={() => {
                       setSubMode((s) => !s)
