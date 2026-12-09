@@ -106,9 +106,9 @@ a,
   top: 0;
   z-index: 40;
   height: var(--nav-h);
-  background: #151614;
-  color: #f8f1df;
-  border-bottom: 1px solid #383934;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  border-bottom: 1px solid #2b3544;
   font-family: Geist, var(--font-text);
 }
 
@@ -134,10 +134,10 @@ a,
 }
 
 .brand-crest {
-  width: 32px;
-  aspect-ratio: 1;
-  object-fit: contain;
-  border-radius: 50%;
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
 }
 
 .brand-wordmark {
@@ -147,11 +147,11 @@ a,
 }
 
 .brand-org {
-  border-left: 1px solid #575750;
+  border-left: 1px solid #3f4d61;
   padding-left: 12px;
   font: 500 0.72rem/1.5 Geist, var(--font-text);
   letter-spacing: 0.02em;
-  color: #c4c0b4;
+  color: #a9b6c7;
 }
 
 .nav-links {
@@ -169,19 +169,19 @@ a,
   transition: background-color 160ms ease, color 160ms ease;
 }
 
-.nav-link { color: #d7d3c9; }
-.nav-link:hover { background: #262723; color: #fff7e9; }
-.nav-link.active { background: #343531; color: #fff7e9; box-shadow: inset 0 1px 0 rgba(255, 247, 233, 0.08); }
+.nav-link { color: var(--p-secondary); }
+.nav-link:hover { background: #212a36; color: #f6f9fc; }
+.nav-link.active { background: #2c3747; color: #f6f9fc; box-shadow: inset 0 1px 0 rgba(238, 242, 246, 0.08); }
 
 /* Sign in is for organizers only, so it stays a quiet text link next to the nav. */
 .nav-account {
   background: none;
-  color: #c4c0b4;
+  color: #a9b6c7;
   border: 0;
   cursor: pointer;
 }
 
-.nav-account:hover { background: #262723; color: #fff7e9; }
+.nav-account:hover { background: #212a36; color: #f6f9fc; }
 
 .nav-link:focus-visible, .nav-account:focus-visible {
   outline: 2px solid var(--p-accent-text);
@@ -756,7 +756,7 @@ a,
   }
   .brand-org { display: none; }
   .brand-wordmark { font-size: 1.4rem; }
-  .brand-crest { width: 24px; }
+  .brand-crest { width: 30px; height: 30px; }
   .nav-link, .nav-account { min-height: 44px; padding-inline: 12px; }
   .app-shell--organizer {
     --dock-h: calc(52px + env(safe-area-inset-bottom));
@@ -767,8 +767,8 @@ a,
     inset: auto 0 0;
     justify-content: center;
     padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
-    background: #151614;
-    border-top: 1px solid #383934;
+    background: var(--p-bg);
+    border-top: 1px solid #2b3544;
   }
   .btn,
   .tab-btn {

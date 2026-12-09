@@ -48,7 +48,7 @@ export function HoopRevealSvg() {
           height="168"
           rx="8"
           fill="none"
-          stroke="rgba(240, 235, 225, 0.3)"
+          stroke="rgba(226, 234, 244, 0.3)"
           strokeWidth="2"
         />
         <rect
@@ -58,7 +58,7 @@ export function HoopRevealSvg() {
           height="152"
           rx="4"
           fill="none"
-          stroke="rgba(240, 235, 225, 0.12)"
+          stroke="rgba(226, 234, 244, 0.12)"
           strokeWidth="1"
         />
         {/* Shooter's square */}
@@ -69,11 +69,11 @@ export function HoopRevealSvg() {
           height="72"
           rx="2"
           fill="none"
-          stroke="rgba(240, 235, 225, 0.36)"
+          stroke="rgba(226, 234, 244, 0.36)"
           strokeWidth="1.6"
         />
         {/* Rim bracket */}
-        <line x1="180" y1="174" x2="180" y2="202" stroke="rgba(240, 235, 225, 0.52)" strokeWidth="3" />
+        <line x1="180" y1="174" x2="180" y2="202" stroke="rgba(226, 234, 244, 0.52)" strokeWidth="3" />
 
         {/* Back rim half */}
         <ellipse
@@ -82,7 +82,7 @@ export function HoopRevealSvg() {
           rx="62"
           ry="7"
           fill="none"
-          stroke="rgba(240, 235, 225, 0.35)"
+          stroke="rgba(226, 234, 244, 0.35)"
           strokeWidth="2"
         />
 
@@ -96,7 +96,7 @@ export function HoopRevealSvg() {
         </g>
 
         {/* Net mesh with scroll-triggered swish flare */}
-        <g className="hoop-net-group" stroke="rgba(240, 235, 225, 0.38)" strokeWidth="1.2" fill="none">
+        <g className="hoop-net-group" stroke="rgba(226, 234, 244, 0.38)" strokeWidth="1.2" fill="none">
           {[-52, -35, -18, 0, 18, 35, 52].map((dx, i) => (
             <path
               key={i}
@@ -118,7 +118,7 @@ export function HoopRevealSvg() {
         <path
           d="M 118 213 L 118 203 L 242 203 L 242 213"
           fill="none"
-          stroke="#f0ebe1"
+          stroke="#eef2f6"
           strokeWidth="4.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -186,12 +186,12 @@ export function MomentumFlowChart({
           const y = yOf(val)
           return (
             <g key={t}>
-              <line x1={PAD_L} y1={y} x2={W - PAD_R} y2={y} stroke="rgba(240, 235, 225, 0.1)" strokeWidth="1" />
+              <line x1={PAD_L} y1={y} x2={W - PAD_R} y2={y} stroke="rgba(226, 234, 244, 0.1)" strokeWidth="1" />
               <text
                 x={PAD_L - 8}
                 y={y + 3}
                 textAnchor="end"
-                fill="rgba(240, 235, 225, 0.45)"
+                fill="rgba(226, 234, 244, 0.45)"
                 fontSize="10"
               >
                 {val}
@@ -211,7 +211,7 @@ export function MomentumFlowChart({
                   y1={PAD_T}
                   x2={x}
                   y2={H - PAD_B}
-                  stroke="rgba(240, 235, 225, 0.14)"
+                  stroke="rgba(226, 234, 244, 0.14)"
                   strokeDasharray="3 4"
                   strokeWidth="1"
                 />
@@ -220,7 +220,7 @@ export function MomentumFlowChart({
                 x={midX}
                 y={H - 8}
                 textAnchor="middle"
-                fill="rgba(240, 235, 225, 0.5)"
+                fill="rgba(226, 234, 244, 0.5)"
                 fontSize="10"
               >
                 {formatPeriod(idx + 1, game.rules.periods)}
@@ -423,7 +423,7 @@ export function ShotMap({
               const popDelay = `${Math.min(idx, 24) * 34}ms`
 
               if (s.kind === 'ft_made' || s.kind === 'ft_miss') {
-                const stroke = s.kind === 'ft_made' ? '#f0ebe1' : 'rgba(240, 235, 225, 0.34)'
+                const stroke = s.kind === 'ft_made' ? '#eef2f6' : 'rgba(226, 234, 244, 0.34)'
                 return (
                   <g
                     key={s.event.id}
@@ -446,12 +446,12 @@ export function ShotMap({
 
               const isThree = s.kind === 'fg3_made' || s.kind === 'fg3_miss'
               const isMade = s.kind === 'fg2_made' || s.kind === 'fg3_made'
-              const fill = isMade ? (isThree ? '#e11d48' : '#f0ebe1') : 'none'
+              const fill = isMade ? (isThree ? '#e11d48' : '#eef2f6') : 'none'
               const stroke = isThree
                 ? (isMade && outline?.(s.event)) || '#e11d48'
                 : isMade
                   ? outline?.(s.event) ?? '#0f1217'
-                  : 'rgba(240, 235, 225, 0.56)'
+                  : 'rgba(226, 234, 244, 0.56)'
 
               return (
                 <circle
