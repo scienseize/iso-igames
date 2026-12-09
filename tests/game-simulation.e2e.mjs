@@ -665,7 +665,7 @@ test('a mistake from earlier in the period can still be undone', { timeout: 60_0
   await home.record(4, 'tov')
   for (let i = 0; i < 15; i++) await home.record(1, 'dreb')
   await desk.getByRole('button', { name: /^Show all/ }).click()
-  const onDesk = await desk.locator('.event-feed-item', { hasText: 'TOV' }).count()
+  const onDesk = await desk.locator('.event-feed-item', { hasText: 'Turnover' }).count()
   await home.locator('.scorer-mini-btn', { hasText: 'Log' }).tap()
   await home.getByRole('button', { name: /^Show all/ }).tap()
   const onPhone = await home.locator('.scorer-tape-row', { hasText: 'TOV' }).count()
