@@ -26,14 +26,15 @@ export function SeasonAwards({ games, players }: { games: GameWithTeams[]; playe
     {finals.length > 0 && (result?.games !== finals ? <p className="awards-note" role="status">Loading standings…</p> :
       result.error ? <p className="awards-note" role="alert">{result.error} <button type="button" className="btn btn-sm btn-secondary" onClick={() => { setResult(undefined); setRetry(retry + 1) }}>Retry</button></p> :
       <div className="awards-grid">{seasonAwards(finals, result.rows).map(award => {
-        // Mythical Five is won by the whole list; every other award by whoever is ranked first.
+        // Mythical Five is won by the whole list, which its table already shows; every other award
+        // leads with whoever is ranked first.
         const five = award.title === 'Mythical Five'
-        const winners = five ? award.rows : award.rows.filter(p => p.rank === 1)
+        const winners = award.rows.filter(p => p.rank === 1)
         return <section key={award.title} className="awards-block">
           <h3 className="awards-title">{award.title}</h3>
-          {winners.length === 0 ? <p className="awards-note">No qualifying players</p> : <p className="awards-leader">
+          {winners.length === 0 ? <p className="awards-note">No qualifying players</p> : !five && <p className="awards-leader">
             <span className="awards-leader-name">{winners.map(p => names.get(p.id) ?? p.id).join(', ')}</span>
-            {!five && <span className="awards-leader-figure">{winners[0].score.toFixed(2)}<small>{award.metric}</small></span>}
+            <span className="awards-leader-figure">{winners[0].score.toFixed(2)}<small>{award.metric}</small></span>
           </p>}
           {award.rows.length > 0 && <div className="table-wrap">
             {/* Two decimals, so a tie-break never looks like two equal scores. */}
