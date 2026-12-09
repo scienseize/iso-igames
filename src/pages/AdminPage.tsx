@@ -33,6 +33,8 @@ export function AdminPage() {
   const [tab, setTab] = useState<'games' | 'teams' | 'players' | 'awards'>('games')
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [loginEmail, setLoginEmail] = useState('iso@iacademy.edu.ph')
+  const [loginPassword, setLoginPassword] = useState('')
+  const loginEmailRef = useRef<HTMLInputElement>(null)
 
   // Team form: adds a team, or edits the one in editingTeamId
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
@@ -65,11 +67,13 @@ export function AdminPage() {
     setFeedback({ kind, text })
   }
 
-  const handleSignIn = async (e: FormEvent) => {
-    e.preventDefault()
+  /** With a password, signs in; without one, emails a link. */
+  const handleSignIn = async (password?: string) => {
     try {
-      const signedIn = await signIn(loginEmail)
-      showMessage('success', signedIn ? 'Signed in as organizer.' : `Check ${loginEmail.trim()} for a sign-in link.`)
+      const signedIn = await signIn(loginEmail, password)
+      setLoginPassword('')
+      if (signedIn || password) showMessage('success', 'Signed in.')
+      else showMessage('success', `Check ${loginEmail.trim()} for a sign-in link.`)
     } catch (err) {
       showMessage('error', err instanceof Error ? err.message : 'Sign-in failed.')
     }
@@ -347,22 +351,60 @@ export function AdminPage() {
       {!user && (
         <section className="panel panel-pad" style={{ marginBottom: 24 }}>
           <p style={{ margin: '0 0 16px', fontSize: 'var(--t-small)', color: 'var(--p-muted)', maxWidth: '60ch' }}>
-            Enter your organizer email and we'll send you a sign-in link.
-            {ds.mode === 'mock' && ' In mock mode, enter any email to unlock organizer actions.'}
+            {ds.mode === 'mock'
+              ? 'In mock mode, enter any email to unlock organizer actions.'
+              : 'Sign in with your organizer email and password.'}
           </p>
-          <form onSubmit={handleSignIn} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, maxWidth: 480 }}>
-            <input
-              type="email"
-              className="input"
-              aria-label="Organizer email"
-              value={loginEmail}
-              onChange={(e) => setLoginEmail(e.target.value)}
-              required
-              style={{ flex: 1 }}
-            />
-            <button type="submit" className="btn btn-primary">
-              {ds.mode === 'mock' ? 'Sign in as organizer' : 'Email me a sign-in link'}
-            </button>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void handleSignIn(loginPassword)
+            }}
+            style={{ display: 'grid', gap: 12, maxWidth: 360 }}
+          >
+            <div className="field">
+              <label htmlFor="login-email">Organizer email</label>
+              <input
+                id="login-email"
+                ref={loginEmailRef}
+                type="email"
+                className="input"
+                autoComplete="username"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                required
+              />
+            </div>
+            {ds.mode !== 'mock' && (
+              <div className="field">
+                <label htmlFor="login-password">Password</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  className="input"
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  required
+                />
+              </div>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              <button type="submit" className="btn btn-primary">
+                {ds.mode === 'mock' ? 'Sign in as organizer' : 'Sign in'}
+              </button>
+              {ds.mode !== 'mock' && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    if (loginEmailRef.current?.reportValidity()) void handleSignIn()
+                  }}
+                >
+                  Email me a link instead
+                </button>
+              )}
+            </div>
           </form>
         </section>
       )}

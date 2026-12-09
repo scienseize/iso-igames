@@ -50,7 +50,7 @@ export function useOrganizerAuth() {
   const getSnapshot = useCallback(() => ds.getOrganizerUser(), [ds])
   const user = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 
-  const signIn = useCallback((email: string) => ds.signInOrganizer(email), [ds])
+  const signIn = useCallback((email: string, password?: string) => ds.signInOrganizer(email, password), [ds])
   const signOut = useCallback(() => ds.signOutOrganizer(), [ds])
 
   return {
