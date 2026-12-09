@@ -126,6 +126,11 @@ export function formatPct(val: number | null): string {
   return `${(val * 100).toFixed(1)}%`
 }
 
+/** Seconds on court as m:ss, like a box score's MIN. */
+export function formatMinutes(sec: number): string {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+}
+
 export function formatPlusMinus(val: number): string {
   if (val > 0) return `+${val}`
   return String(val)

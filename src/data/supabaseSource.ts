@@ -129,6 +129,7 @@ async function gamesWithTeams(ids?: string[]): Promise<GameWithTeams[]> {
 const emptyCareer = (player_id: string): PlayerCareerStatsRow => ({
   player_id, games: 0, points: 0, ppg: 0, reb: 0, rpg: 0, ast: 0, apg: 0, stl: 0, blk: 0, tov: 0,
   fgm: 0, fga: 0, fg_pct: null, fg3m: 0, fg3a: 0, fg3_pct: null, ftm: 0, fta: 0, ft_pct: null, plus_minus: 0,
+  sec_played: 0, mpg: 0,
 })
 
 const byJersey = (a: { jersey_number: number | null; name: string }, b: typeof a) =>

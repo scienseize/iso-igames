@@ -10,7 +10,7 @@ import type { Line } from '../lib/stats'
 import { useBoardClock, useGame } from '../state/hooks'
 import { QuarterShotCourtSvg } from './GameStoryVisuals'
 
-type Totals = Omit<Line, 'side' | 'played' | 'fg_pct' | 'fg3_pct' | 'ft_pct' | 'plus_minus'>
+type Totals = Omit<Line, 'side' | 'played' | 'fg_pct' | 'fg3_pct' | 'ft_pct' | 'plus_minus' | 'sec_played'>
 const ZERO: Totals = {
   points: 0, fgm: 0, fga: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0,
   oreb: 0, dreb: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0,

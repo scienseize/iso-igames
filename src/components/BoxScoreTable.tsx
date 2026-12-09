@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatPct, formatPlusMinus } from '../data/rules'
+import { formatMinutes, formatPct, formatPlusMinus } from '../data/rules'
 import type { RosterPlayer, Side, TeamRow } from '../data/types'
 import type { Line } from '../lib/stats'
 import { TeamBadge } from './TeamBadge'
@@ -76,6 +76,8 @@ export function BoxScoreTable({
             {fouledOut && <span className="foul-out-badge">Fouled out</span>}
           </div>
         </td>
+        {/* Estimated from the lineup saved with each stat; a player who never got in gets a dash. */}
+        <td>{l?.played ? formatMinutes(l.sec_played) : '—'}</td>
         <td className="box-pts-cell">{l?.points ?? 0}</td>
         <td>{l ? `${l.fgm}-${l.fga}` : '0-0'}</td>
         <td className="box-pct-cell">{formatPct(l?.fg_pct ?? null)}</td>
@@ -153,6 +155,9 @@ export function BoxScoreTable({
           <thead>
             <tr>
               <th className="box-player-col">Player</th>
+              <th>
+                <abbr title="Minutes, estimated from the lineup saved with each stat">MIN</abbr>
+              </th>
               <th className="box-pts-col">PTS</th>
               <th>FG</th>
               <th>FG%</th>
@@ -174,7 +179,7 @@ export function BoxScoreTable({
           <tbody>
             {players.length === 0 ? (
               <tr>
-                <td colSpan={17} style={{ textAlign: 'center', color: 'var(--p-muted)', padding: '24px' }}>
+                <td colSpan={18} style={{ textAlign: 'center', color: 'var(--p-muted)', padding: '24px' }}>
                   No players on this game's roster
                 </td>
               </tr>
@@ -182,7 +187,7 @@ export function BoxScoreTable({
               <>
                 {onCourtPlayers.length > 0 && (
                   <tr className="box-group-row box-group-active">
-                    <td colSpan={17}>
+                    <td colSpan={18}>
                       <span className="on-court-dot" aria-hidden="true" />
                       Active on court ({onCourtPlayers.length})
                     </td>
@@ -192,13 +197,14 @@ export function BoxScoreTable({
 
                 {benchPlayers.length > 0 && (
                   <tr className="box-group-row">
-                    <td colSpan={17}>Bench ({benchPlayers.length})</td>
+                    <td colSpan={18}>Bench ({benchPlayers.length})</td>
                   </tr>
                 )}
                 {benchPlayers.map((p) => renderPlayerRow(p, false))}
 
                 <tr className="totals-row">
                   <td className="box-player-cell">Team totals</td>
+                  <td>—</td>
                   <td className="box-pts-cell">{totals.points}</td>
                   <td>{`${totals.fgm}-${totals.fga}`}</td>
                   <td className="box-pct-cell">{formatPct(teamFgPct)}</td>

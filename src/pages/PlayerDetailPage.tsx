@@ -5,7 +5,7 @@ import { ShotMap } from '../components/GameStoryVisuals'
 import { StatusBadge } from '../components/StatusBadge'
 import { TeamBadge } from '../components/TeamBadge'
 import { contrastInkForColor } from '../lib/color'
-import { formatPct, formatPlusMinus } from '../data/rules'
+import { formatMinutes, formatPct, formatPlusMinus } from '../data/rules'
 import { usePlayerDetail } from '../state/hooks'
 
 export function PlayerDetailPage() {
@@ -95,6 +95,12 @@ export function PlayerDetailPage() {
           <div className="stat-cell-label">Games</div>
           <div className="stat-cell-val">{c.games ?? 0}</div>
         </div>
+        <div className="stat-cell">
+          <div className="stat-cell-label">
+            <abbr title="Minutes per game, estimated from the lineup saved with each stat">MPG</abbr>
+          </div>
+          <div className="stat-cell-val">{(c.mpg ?? 0).toFixed(1)}</div>
+        </div>
         <div className="stat-cell stat-cell-key">
           <div className="stat-cell-label">PPG</div>
           <div className="stat-cell-val">{(c.ppg ?? 0).toFixed(1)}</div>
@@ -176,6 +182,9 @@ export function PlayerDetailPage() {
                 <tr>
                   <th className="box-player-col">Matchup</th>
                   <th style={{ textAlign: 'left' }}>Status</th>
+                  <th>
+                    <abbr title="Minutes, estimated from the lineup saved with each stat">MIN</abbr>
+                  </th>
                   <th className="box-pts-col">PTS</th>
                   <th>FG</th>
                   <th>3PT</th>
@@ -217,6 +226,7 @@ export function PlayerDetailPage() {
                       <td style={{ textAlign: 'left', fontFamily: 'var(--font-text)' }}>
                         <StatusBadge status={game.status} />
                       </td>
+                      <td>{formatMinutes(stats.sec_played ?? 0)}</td>
                       <td className="box-pts-cell">{stats.points ?? 0}</td>
                       <td>{`${stats.fgm ?? 0}-${stats.fga ?? 0}`}</td>
                       <td>{`${stats.fg3m ?? 0}-${stats.fg3a ?? 0}`}</td>

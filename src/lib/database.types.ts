@@ -200,7 +200,7 @@ isOneToOne: false
                   ]
                 },"player_career_stats": {
                   Row: {
-                    "apg": number | null,"ast": number | null,"blk": number | null,"fg_pct": number | null,"fg3_pct": number | null,"fg3a": number | null,"fg3m": number | null,"fga": number | null,"fgm": number | null,"ft_pct": number | null,"fta": number | null,"ftm": number | null,"games": number | null,"player_id": string,"plus_minus": number | null,"points": number | null,"ppg": number | null,"reb": number | null,"rpg": number | null,"stl": number | null,"tov": number | null
+                    "apg": number | null,"ast": number | null,"blk": number | null,"fg_pct": number | null,"fg3_pct": number | null,"fg3a": number | null,"fg3m": number | null,"fga": number | null,"fgm": number | null,"ft_pct": number | null,"fta": number | null,"ftm": number | null,"games": number | null,"mpg": number | null,"player_id": string,"plus_minus": number | null,"points": number | null,"ppg": number | null,"reb": number | null,"rpg": number | null,"sec_played": number | null,"stl": number | null,"tov": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -214,7 +214,7 @@ isOneToOne: false
                   ]
                 },"player_game_stats": {
                   Row: {
-                    "ast": number | null,"blk": number | null,"dreb": number | null,"fg_pct": number | null,"fg3_pct": number | null,"fg3a": number | null,"fg3m": number | null,"fga": number | null,"fgm": number | null,"ft_pct": number | null,"fta": number | null,"ftm": number | null,"game_id": string,"oreb": number | null,"pf": number | null,"played": boolean | null,"player_id": string,"plus_minus": number | null,"points": number | null,"reb": number | null,"side": Database["public"]['Enums']["side"],"stl": number | null,"tov": number | null
+                    "ast": number | null,"blk": number | null,"dreb": number | null,"fg_pct": number | null,"fg3_pct": number | null,"fg3a": number | null,"fg3m": number | null,"fga": number | null,"fgm": number | null,"ft_pct": number | null,"fta": number | null,"ftm": number | null,"game_id": string,"oreb": number | null,"pf": number | null,"played": boolean | null,"player_id": string,"plus_minus": number | null,"points": number | null,"reb": number | null,"sec_played": number | null,"side": Database["public"]['Enums']["side"],"stl": number | null,"tov": number | null
                   }
                   ComputedFields: never
                   Relationships: [

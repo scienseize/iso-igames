@@ -330,8 +330,8 @@ export function useGame(gameId: string | undefined, overlay?: (events: GameEvent
   const loading = Boolean(gameId) && !isCurrent
 
   const box: Map<string, Line> = useMemo(
-    () => boxScore(events, roster.map((r) => ({ player_id: r.id, side: r.side }))),
-    [events, roster],
+    () => boxScore(events, roster.map((r) => ({ player_id: r.id, side: r.side })), game ?? undefined),
+    [events, roster, game],
   )
 
   const teamTotals: Record<Side, TeamStats> = useMemo(() => teamStats(events), [events])
