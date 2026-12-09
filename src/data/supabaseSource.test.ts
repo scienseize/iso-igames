@@ -13,6 +13,7 @@ const { auth, from, select, eq, maybeSingle, insert, single, rpc, channel, remov
     auth: {
       onAuthStateChange: vi.fn<(callback: (event: string, session: { user: AuthUser } | null) => void) => void>(),
       signInWithOtp: vi.fn(),
+      signInWithPassword: vi.fn(),
       signOut: vi.fn(),
     },
     from: vi.fn(() => ({ select, insert })),
@@ -59,9 +60,21 @@ test('requests a link for an existing account without creating a session', async
   expect(supabaseSource.getOrganizerUser()).toBeNull()
 })
 
+test('signs in with a password without sending an email', async () => {
+  auth.signInWithPassword.mockResolvedValueOnce({ error: null })
+  await supabaseSource.signInOrganizer(' organizer@example.com ', ' secret ')
+  expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: user.email, password: ' secret ' })
+  expect(auth.signInWithOtp).not.toHaveBeenCalled()
+
+  auth.signInWithPassword.mockResolvedValueOnce({ error: { code: 'invalid_credentials', message: 'Invalid login credentials' } })
+  await expect(supabaseSource.signInOrganizer(user.email, 'wrong')).rejects.toThrow('Invalid login credentials')
+})
+
 test.each([
   ['otp_disabled', 'Signups not allowed for otp', 'This email is not an organizer account.'],
-  ['over_email_send_rate_limit', 'Try again later', 'Try again later'],
+  ['signup_disabled', 'Signups not allowed for this instance', "This account's email isn't confirmed yet."],
+  ['over_email_send_rate_limit', 'email rate limit exceeded', 'Use your password, or try again in an hour.'],
+  ['unexpected_failure', 'Try again later', 'Try again later'],
 ])('handles the %s auth error', async (code, message, expected) => {
   auth.signInWithOtp.mockResolvedValueOnce({ error: { code, message } })
   await expect(supabaseSource.signInOrganizer(user.email)).rejects.toThrow(expected)

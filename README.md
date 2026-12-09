@@ -46,14 +46,23 @@ Start the stack with `npm run db:start` before running the integration tests. Fo
 
 Local Supabase Studio runs at http://127.0.0.1:54323. Magic-link emails go to Mailpit at http://127.0.0.1:54324.
 
-Organizers sign in on `/admin` with a magic link. Sign-ups are off, so a link only goes to accounts you created. To add an organizer:
+Organizers sign in on `/admin` with their email and password, or with an emailed link. Sign-ups are off, so only accounts you created can sign in. To add an organizer:
 
-1. Create the account. Locally: Studio → Authentication → Add user, enter their email. Hosted: Dashboard → Authentication → Users → Invite user.
+1. Create the account in Studio (local) or the Supabase dashboard (hosted): Authentication → Users → Add user → Create new user. Enter their email and a password, and tick "Auto Confirm User". An invited account can't sign in until the person opens the invite link.
 2. Give the account edit rights in the SQL editor:
 
 ```sql
 insert into organizers (user_id) select id from auth.users where email = 'organizer@example.com';
 ```
+
+To set or reset the password of an existing account, run this in the SQL editor, then delete the saved query because it contains the password:
+
+```sql
+update auth.users set encrypted_password = extensions.crypt('new-password', extensions.gen_salt('bf'))
+where email = 'organizer@example.com' returning email;
+```
+
+Hosted Supabase sends only a few emails an hour unless you set up custom SMTP, so don't rely on emailed links on game day.
 
 An account that isn't in `organizers` can sign in but can't change anything.
 

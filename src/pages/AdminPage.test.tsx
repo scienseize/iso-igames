@@ -162,3 +162,28 @@ test('organizer sees all five season awards automatically from final games', asy
   }
   expect(screen.queryByRole('checkbox')).toBeNull()
 })
+
+test('signed out, the form signs in with a password or emails a link', async () => {
+  const store = new MockGameStore({ enableBroadcastChannel: false })
+  await store.signOutOrganizer()
+  Object.defineProperty(store, 'mode', { value: 'supabase' }) // the mock's own form has no password
+  const signIn = vi.spyOn(store, 'signInOrganizer')
+    .mockRejectedValueOnce(new Error('Invalid login credentials'))
+    .mockResolvedValue(null as never)
+  render(
+    <DataSourceProvider source={store}>
+      <MemoryRouter>
+        <AdminPage />
+      </MemoryRouter>
+    </DataSourceProvider>,
+  )
+  set('Organizer email', 'coach@league.org')
+  set('Password', 'secret')
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByText('Invalid login credentials')
+  expect(signIn).toHaveBeenLastCalledWith('coach@league.org', 'secret')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Email me a link instead' }))
+  await screen.findByText('Check coach@league.org for a sign-in link.')
+  expect(signIn).toHaveBeenLastCalledWith('coach@league.org', undefined)
+})

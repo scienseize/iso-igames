@@ -144,7 +144,7 @@ const notifyAll = () => {
   debounce = setTimeout(() => listeners.forEach((l) => l()), 1000)
 }
 
-// Organizer session. Sign-ups are off (supabase/config.jsonc), so only invited accounts get a link;
+// Organizer session. Sign-ups are off (supabase/config.jsonc), so only accounts made in Supabase can sign in;
 // write access still comes from the organizers table (RLS), this flag only drives the UI.
 let organizer: OrganizerUser | null = null
 const setOrganizer = (next: OrganizerUser | null) => {
@@ -169,17 +169,27 @@ if (supabaseConfigured) {
   })
 }
 
+const NOT_CONFIRMED = "This account's email isn't confirmed yet. Confirm it in Supabase, or use the link in the invite email."
+const SIGN_IN_ERRORS: Record<string, string> = {
+  otp_disabled: 'This email is not an organizer account.',
+  signup_disabled: NOT_CONFIRMED, // what Supabase answers when an unconfirmed account asks for a link
+  email_not_confirmed: NOT_CONFIRMED,
+  over_email_send_rate_limit: 'Too many sign-in emails were sent. Use your password, or try again in an hour.',
+}
+
 export const supabaseSource: GameDataSource = {
   mode: 'supabase',
 
   getOrganizerUser: () => organizer,
 
-  async signInOrganizer(email) {
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/admin` },
-    })
-    if (error) throw new Error(error.code === 'otp_disabled' ? 'This email is not an organizer account.' : error.message)
+  async signInOrganizer(email, password) {
+    const { error } = password
+      ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      : await supabase.auth.signInWithOtp({
+          email: email.trim(),
+          options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/admin` },
+        })
+    if (error) throw new Error(SIGN_IN_ERRORS[error.code ?? ''] ?? error.message)
     return null
   },
 
