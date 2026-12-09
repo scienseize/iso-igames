@@ -219,7 +219,7 @@ async function openBoard(g) {
 }
 
 const KEYS = {
-  ft_made: 'FT Make', ft_miss: 'FT Miss', fg2_made: '2PT Make', fg2_miss: '2PT Miss', fg3_made: '3PT Make', fg3_miss: '3PT Miss',
+  ft_made: 'FT Make', ft_miss: 'FT Miss',
   oreb: 'OREB', dreb: 'DREB', ast: 'AST', stl: 'STL', blk: 'BLK', tov: 'TOV', foul: 'FOUL', timeout: 'T.O.',
 }
 
@@ -244,12 +244,14 @@ async function openPhone(url, pin) {
       }, [x, y])
       await page.touchscreen.tap(...at)
     },
-    /** Select the player, tap the stat (and the court for a field goal), and wait for the save. */
+    /** Select the player, then tap the stat, or the court and Made/Miss for a field goal, and wait for the save. */
     record: async (jersey, type, spot) => {
       if (jersey !== null) await page.select(jersey)
       const saved = page.waitForResponse((r) => r.url().includes('/rpc/record_event'))
-      await page.key(type).tap()
-      if (spot) await page.tapCourt(spot)
+      if (spot) {
+        await page.tapCourt(spot)
+        await page.locator(`.shot-commit-btn.${type.endsWith('_made') ? 'key-score' : 'key-miss'}`).tap()
+      } else await page.key(type).tap()
       const res = await saved
       assert.equal(res.status(), 200, `${type} by #${jersey}: ${await res.text()}`)
       await delay(200) // the same key again any sooner is taken for a double tap

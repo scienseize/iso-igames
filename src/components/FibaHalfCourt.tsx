@@ -167,7 +167,6 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
  */
 export function ShotLocationPicker({
   armedPoint,
-  pendingType,
   recentShots,
   disabled,
   flipped = false,
@@ -176,7 +175,6 @@ export function ShotLocationPicker({
   onCommitOutcome,
 }: {
   armedPoint: CourtPoint | null
-  pendingType: 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' | null
   recentShots: GameEventRow[]
   disabled: boolean
   flipped?: boolean
@@ -188,15 +186,7 @@ export function ShotLocationPicker({
   const armedDist = armedPoint ? shotDistance(armedPoint.x, armedPoint.y) : null
   const armedSvg = armedPoint ? courtToSvg(armedPoint.x, armedPoint.y) : null
 
-  const highlightZone: '2pt' | '3pt' | null = pendingType
-    ? pendingType === 'fg3_made' || pendingType === 'fg3_miss'
-      ? '3pt'
-      : '2pt'
-    : armedPoint
-      ? armedIsThree
-        ? '3pt'
-        : '2pt'
-      : null
+  const highlightZone: '2pt' | '3pt' | null = armedPoint ? (armedIsThree ? '3pt' : '2pt') : null
 
   const handleSvgClick = (e: MouseEvent<SVGSVGElement>) => {
     if (disabled) return
@@ -215,14 +205,10 @@ export function ShotLocationPicker({
   }
 
   return (
-    <div className={`shot-picker${pendingType ? ' awaiting' : ''}${armedPoint ? ' armed' : ''}`}>
+    <div className={`shot-picker${armedPoint ? ' armed' : ''}`}>
       <div className="shot-picker-head">
         <span className="shot-picker-status mono">
-          {pendingType ? (
-            <strong className="shot-picker-prompt">
-              TAP COURT TO LOG {pendingType.replace('_', ' ').toUpperCase()}
-            </strong>
-          ) : armedPoint ? (
+          {armedPoint ? (
             <>
               <span className={`shot-zone-badge ${armedIsThree ? 'zone-3' : 'zone-2'}`}>
                 {armedIsThree ? '3PT' : '2PT'}
@@ -296,7 +282,7 @@ export function ShotLocationPicker({
         </svg>
 
         {/* Non-shifting Make/Miss commit overlay once a spot is placed */}
-        {armedPoint && !pendingType && (
+        {armedPoint && (
           <div className="shot-picker-commit">
             <button
               type="button"
