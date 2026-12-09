@@ -45,7 +45,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
       ? 'rgba(244, 63, 94, 0.78)'
       : highlightZone === '2pt'
         ? 'rgba(92, 176, 255, 0.7)'
-        : 'rgba(240, 235, 225, 0.3)'
+        : 'rgba(226, 234, 244, 0.3)'
 
   return (
     <g>
@@ -56,7 +56,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
         width={boundaryW}
         height={boundaryH}
         fill="none"
-        stroke="rgba(240, 235, 225, 0.24)"
+        stroke="rgba(226, 234, 244, 0.24)"
         strokeWidth="1.2"
       />
 
@@ -66,7 +66,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
         y1={COURT_SVG_PAD + boundaryH}
         x2={COURT_SVG_PAD + boundaryW}
         y2={COURT_SVG_PAD + boundaryH}
-        stroke="rgba(240, 235, 225, 0.38)"
+        stroke="rgba(226, 234, 244, 0.38)"
         strokeWidth="1.5"
       />
 
@@ -74,7 +74,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
       <path
         d={`M ${halfCenterLeft.sx} ${halfCenterLeft.sy} A ${ftR} ${ftR} 0 0 0 ${halfCenterRight.sx} ${halfCenterRight.sy}`}
         fill="none"
-        stroke="rgba(240, 235, 225, 0.18)"
+        stroke="rgba(226, 234, 244, 0.18)"
         strokeWidth="1.1"
       />
 
@@ -93,7 +93,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
         width={paintW}
         height={paintH}
         fill="none"
-        stroke="rgba(240, 235, 225, 0.28)"
+        stroke="rgba(226, 234, 244, 0.28)"
         strokeWidth="1.2"
       />
 
@@ -101,13 +101,13 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
       <path
         d={`M ${ftLeft.sx} ${ftLeft.sy} A ${ftR} ${ftR} 0 0 1 ${ftRight.sx} ${ftRight.sy}`}
         fill="none"
-        stroke="rgba(240, 235, 225, 0.28)"
+        stroke="rgba(226, 234, 244, 0.28)"
         strokeWidth="1.2"
       />
       <path
         d={`M ${ftLeft.sx} ${ftLeft.sy} A ${ftR} ${ftR} 0 0 0 ${ftRight.sx} ${ftRight.sy}`}
         fill="none"
-        stroke="rgba(240, 235, 225, 0.16)"
+        stroke="rgba(226, 234, 244, 0.16)"
         strokeDasharray="4 4"
         strokeWidth="1"
       />
@@ -117,7 +117,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
         const l = courtToSvg(-FIBA_PAINT_HALF_W, ym)
         const r = courtToSvg(FIBA_PAINT_HALF_W, ym)
         return (
-          <g key={ym} stroke="rgba(240, 235, 225, 0.22)" strokeWidth="1.1">
+          <g key={ym} stroke="rgba(226, 234, 244, 0.22)" strokeWidth="1.1">
             <line x1={l.sx - 8} y1={l.sy} x2={l.sx} y2={l.sy} />
             <line x1={r.sx} y1={r.sy} x2={r.sx + 8} y2={r.sy} />
           </g>
@@ -128,7 +128,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
       <path
         d={`M ${restrictedLeft.sx} ${restrictedLeft.sy} A ${restrictedR} ${restrictedR} 0 0 1 ${restrictedRight.sx} ${restrictedRight.sy}`}
         fill="none"
-        stroke="rgba(240, 235, 225, 0.24)"
+        stroke="rgba(226, 234, 244, 0.24)"
         strokeWidth="1.1"
       />
 
@@ -138,7 +138,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
         y1={bbLeft.sy}
         x2={bbRight.sx}
         y2={bbRight.sy}
-        stroke="rgba(240, 235, 225, 0.55)"
+        stroke="rgba(226, 234, 244, 0.55)"
         strokeWidth="2.2"
       />
       <line
@@ -146,7 +146,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
         y1={bbLeft.sy}
         x2={basket.sx}
         y2={basket.sy + FIBA_RIM_R * COURT_SVG_SCALE}
-        stroke="rgba(240, 235, 225, 0.4)"
+        stroke="rgba(226, 234, 244, 0.4)"
         strokeWidth="1.4"
       />
       <circle
@@ -154,7 +154,7 @@ export function FibaCourtLines({ highlightZone }: { highlightZone?: '2pt' | '3pt
         cy={basket.sy}
         r={Math.max(6.5, FIBA_RIM_R * COURT_SVG_SCALE)}
         fill="none"
-        stroke="rgba(240, 235, 225, 0.55)"
+        stroke="rgba(226, 234, 244, 0.55)"
         strokeWidth="1.5"
       />
     </g>
@@ -255,8 +255,8 @@ export function ShotLocationPicker({
                   cx={pos.sx}
                   cy={pos.sy}
                   r={4.5}
-                  fill={made ? (three ? '#e11d48' : '#f0ebe1') : 'none'}
-                  stroke={three ? '#e11d48' : '#f0ebe1'}
+                  fill={made ? (three ? '#e11d48' : '#eef2f6') : 'none'}
+                  stroke={three ? '#e11d48' : '#eef2f6'}
                   strokeWidth="1.2"
                   opacity="0.45"
                   pointerEvents="none"

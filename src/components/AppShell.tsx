@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useGames, useOrganizerAuth } from '../state/hooks'
+import { IsoAsciiCrest } from './IsoAsciiCrest'
 
 const navClass = ({ isActive }: { isActive: boolean }) => `nav-link${isActive ? ' active' : ''}`
 
@@ -25,7 +26,7 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
           </a>
 
           <Link to={isOrganizer ? '/admin' : '/'} className="brand-mark">
-            <img src="/iso.jpg" alt="ISO — iAcademy Student Organization" className="brand-crest" />
+            <IsoAsciiCrest />
             <span className="brand-wordmark">
               <span>iGames</span>
               <span className="brand-org">iAcademy</span>
