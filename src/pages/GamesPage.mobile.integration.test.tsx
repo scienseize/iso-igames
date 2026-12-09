@@ -11,22 +11,39 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 async function renderPhone(gameId: string, reducedMotion = false) {
-  vi.stubGlobal('innerWidth', 390)
-  vi.stubGlobal('innerHeight', 844)
+  const height = 640
+  const distance = 1000
+  let scrollY = 0
+  let frame: FrameRequestCallback | undefined
+  const tops = { origin: 1000, quarters: 3000, standouts: 5000, finale: 7000 }
+  vi.stubGlobal('innerWidth', 360)
+  vi.stubGlobal('innerHeight', height)
   vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
     matches: query === '(prefers-reduced-motion: reduce)' ? reducedMotion :
       query === '(prefers-reduced-motion: no-preference)' && !reducedMotion,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   })))
-
-  const addListenerSpy = vi.spyOn(window, 'addEventListener')
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY)
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    frame = callback
+    return 1
+  })
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height + distance)
+  const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const stage = (Object.keys(tops) as (keyof typeof tops)[]).find((key) =>
+      this.classList.contains(`story-${key}${key === 'finale' ? '' : '-track'}`),
+    )
+    return new DOMRect(0, stage ? tops[stage] - scrollY : 0, 360, height + distance)
+  })
 
   const store = new MockGameStore({ enableBroadcastChannel: false })
+  // The quarters only show once a game starts, so tip this one off: live in Q1, with a single panel.
   if (gameId === SEED_IDS.games.scheduled) await store.updateGame(gameId, { status: 'live' })
   await store.signOutOrganizer()
   const view = render(
@@ -44,99 +61,150 @@ async function renderPhone(gameId: string, reducedMotion = false) {
     store,
     nav,
     scrollTo,
-    addListenerSpy,
+    rectSpy,
+    scrollAt(stage: keyof typeof tops, progress: number) {
+      scrollY = tops[stage] + progress * distance
+      fireEvent.scroll(window)
+      act(() => frame?.(0))
+    },
   }
 }
 
-test('mobile landing attaches zero scroll listeners and switches quarters & team shot filters instantaneously', async () => {
-  const { nav, scrollTo, addListenerSpy } = await renderPhone(SEED_IDS.games.live)
+test('phone scroll keeps the horizontal track & shot chart in sync with zero scroll-time layout reflows', async () => {
+  const { container, nav, scrollAt, scrollTo, rectSpy } = await renderPhone(SEED_IDS.games.live)
+  const canvas = container.querySelector<HTMLElement>('.story-canvas')!
   const quarters = within(nav)
   const track = nav.closest('section')!
+  const slideTrack = track.querySelector<HTMLElement>('.quarters-slide-track')!
+  const slides = track.querySelectorAll('.quarter-slide')
   const chart = within(track).getByRole('img', { name: 'FIBA half-court shot chart' })
   const filters = within(within(track).getByRole('group', { name: 'Filter shot map by team' }))
 
-  // Zero JS scroll listeners registered by GamesPage
-  const scrollListeners = addListenerSpy.mock.calls.filter(([type]) => type === 'scroll')
-  expect(scrollListeners).toHaveLength(0)
+  const expectActive = (label: string, idx: number, expectedTranslate: string) => {
+    expect(quarters.getByRole('button', { current: 'step' }).textContent).toBe(label)
+    expect(slideTrack.style.transform).toBe(expectedTranslate)
+    expect(Array.from(slides, (slide) => slide.getAttribute('aria-hidden'))).toEqual(
+      Array.from(slides, (_, i) => String(i !== idx)),
+    )
+    expect(track.querySelectorAll('.quarter-slide[inert]')).toHaveLength(slides.length - 1)
+    expect(slides[idx].hasAttribute('inert')).toBe(false)
+  }
 
-  // Only the active quarter panel is rendered (no 400vw horizontal strip)
-  expect(track.querySelectorAll('.quarter-slide')).toHaveLength(1)
-  expect(quarters.getByRole('button', { current: 'step' }).textContent).toBe('Q1')
+  // Clear initial mount measurement calls — subsequent scroll frames must trigger ZERO getBoundingClientRect calls
+  rectSpy.mockClear()
+
+  scrollAt('quarters', -0.1)
+  expectActive('Q1', 0, 'translate3d(0.000%, 0, 0)')
   expect(chart.querySelectorAll('.shot-mark')).toHaveLength(16)
+  scrollAt('quarters', 0.249)
+  expectActive('Q1', 0, 'translate3d(-49.800%, 0, 0)')
+  scrollAt('quarters', 0.25)
+  expectActive('Q2', 1, 'translate3d(-50.000%, 0, 0)')
 
-  // Switch directly to Q3 without scroll-jacking
+  // Verify zero scroll-time layout reads and zero ancestor CSS custom property invalidations
+  expect(rectSpy).not.toHaveBeenCalled()
+  expect(canvas.style.getPropertyValue('--page-p')).toBe('')
+  expect(track.style.getPropertyValue('--q-pos')).toBe('')
+
   fireEvent.click(quarters.getByRole('button', { name: 'Q3' }))
-  expect(scrollTo).not.toHaveBeenCalled()
-  expect(quarters.getByRole('button', { current: 'step' }).textContent).toBe('Q3')
-  expect(track.querySelectorAll('.quarter-slide')).toHaveLength(1)
+  expect(scrollTo).toHaveBeenLastCalledWith({ top: 4000, behavior: 'smooth' })
+  scrollAt('quarters', 1.1)
+  expectActive('Q3', 2, 'translate3d(-200.000%, 0, 0)')
   expect(chart.querySelectorAll('.shot-mark')).toHaveLength(10)
-
   const shootingRows = () =>
-    within(within(track).getByRole('table', { name: 'Q3 shooting by team' }))
-      .getAllByRole('rowheader')
-      .map((th) => th.textContent)
+    within(within(track).getByRole('table', { name: 'Q3 shooting by team' })).getAllByRole('rowheader').map((th) => th.textContent)
   expect(shootingRows()).toEqual(['Ravens', 'Hornets'])
-
-  // Team filter narrows both shot markers and shooting splits
   fireEvent.click(filters.getByRole('button', { name: 'Hornets' }))
   expect(chart.querySelectorAll('.shot-mark')).toHaveLength(3)
   expect(shootingRows()).toEqual(['Hornets'])
 
-  // Tapping a shot marker reveals its readout on touch devices
-  const firstShot = chart.querySelector('.shot-mark')!
-  fireEvent.click(firstShot)
-  expect(track.querySelector('.court-hover-idle')).toBeNull()
-
-  // Switch back to Q1 cleanly
   fireEvent.click(quarters.getByRole('button', { name: 'Q1' }))
-  expect(quarters.getByRole('button', { current: 'step' }).textContent).toBe('Q1')
+  expect(scrollTo).toHaveBeenLastCalledWith({ top: 3000, behavior: 'smooth' })
+  scrollAt('quarters', 0)
+  expectActive('Q1', 0, 'translate3d(0.000%, 0, 0)')
   expect(chart.querySelectorAll('.shot-mark')).toHaveLength(8)
 })
 
-test('mobile sections reveal once via IntersectionObserver and show immediately under reduced motion', async () => {
-  const observed = new Set<Element>()
-  let trigger!: IntersectionObserverCallback
+test('phone scroll drives leaf ball-drop with swish hysteresis and deals the standout deck directly', async () => {
+  const { container, scrollAt, rectSpy } = await renderPhone(SEED_IDS.games.live)
+  const origin = container.querySelector<HTMLElement>('.story-origin-track')!
+  const ball = origin.querySelector<SVGGElement>('.hoop-ball-group')!
+  const panel = origin.querySelector<HTMLElement>('.origin-panel')!
+  const deck = container.querySelector<HTMLElement>('.story-standouts-track')!
+  const cards = Array.from(deck.querySelectorAll<HTMLElement>('.standout-card'))
 
-  class MockIntersectionObserver implements IntersectionObserver {
-    readonly root = null
-    readonly rootMargin = ''
-    readonly scrollMargin = ''
-    readonly thresholds = [0.08]
-    constructor(cb: IntersectionObserverCallback) {
-      trigger = cb
-    }
-    observe(el: Element) { observed.add(el) }
-    unobserve(el: Element) { observed.delete(el) }
-    disconnect() { observed.clear() }
-    takeRecords(): IntersectionObserverEntry[] { return [] }
-  }
+  rectSpy.mockClear()
 
-  vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
-  const { container, unmount } = await renderPhone(SEED_IDS.games.live, false)
-  const reveals = Array.from(container.querySelectorAll<HTMLElement>('[data-story-reveal]'))
-  expect(reveals.length).toBeGreaterThanOrEqual(4)
-  for (const el of reveals) {
-    expect(observed.has(el)).toBe(true)
-    expect(el.classList.contains('is-visible')).toBe(false)
-  }
+  scrollAt('origin', 0.35)
+  expect(ball.style.transform).toContain('rotate(90.0deg)')
+  expect(origin.dataset.swished).toBe('false')
+  scrollAt('origin', 0.68)
+  expect(origin.dataset.swished).toBe('false')
+  scrollAt('origin', 0.7)
+  expect(origin.dataset.swished).toBe('true')
+  scrollAt('origin', 0.68)
+  expect(origin.dataset.swished).toBe('true')
+  scrollAt('origin', 0.649)
+  expect(origin.dataset.swished).toBe('false')
+  scrollAt('origin', 1)
+  expect(origin.dataset.swished).toBe('true')
+  expect(Number(panel.style.opacity)).toBe(1)
+  expect(origin.style.getPropertyValue('--hoop-p')).toBe('')
 
-  // Trigger intersection for the first section: it reveals once and unobserves
-  const target = reveals[0]
-  act(() => {
-    trigger([{ target, isIntersecting: true } as unknown as IntersectionObserverEntry], {} as IntersectionObserver)
-  })
-  expect(target.classList.contains('is-visible')).toBe(true)
-  expect(observed.has(target)).toBe(false)
+  scrollAt('standouts', 0.34)
+  // Card 0 and card 1 have begun rising while card 2 is still hidden below the fold
+  expect(cards[0].style.opacity).toBe('1')
+  expect(cards[1].style.opacity).toBe('1')
+  expect(cards[2].style.opacity).toBe('0')
 
+  scrollAt('standouts', 0.7)
+  expect(cards[2].style.opacity).toBe('1')
+  expect(cards[2].style.transform).toBe('translate3d(0, 0.0px, 0) rotate(-1deg)')
+  scrollAt('standouts', 0.95)
+  expect(cards[2].style.transform).toBe('translate3d(0, 0.0px, 0) rotate(-1deg)') // stays dealt to the end
+  expect(rectSpy).not.toHaveBeenCalled()
+})
+
+test('phone scroll stamp resets its idle delay and stays hidden near the finale', async () => {
+  vi.useFakeTimers()
+  const { container, scrollAt, unmount } = await renderPhone(SEED_IDS.games.live)
+  const stamp = container.querySelector<HTMLElement>('.story-stamp-dock')!
+  const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
+
+  expect(stamp.dataset.state).toBe('hidden')
+  tick(2500)
+  expect(stamp.dataset.state).toBe('hidden')
+  scrollAt('origin', 0.1)
+  tick(2499)
+  expect(stamp.dataset.state).toBe('hidden')
+  tick(1)
+  expect(stamp.dataset.state).toBe('shown')
+
+  scrollAt('finale', -0.481)
+  expect(stamp.dataset.state).toBe('hidden')
+  scrollAt('finale', -0.48)
+  tick(2500)
+  expect(stamp.dataset.state).toBe('gone')
+
+  scrollAt('finale', -0.481)
   unmount()
+  tick(2500)
+  expect(stamp.dataset.state).toBe('hidden')
+})
 
-  // Reduced motion reveals every chapter immediately without waiting on observer callbacks
-  const reduced = await renderPhone(SEED_IDS.games.final, true)
-  const reducedReveals = Array.from(reduced.container.querySelectorAll<HTMLElement>('[data-story-reveal]'))
-  expect(reducedReveals.length).toBeGreaterThanOrEqual(4)
-  for (const el of reducedReveals) {
-    expect(el.classList.contains('is-visible')).toBe(true)
-  }
+test.each([
+  { gameId: SEED_IDS.games.scheduled, reducedMotion: false, label: 'Q1' },
+  { gameId: SEED_IDS.games.final, reducedMotion: true, label: 'Q4' },
+])('phone quarter buttons work without scrub geometry ($label)', async ({ gameId, reducedMotion, label }) => {
+  const { nav, scrollAt, scrollTo } = await renderPhone(gameId, reducedMotion)
+  const track = nav.closest('section')!
+  const button = within(nav).getByRole('button', { name: label })
+  fireEvent.click(button)
+  scrollAt('quarters', 0.75)
+
+  expect(scrollTo).not.toHaveBeenCalled()
+  expect(button.getAttribute('aria-current')).toBe('step')
+  expect(within(track).getByText(new RegExp(`Score through ${label}`)).closest('.quarter-slide')?.getAttribute('aria-hidden')).toBe('false')
 })
 
 test('live clock updates stay isolated to the hero scoreboard without remounting the shot chart', async () => {
