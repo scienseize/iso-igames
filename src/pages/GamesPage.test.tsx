@@ -15,7 +15,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('renders the intro curtain immediately on frame 0 before data resolves so no empty skeleton flashes', async () => {
+test('the landing page shows loading blocks, then the hero straight away with no intro to skip', async () => {
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
     matches: false,
     addEventListener: vi.fn(),
@@ -38,20 +38,17 @@ test('renders the intro curtain immediately on frame 0 before data resolves so n
     </DataSourceProvider>,
   )
 
-  // Frame 0 while loading: curtain is already covering the viewport, no skeleton blocks shown.
-  expect(screen.getByRole('status', { name: 'Opening game progression' })).toBeTruthy()
-  expect(container.querySelector('.skeleton')).toBeNull()
+  // While loading: skeleton blocks, no hero yet.
+  expect(container.querySelector('.skeleton')).toBeTruthy()
   expect(container.querySelector('.story-hero-watermark')).toBeNull()
 
   resolveGames(realGames)
-
-  const skipBtn = await screen.findByRole('button', { name: 'Skip intro' })
-  fireEvent.click(skipBtn)
 
   // Full unfold starts cleanly from the top hero without a duplicate switcher bar.
   expect(await screen.findByRole('heading', { level: 1, name: /Ravens\s+vs\s+Hornets/ })).toBeTruthy()
   expect(container.querySelector('.story-switcher-bar')).toBeNull()
   expect(container.querySelector('.story-scroll-rail')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Skip intro' })).toBeNull()
   const watermark = container.querySelector('.story-hero-watermark')
   expect(watermark?.getAttribute('aria-hidden')).toBe('true')
   expect(watermark?.querySelector('img')?.getAttribute('alt')).toBe('')

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Two views: the public sees Games, Players and box scores; organizers see Admin plus a game's
-// Console, Board and Box score. Renders the real pages on the mock store.
+// Two views: the public sees Games, Players and a game's Box score; organizers see Admin plus a
+// game's Console, Board and Box score. Renders the real pages on the mock store.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -37,6 +37,13 @@ async function renderAt(path: string, organizer: boolean, prepare?: (store: Mock
   return store
 }
 
+/** Changes a game the way an organizer would, then leaves the store signed out again. */
+async function asOrganizer(store: MockGameStore, change: () => Promise<unknown>) {
+  await store.signInOrganizer('coach@league.org')
+  await change()
+  await store.signOutOrganizer()
+}
+
 const linkTo = (href: string) => document.querySelectorAll(`a[href="${href}"]`).length
 /** The header's primary nav: link label -> href. */
 const primaryNav = () =>
@@ -47,10 +54,10 @@ const primaryNav = () =>
   )
 const brandHref = () => document.querySelector('a.brand-mark')?.getAttribute('href')
 
-test('the public header has only Games and Players, plus Sign in', async () => {
+test('the public header has Games, Players and the live Box score, plus Sign in', async () => {
   await renderAt(`/games/${live}`, false)
   await screen.findByText('← All games')
-  expect(primaryNav()).toEqual({ Games: '/', Players: '/players' })
+  expect(primaryNav()).toEqual({ Games: '/', Players: '/players', 'Box score': `/games/${live}` })
   expect(brandHref()).toBe('/')
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
 })
@@ -66,6 +73,19 @@ test('an organizer header has Admin and the live game Console, Board and Box sco
   })
   expect(brandHref()).toBe('/admin')
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+})
+
+test('with no live game, the guest Box score opens the latest finished game', async () => {
+  await renderAt('/', false, (store) => asOrganizer(store, () => store.updateGame(live, { status: 'final' })))
+  await screen.findAllByRole('heading', { level: 1 })
+  // The live game just finished and is newer than the seed's other final game.
+  expect(primaryNav()['Box score']).toBe(`/games/${live}`)
+})
+
+test('with nothing live, the guest Box score skips the scheduled game for the last result', async () => {
+  await renderAt('/', false, (store) => asOrganizer(store, () => store.updateGame(live, { status: 'scheduled' })))
+  await screen.findAllByRole('heading', { level: 1 })
+  expect(primaryNav()['Box score']).toBe(`/games/${SEED_IDS.games.final}`)
 })
 
 test('with no live game, the organizer header points at the next scheduled game', async () => {
