@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useGSAP } from '@gsap/react'
-import { gsap } from 'gsap'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { BoxScoreTable } from '../components/BoxScoreTable'
@@ -10,12 +8,11 @@ import {
   HoopRevealSvg,
   MomentumFlowChart,
   QuarterShotCourtSvg,
-  ScrollStamp,
 } from '../components/GameStoryVisuals'
-import { PeriodScoreTable } from '../components/PeriodScoreTable'
-import { StatusBadge } from '../components/StatusBadge'
 import { LiveGameDashboard } from '../components/LiveGameDashboard'
 import { MatchupPreview } from '../components/MatchupPreview'
+import { PeriodScoreTable } from '../components/PeriodScoreTable'
+import { StatusBadge } from '../components/StatusBadge'
 import { JerseyBadge, TeamBadge } from '../components/TeamBadge'
 import { computeGameStory } from '../data/gameStory'
 import {
@@ -23,12 +20,13 @@ import {
   formatPeriod,
   formatPlusMinus,
   isTeamInBonus,
-  timeoutsAllowance,
   teamFouls,
+  timeoutsAllowance,
   timeoutsRemaining,
 } from '../data/rules'
-import type { GameStatus, Side } from '../data/types'
+import type { GameStatus, GameWithTeams, Side } from '../data/types'
 import { formatGameClock, formatShotClock } from '../lib/clock'
+import type { TeamStats } from '../lib/stats'
 import { useBoardClock, useGame, useGames, useOrganizerAuth } from '../state/hooks'
 
 // Which players are on which side. The framing in views.css is per position, so recheck it when reordering.
@@ -57,6 +55,112 @@ function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
+
+/**
+ * Isolated live scoreboard strip. Owns `useBoardClock` so 60-120fps clock ticks
+ * only re-render this compact bar instead of the entire landing page.
+ */
+const HeroMatchupLedger = memo(function HeroMatchupLedger({
+  game,
+  teamTotals,
+  onPeriodChange,
+}: {
+  game: GameWithTeams
+  teamTotals: Record<Side, TeamStats>
+  onPeriodChange: (period: number) => void
+}) {
+  const clock = useBoardClock(game.id, game)
+  const isLive = game.status === 'live'
+  const isFinal = game.status === 'final'
+  const isScheduled = game.status === 'scheduled'
+
+  const currentPeriod = clock.period
+  useEffect(() => {
+    onPeriodChange(currentPeriod)
+  }, [currentPeriod, onPeriodChange])
+
+  const homeFouls = teamFouls(teamTotals.home.fouls, currentPeriod, game.rules)
+  const awayFouls = teamFouls(teamTotals.away.fouls, currentPeriod, game.rules)
+  const homeBonus = isTeamInBonus(homeFouls, game.rules)
+  const awayBonus = isTeamInBonus(awayFouls, game.rules)
+  const maxTo = timeoutsAllowance(currentPeriod, game.rules)
+  const homeToLeft = timeoutsRemaining(teamTotals.home.timeouts, currentPeriod, game.rules)
+  const awayToLeft = timeoutsRemaining(teamTotals.away.timeouts, currentPeriod, game.rules)
+  const shotHidden = clock.gameMs < clock.shotMs && clock.gameMs > 0
+  const clockUrgent = isLive && clock.gameMs <= 10_000
+
+  const homeLeading = game.home_points > game.away_points
+  const awayLeading = game.away_points > game.home_points
+  const margin = Math.abs(game.home_points - game.away_points)
+  const winnerName = homeLeading ? game.home_team.name : awayLeading ? game.away_team.name : 'Tied'
+
+  return (
+    <div className="matchup-ledger">
+      <div className="court">
+        {(['home', 'away'] as const).map((side) => {
+          const team = side === 'home' ? game.home_team : game.away_team
+          const pts = side === 'home' ? game.home_points : game.away_points
+          const leading = side === 'home' ? homeLeading : awayLeading
+          return (
+            <div key={side} className={`court-side court-side--${side}`}>
+              <span className="court-team-name">{team.name}</span>
+              <span
+                className={`court-pts${leading ? ' leading' : ''}`}
+                aria-label={isScheduled ? undefined : `${team.name} ${pts}`}
+              >
+                {isScheduled ? '—' : pts}
+              </span>
+              {!isScheduled && (
+                <p className="court-meta">
+                  <span>Fouls {side === 'home' ? homeFouls : awayFouls}</span>
+                  <span>Timeouts {side === 'home' ? homeToLeft : awayToLeft}/{maxTo}</span>
+                  {(side === 'home' ? homeBonus : awayBonus) && <strong className="court-bonus">Bonus</strong>}
+                </p>
+              )}
+            </div>
+          )
+        })}
+
+        <div className="court-center">
+          <div className="story-hero-watermark" aria-hidden="true">
+            <img src="/iso.jpg" alt="" decoding="async" className="story-hero-watermark-img" />
+          </div>
+          {!isFinal && (
+            <span className="court-period">
+              {isLive ? `Live · ${formatPeriod(currentPeriod, game.rules.periods)}` : 'Tipoff'}
+            </span>
+          )}
+          <div
+            className={`monument-figure${clockUrgent ? ' urgent' : ''}${isFinal ? ' final' : ''}`}
+            aria-label={isLive ? `Game clock ${formatGameClock(clock.gameMs)}` : undefined}
+          >
+            {isLive ? formatGameClock(clock.gameMs) : isFinal ? 'Final' : 'VS'}
+          </div>
+          <span className="court-caption">
+            {isLive
+              ? <>Shot <strong className="monument-shot">{shotHidden ? '—' : formatShotClock(clock.shotMs)}</strong></>
+              : isFinal
+                ? margin === 0 ? 'Tied at the buzzer' : `${winnerName} win by ${margin}`
+                : formatDateLabel(game.scheduled_at)}
+          </span>
+          {isLive && clock.possession && (
+            <span className="court-poss" data-side={clock.possession}>
+              <span aria-hidden="true">{clock.possession === 'home' ? '◀' : '▶'}</span>
+              <span className="sr-only">
+                {(clock.possession === 'home' ? game.home_team : game.away_team).name} ball
+              </span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="matchup-links">
+        {isLive && <a href="#chapter-origin">Follow the plays <span aria-hidden="true">↓</span></a>}
+        <Link to={`/games/${game.id}`}>Full box score <span aria-hidden="true">→</span></Link>
+      </div>
+    </div>
+  )
+})
 
 export function GamesPage() {
   const { isOrganizer } = useOrganizerAuth()
@@ -87,9 +191,8 @@ export function GamesPage() {
     loading: bundleLoading,
     error: bundleError,
   } = useGame(activeGameId)
-  const clock = useBoardClock(activeGameId, game)
 
-  // Discrete UI state (never continuous scroll values)
+  // Discrete UI state (zero per-frame scroll or clock state)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -98,34 +201,41 @@ export function GamesPage() {
   const [sideFilter, setSideFilter] = useState<'both' | Side>('both')
   const [ledgerTab, setLedgerTab] = useState<'box' | 'pbp'>('box')
   const [boxTeamView, setBoxTeamView] = useState<'both' | 'home' | 'away'>('both')
-  const [manualQuarterIdx, setManualQuarterIdx] = useState(0)
-  const [scrollQuarterIdx, setScrollQuarterIdx] = useState<number | null>(null)
+  const [selectedQuarterIdx, setSelectedQuarterIdx] = useState(0)
   const [hoveredFinaleId, setHoveredFinaleId] = useState<string | null>(null)
-  const [finaleVisible, setFinaleVisible] = useState(false)
+  const [periodSync, setPeriodSync] = useState<{ gameId: string; period: number } | null>(null)
 
-  // Direct DOM refs for 60fps zero-rerender scroll choreography
   const canvasRef = useRef<HTMLDivElement | null>(null)
-  const heroRef = useRef<HTMLElement | null>(null)
-  const originTrackRef = useRef<HTMLElement | null>(null)
-  const quarterTrackRef = useRef<HTMLElement | null>(null)
-  const standoutsTrackRef = useRef<HTMLElement | null>(null)
   const archiveSectionRef = useRef<HTMLElement | null>(null)
-  const finaleRef = useRef<HTMLElement | null>(null)
-  const stampRef = useRef<HTMLDivElement | null>(null)
-  const lastScrollQRef = useRef<number | null>(null)
 
   const story = useMemo(() => {
     if (!game) return null
     return computeGameStory(game, roster, events, box)
   }, [game, roster, events, box])
 
-  const quarterCount = story?.quarters.length ?? 1
-  const activeQuarterIdx = Math.min(
-    quarterCount - 1,
-    Math.max(0, scrollQuarterIdx ?? manualQuarterIdx),
+  const activeEventsCount = useMemo(
+    () => events.filter((e) => !e.voided).length,
+    [events],
   )
 
+  const quarterCount = story?.quarters.length ?? 1
+  const activeQuarterIdx = Math.min(quarterCount - 1, Math.max(0, selectedQuarterIdx))
+
   const isInitialLoading = gamesLoading || (Boolean(activeGameId) && bundleLoading && !game)
+  const loadedGameId = game?.id ?? null
+  const currentPeriod =
+    periodSync && periodSync.gameId === loadedGameId ? periodSync.period : (game?.period ?? 1)
+
+  const handlePeriodChange = useCallback(
+    (period: number) => {
+      if (!loadedGameId) return
+      setPeriodSync((prev) =>
+        prev && prev.gameId === loadedGameId && prev.period === period ? prev : { gameId: loadedGameId, period },
+      )
+    },
+    [loadedGameId],
+  )
+
   const selectGame = useCallback(
     (nextId: string) => {
       if (defaultGame && nextId === defaultGame.id) {
@@ -135,9 +245,7 @@ export function GamesPage() {
       }
       setDrawerOpen(false)
       setPreviewOpen(false)
-      setManualQuarterIdx(0)
-      setScrollQuarterIdx(null)
-      lastScrollQRef.current = null
+      setSelectedQuarterIdx(0)
       setSideFilter('both')
       setHoveredFinaleId(null)
       window.scrollTo({ top: 0, behavior: 'auto' })
@@ -145,186 +253,35 @@ export function GamesPage() {
     [defaultGame, setSearchParams],
   )
 
-  useGSAP(() => {
-    if (!heroRef.current || !window.matchMedia) return
-    const media = gsap.matchMedia(heroRef)
-    media.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.from('.matchup-team', { y: 24, opacity: 0, stagger: 0.1, duration: 0.65, ease: 'power3.out' })
-    })
-    return () => media.revert()
-  }, { scope: heroRef, dependencies: [game?.id], revertOnUpdate: true })
-
-  const jumpToQuarter = useCallback(
-    (idx: number) => {
-      setManualQuarterIdx(idx)
-      const track = quarterTrackRef.current
-      if (track && !prefersReducedMotion() && quarterCount > 1) {
-        const rect = track.getBoundingClientRect()
-        const trackTop = rect.top + window.scrollY
-        const scrollable = Math.max(1, track.offsetHeight - window.innerHeight)
-        const targetRatio = idx / (quarterCount - 1)
-        const targetY = trackTop + Math.min(1, targetRatio) * scrollable
-        window.scrollTo({ top: Math.round(targetY), behavior: 'smooth' })
-      } else {
-        setScrollQuarterIdx(idx)
-      }
-    },
-    [quarterCount],
-  )
-
-  // Single passive rAF scroll engine updating CSS custom properties directly (0 React re-renders per frame!)
-  useEffect(() => {
-    let rafId = 0
-    let stampTimer = 0
-    const reduceMotion = prefersReducedMotion()
-    // Pinned scroll-scrubbing runs on every viewport, phones included; only reduced motion opts out.
-    const pinned = !reduceMotion
-
-    const applyProgress = () => {
-      rafId = 0
-      const vh = Math.max(1, window.innerHeight)
-
-      // 1. Page scroll progress rail
-      const canvas = canvasRef.current
-      if (canvas) {
-        const docH = Math.max(1, document.documentElement.scrollHeight - vh)
-        const p = Math.max(0, Math.min(1, window.scrollY / docH))
-        canvas.style.setProperty('--page-p', p.toFixed(4))
-      }
-
-      // 3. Origin pinned ball-drop -> swish -> narrative & SVG score-flow draw
-      const origin = originTrackRef.current
-      if (origin) {
-        if (pinned) {
-          const r = origin.getBoundingClientRect()
-          const scrollable = Math.max(1, r.height - vh)
-          const p = Math.max(0, Math.min(1, -r.top / scrollable))
-          // Ball falls with gravity (ease-in) over the first 70%, then swishes; hysteresis avoids flicker.
-          const fall = Math.min(1, p / 0.7)
-          const swish = p >= 0.7 || (p >= 0.65 && origin.dataset.swished === 'true') ? 1 : 0
-          const revealP = Math.max(0, Math.min(1, (p - 0.66) / 0.14))
-          const flowDraw = Math.max(0, Math.min(1, (p - 0.7) / 0.25))
-          origin.style.setProperty('--hoop-p', (fall * fall).toFixed(4))
-          origin.style.setProperty('--swish', String(swish))
-          origin.style.setProperty('--origin-reveal', revealP.toFixed(4))
-          origin.style.setProperty('--flow-draw', flowDraw.toFixed(4))
-          origin.dataset.swished = swish ? 'true' : 'false'
-        } else {
-          origin.style.setProperty('--hoop-p', '1')
-          origin.style.setProperty('--swish', '1')
-          origin.style.setProperty('--origin-reveal', '1')
-          origin.style.setProperty('--flow-draw', '1')
-          origin.dataset.swished = 'true'
-        }
-      }
-
-      // 4. Pinned quarter-by-quarter track (discrete state update ONLY when quarter index flips)
-      const qTrack = quarterTrackRef.current
-      if (qTrack) {
-        if (pinned && quarterCount > 1) {
-          const r = qTrack.getBoundingClientRect()
-          const scrollable = Math.max(1, r.height - vh)
-          const rawP = Math.max(0, Math.min(1, -r.top / scrollable))
-          qTrack.style.setProperty('--q-p', rawP.toFixed(4))
-          qTrack.style.setProperty('--q-pos', (rawP * (quarterCount - 1)).toFixed(4))
-          const idx = Math.round(rawP * (quarterCount - 1)) // the panel most in view
-          if (lastScrollQRef.current !== idx) {
-            lastScrollQRef.current = idx
-            setScrollQuarterIdx(idx)
-          }
-        } else {
-          qTrack.style.setProperty('--q-p', '1')
-          qTrack.style.removeProperty('--q-pos')
-          if (lastScrollQRef.current !== null) {
-            lastScrollQRef.current = null
-            setScrollQuarterIdx(null)
-          }
-        }
-      }
-
-      // 5. Pinned Standouts choreography (headline fades back -> 3 cards rise and stay)
-      const stTrack = standoutsTrackRef.current
-      if (stTrack) {
-        if (pinned) {
-          const r = stTrack.getBoundingClientRect()
-          const scrollable = Math.max(1, r.height - vh)
-          const p = Math.max(0, Math.min(1, -r.top / scrollable))
-          stTrack.style.setProperty('--st-p', p.toFixed(4))
-
-          // Headline dims smoothly between p=0.14..0.34
-          const headFade = 1 - Math.max(0, Math.min(1, (p - 0.14) / 0.2)) * 0.3
-          const headScale = 1 - Math.max(0, Math.min(1, (p - 0.14) / 0.24)) * 0.08
-          stTrack.style.setProperty('--st-head-op', headFade.toFixed(4))
-          stTrack.style.setProperty('--st-head-scale', headScale.toFixed(4))
-
-          // Staggered card arrivals: card 0 (0.18..0.44), card 1 (0.30..0.56), card 2 (0.42..0.68)
-          const c0 = Math.max(0, Math.min(1, (p - 0.16) / 0.26))
-          const c1 = Math.max(0, Math.min(1, (p - 0.28) / 0.26))
-          const c2 = Math.max(0, Math.min(1, (p - 0.4) / 0.26))
-
-          stTrack.style.setProperty('--c0', c0.toFixed(4))
-          stTrack.style.setProperty('--c1', c1.toFixed(4))
-          stTrack.style.setProperty('--c2', c2.toFixed(4))
-        } else {
-          stTrack.style.setProperty('--st-p', '0.6')
-          stTrack.style.setProperty('--st-head-op', '1')
-          stTrack.style.setProperty('--st-head-scale', '1')
-          stTrack.style.setProperty('--c0', '1')
-          stTrack.style.setProperty('--c1', '1')
-          stTrack.style.setProperty('--c2', '1')
-        }
-      }
-
-      // 6. Floating scroll badge: gone once the finale is near, otherwise hidden while scrolling.
-      const stamp = stampRef.current
-      if (stamp) {
-        const finaleTop = finaleRef.current?.getBoundingClientRect().top ?? Infinity
-        const done = finaleTop <= vh * 0.75
-        stamp.dataset.state = done ? 'gone' : 'hidden'
-        window.clearTimeout(stampTimer)
-        if (!done && origin && origin.getBoundingClientRect().top <= 0) {
-          stampTimer = window.setTimeout(() => {
-            stamp.dataset.state = 'shown'
-          }, 2500)
-        }
-      }
-    }
-
-    const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(applyProgress)
-    }
-
-    applyProgress()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId)
-      window.clearTimeout(stampTimer)
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-    }
-  }, [quarterCount, activeGameId, game?.id, game?.status]) // the chapters appear when the game starts
-
-  // IntersectionObserver for the closing Bam83-style leaders curtain
-  const loadedGameId = game?.id ?? null
+  // Single lightweight IntersectionObserver for one-shot section reveals (0 scroll listeners!)
   const standoutCount = story?.standouts.length ?? 0
-
   useEffect(() => {
-    const el = finaleRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const targets = Array.from(canvas.querySelectorAll<HTMLElement>('[data-story-reveal]'))
+    if (targets.length === 0) return
+
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+      for (const el of targets) el.classList.add('is-visible')
       return
     }
-    const obs = new IntersectionObserver(
+
+    const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setFinaleVisible(true)
-          obs.disconnect()
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            observer.unobserve(entry.target)
+          }
         }
       },
-      { threshold: 0.15 },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.08 },
     )
-    obs.observe(el)
-    return () => obs.disconnect()
+
+    for (const el of targets) {
+      if (!el.classList.contains('is-visible')) observer.observe(el)
+    }
+    return () => observer.disconnect()
   }, [activeGameId, loadedGameId, standoutCount, game?.status])
 
   const filteredArchive = useMemo(() => {
@@ -373,29 +330,9 @@ export function GamesPage() {
   const isFinal = game?.status === 'final'
   const isScheduled = game?.status === 'scheduled'
 
-  const currentPeriod = clock.period
-  const homeFouls = game ? teamFouls(teamTotals.home.fouls, currentPeriod, game.rules) : 0
-  const awayFouls = game ? teamFouls(teamTotals.away.fouls, currentPeriod, game.rules) : 0
-  const homeBonus = game ? isTeamInBonus(homeFouls, game.rules) : false
-  const awayBonus = game ? isTeamInBonus(awayFouls, game.rules) : false
-  const maxTo = game ? timeoutsAllowance(currentPeriod, game.rules) : 0
-  const homeToLeft = game ? timeoutsRemaining(teamTotals.home.timeouts, currentPeriod, game.rules) : 0
-  const awayToLeft = game ? timeoutsRemaining(teamTotals.away.timeouts, currentPeriod, game.rules) : 0
-  const shotHidden = clock.gameMs < clock.shotMs && clock.gameMs > 0
-  const clockUrgent = Boolean(isLive && clock.gameMs <= 10_000)
-
-  const homeLeading = Boolean(game && game.home_points > game.away_points)
-  const awayLeading = Boolean(game && game.away_points > game.home_points)
-  const margin = game ? Math.abs(game.home_points - game.away_points) : 0
-  const winnerName = !game
-    ? ''
-    : homeLeading
-      ? game.home_team.name
-      : awayLeading
-        ? game.away_team.name
-        : 'Tied'
-
   const activeQuarter = story?.quarters[activeQuarterIdx] ?? story?.quarters[0]
+  const activeQuarterScorer =
+    activeQuarter && (sideFilter === 'both' ? activeQuarter.topScorer : activeQuarter.teams[sideFilter].topScorer)
   const activeFinale =
     story?.standouts.find((s) => s.player.id === hoveredFinaleId) ?? story?.standouts[0] ?? null
   const topScorer = story?.standouts[0] ?? null
@@ -416,17 +353,12 @@ export function GamesPage() {
           )}
 
           <div ref={canvasRef} className="story-canvas" data-mode={game.status}>
-            {/* Razor 2px fixed scroll progress rail pinned cleanly beneath the top nav */}
+            {/* Razor 2px compositor-driven scroll progress rail pinned cleanly beneath the top nav */}
             <div className="story-scroll-rail" aria-hidden="true">
               <div className="story-progress-fill" />
             </div>
 
-            <div ref={stampRef} className="story-stamp-dock" data-state="hidden">
-              <ScrollStamp />
-            </div>
-
             <section
-              ref={heroRef}
               className="story-hero"
               aria-labelledby="story-hero-title"
             >
@@ -437,11 +369,19 @@ export function GamesPage() {
                 <div className="matchup-photos" aria-hidden="true">
                   {(['home', 'away'] as const).map((side) => (
                     <div key={side} className={`matchup-photos-${side}`}>
-                      {HERO_PHOTOS[side].map((name) => <img key={name} src={`/hero/${name}.webp`} alt="" />)}
+                      {HERO_PHOTOS[side].map((name, idx) => (
+                        <img
+                          key={name}
+                          src={`/hero/${name}.webp`}
+                          alt=""
+                          decoding="async"
+                          fetchPriority={idx === 0 ? 'high' : 'auto'}
+                        />
+                      ))}
                     </div>
                   ))}
                 </div>
-                <h1 id="story-hero-title" className="matchup-title">
+                <h1 key={game.id} id="story-hero-title" className="matchup-title">
                   <span
                     className="matchup-team matchup-home"
                     style={{ '--chars': game.home_team.name.length } as React.CSSProperties}
@@ -569,70 +509,12 @@ export function GamesPage() {
                 </div>
               </div>
 
-              <div className="matchup-ledger">
-                <div className="court">
-                  {(['home', 'away'] as const).map((side) => {
-                    const team = side === 'home' ? game.home_team : game.away_team
-                    const pts = side === 'home' ? game.home_points : game.away_points
-                    const leading = side === 'home' ? homeLeading : awayLeading
-                    return (
-                      <div key={side} className={`court-side court-side--${side}`}>
-                        <span className="court-team-name">{team.name}</span>
-                        <span
-                          className={`court-pts${leading ? ' leading' : ''}`}
-                          aria-label={isScheduled ? undefined : `${team.name} ${pts}`}
-                        >
-                          {isScheduled ? '—' : pts}
-                        </span>
-                        {!isScheduled && (
-                          <p className="court-meta">
-                            <span>Fouls {side === 'home' ? homeFouls : awayFouls}</span>
-                            <span>Timeouts {side === 'home' ? homeToLeft : awayToLeft}/{maxTo}</span>
-                            {(side === 'home' ? homeBonus : awayBonus) && <strong className="court-bonus">Bonus</strong>}
-                          </p>
-                        )}
-                      </div>
-                    )
-                  })}
+              <HeroMatchupLedger
+                game={game}
+                teamTotals={teamTotals}
+                onPeriodChange={handlePeriodChange}
+              />
 
-                  <div className="court-center">
-                    <div className="story-hero-watermark" aria-hidden="true">
-                      <img src="/iso.jpg" alt="" className="story-hero-watermark-img" />
-                    </div>
-                    {!isFinal && (
-                      <span className="court-period">
-                        {isLive ? `Live · ${formatPeriod(currentPeriod, game.rules.periods)}` : 'Tipoff'}
-                      </span>
-                    )}
-                    <div
-                      className={`monument-figure${clockUrgent ? ' urgent' : ''}${isFinal ? ' final' : ''}`}
-                      aria-label={isLive ? `Game clock ${formatGameClock(clock.gameMs)}` : undefined}
-                    >
-                      {isLive ? formatGameClock(clock.gameMs) : isFinal ? 'Final' : 'VS'}
-                    </div>
-                    <span className="court-caption">
-                      {isLive
-                        ? <>Shot <strong className="monument-shot">{shotHidden ? '—' : formatShotClock(clock.shotMs)}</strong></>
-                        : isFinal
-                          ? margin === 0 ? 'Tied at the buzzer' : `${winnerName} win by ${margin}`
-                          : formatDateLabel(game.scheduled_at)}
-                    </span>
-                    {isLive && clock.possession && (
-                      <span className="court-poss" data-side={clock.possession}>
-                        <span aria-hidden="true">{clock.possession === 'home' ? '◀' : '▶'}</span>
-                        <span className="sr-only">
-                          {(clock.possession === 'home' ? game.home_team : game.away_team).name} ball
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="matchup-links">
-                  {isLive && <a href="#chapter-origin">Follow the plays <span aria-hidden="true">↓</span></a>}
-                  <Link to={`/games/${game.id}`}>Full box score <span aria-hidden="true">→</span></Link>
-                </div>
-              </div>
               {!isScheduled && (
                 <dl className="story-hero-dock" aria-label="Game highlights">
                   {topScorer && topScorer.line.points > 0 && (
@@ -657,166 +539,160 @@ export function GamesPage() {
               )}
             </section>
 
-        {/* Chapters 2-6 tell the story of a game, so they wait until it has started. */}
-        {!isScheduled && (
-        <>
-        {/* ====================================================================
-            CHAPTER 2: PINNED SCROLL-SCRUBBED BALL DROP -> SWISH -> SCORE FLOW
-            ==================================================================== */}
-        <section
-          id="chapter-origin"
-          ref={originTrackRef}
-          className="story-origin-track"
-          aria-labelledby="origin-heading"
-        >
-          <div className="story-origin-sticky">
-            <div className="wrap origin-wrap">
-              <header className="story-chapter-head story-origin-head">
-                <h2 id="origin-heading" className="story-serif-title">
-                  How the game unfolded
-                </h2>
-              </header>
+            {/* Chapters 2-6 tell the story of a game, so they wait until it has started. */}
+            {!isScheduled && (
+              <>
+                {/* ====================================================================
+                    CHAPTER 2: OPENING PLAY & SCORE FLOW (NATURAL SCROLL, ONE-SHOT REVEAL)
+                    ==================================================================== */}
+                <section
+                  id="chapter-origin"
+                  data-story-reveal=""
+                  className="story-origin-track story-reveal"
+                  aria-labelledby="origin-heading"
+                >
+                  <div className="wrap origin-wrap">
+                    <header className="story-chapter-head story-origin-head">
+                      <h2 id="origin-heading" className="story-serif-title">
+                        How the game unfolded
+                      </h2>
+                    </header>
 
-              <div className="origin-stage-grid">
-                {/* Center: Scroll-scrubbed Architectural Hoop SVG + Swish Flash */}
-                <div className="origin-hoop-col">
-                  <HoopRevealSvg />
-                </div>
+                    <div className="origin-stage-grid">
+                      {/* Left: First Basket Editorial Callout */}
+                      <div className="origin-narrative">
+                        {story.openingPlay ? (
+                          <>
+                            <div className="story-eyebrow mono">
+                              {formatPeriod(story.openingPlay.event.period, game.rules.periods)} ·{' '}
+                              {formatGameClock(story.openingPlay.event.clock_ms)} · First basket
+                            </div>
+                            <div className="origin-callout">{story.openingPlay.headline}</div>
+                            <p className="origin-lead">{story.openingPlay.subhead}</p>
+                            <p className="origin-body">{story.openingPlay.detail}</p>
+                          </>
+                        ) : (
+                          <>
+                            <div className="origin-callout">No basket yet</div>
+                            <p className="origin-body">The first basket and the score flow show up here once a team scores.</p>
+                          </>
+                        )}
 
-                {/* display: contents on desktop; on phones this becomes the overlay that replaces the hoop after the swish */}
-                <div className="origin-panel">
-                {/* Left: First Basket Editorial Callout — slides in as ball swishes through! */}
-                <div className="origin-narrative origin-reveal-left">
-                  {story.openingPlay ? (
-                    <>
-                      <div className="story-eyebrow mono">
-                        {formatPeriod(story.openingPlay.event.period, game.rules.periods)} ·{' '}
-                        {formatGameClock(story.openingPlay.event.clock_ms)} · First basket
+                        <div className="origin-metrics-row">
+                          <div className="origin-metric">
+                            <span className="origin-metric-val">{story.leadChanges}</span>
+                            <span className="origin-metric-lbl mono">Lead changes</span>
+                          </div>
+                          <div className="origin-metric">
+                            <span className="origin-metric-val">
+                              {story.largestLead.margin > 0 ? `+${story.largestLead.margin}` : '—'}
+                            </span>
+                            <span className="origin-metric-lbl mono">
+                              {story.largestLead.side
+                                ? `Largest lead, ${story.largestLead.side === 'home' ? game.home_team.name : game.away_team.name}`
+                                : 'Largest lead'}
+                            </span>
+                          </div>
+                          <div className="origin-metric">
+                            <span className="origin-metric-val">{story.totalThrees}</span>
+                            <span className="origin-metric-lbl mono">Threes</span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="origin-callout">{story.openingPlay.headline}</div>
-                      <p className="origin-lead">{story.openingPlay.subhead}</p>
-                      <p className="origin-body">{story.openingPlay.detail}</p>
-                    </>
-                  ) : (
-                    <>
-                      <div className="origin-callout">No basket yet</div>
-                      <p className="origin-body">The first basket and the score flow show up here once a team scores.</p>
-                    </>
-                  )}
 
-                  <div className="origin-metrics-row">
-                    <div className="origin-metric">
-                      <span className="origin-metric-val">{story.leadChanges}</span>
-                      <span className="origin-metric-lbl mono">Lead changes</span>
-                    </div>
-                    <div className="origin-metric">
-                      <span className="origin-metric-val">
-                        {story.largestLead.margin > 0 ? `+${story.largestLead.margin}` : '—'}
-                      </span>
-                      <span className="origin-metric-lbl mono">
-                        {story.largestLead.side
-                          ? `Largest lead, ${story.largestLead.side === 'home' ? game.home_team.name : game.away_team.name}`
-                          : 'Largest lead'}
-                      </span>
-                    </div>
-                    <div className="origin-metric">
-                      <span className="origin-metric-val">{story.totalThrees}</span>
-                      <span className="origin-metric-lbl mono">Threes</span>
+                      {/* Center: Architectural Hoop SVG (desktop ornament, hidden on narrow phones) */}
+                      <div className="origin-hoop-col" aria-hidden="true">
+                        <HoopRevealSvg />
+                      </div>
+
+                      {/* Right: Cumulative Score Momentum Chart & Period Line Score */}
+                      <div className="origin-flow-col">
+                        <MomentumFlowChart
+                          game={game}
+                          flowPoints={story.flowPoints}
+                          periodsCount={story.quarters.length}
+                        />
+                        <div className="origin-linescore-wrap">
+                          <PeriodScoreTable game={game} events={events} activePeriod={currentPeriod} embedded />
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </section>
 
-                {/* Right: Scroll-Drawn Cumulative Score Momentum Chart */}
-                <div className="origin-flow-col origin-reveal-right">
-                  <MomentumFlowChart
-                    game={game}
-                    flowPoints={story.flowPoints}
-                    periodsCount={story.quarters.length}
-                  />
-                  <div className="origin-linescore-wrap">
-                    <PeriodScoreTable game={game} events={events} activePeriod={currentPeriod} embedded />
-                  </div>
-                </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+                {/* ====================================================================
+                    CHAPTER 4: QUARTER-BY-QUARTER SHOT MAP & BREAKDOWN (INSTANT TABS)
+                    ==================================================================== */}
+                <section
+                  data-story-reveal=""
+                  className="story-quarters-track story-reveal"
+                  aria-labelledby="quarters-heading"
+                >
+                  <div className="wrap quarters-stage-inner">
+                    <div className="quarters-header-row">
+                      <h2 id="quarters-heading" className="story-serif-title story-serif-title--md">
+                        Quarter breakdown
+                      </h2>
 
-        {/* ====================================================================
-            CHAPTER 4: PINNED QUARTER-BY-QUARTER SCROLL BREAKDOWN WITH DOTPOP
-            ==================================================================== */}
-        <section
-          ref={quarterTrackRef}
-          className="story-quarters-track"
-          style={{ '--q-count': Math.max(1, story.quarters.length) } as React.CSSProperties}
-          aria-labelledby="quarters-heading"
-        >
-          <div className="story-quarters-sticky">
-            {/* Continuous crimson quarter progress hairline driven by --q-p */}
-            <div className="quarters-progress-rail" aria-hidden="true">
-              <div className="quarters-progress-fill" />
-            </div>
+                      <nav className="quarters-nav mono" aria-label="Jump to quarter">
+                        {story.quarters.map((q, idx) => (
+                          <button
+                            key={q.period}
+                            type="button"
+                            aria-current={idx === activeQuarterIdx ? 'step' : undefined}
+                            className={`quarter-nav-btn${idx === activeQuarterIdx ? ' active' : ''}`}
+                            onClick={() => setSelectedQuarterIdx(idx)}
+                          >
+                            {q.label}
+                          </button>
+                        ))}
+                      </nav>
+                    </div>
 
-            <div className="wrap quarters-stage-inner">
-              <h2 id="quarters-heading" className="sr-only">
-                Quarter-by-quarter shot map and scoring breakdown
-              </h2>
+                    <div className="quarters-split">
+                      {/* Left: Half-court interactive shot & FT map */}
+                      <QuarterShotCourtSvg
+                        game={game}
+                        roster={roster}
+                        shotEvents={activeQuarter.shotEvents}
+                        sideFilter={sideFilter}
+                        onSideFilter={setSideFilter}
+                        animateKey={`${game.id}-q${activeQuarter.period}-${sideFilter}`}
+                      />
 
-              <div className="quarters-split">
-                {/* Left: Half-court interactive shot & FT map with staggered dotPop */}
-                <QuarterShotCourtSvg
-                  game={game}
-                  roster={roster}
-                  shotEvents={activeQuarter.shotEvents}
-                  sideFilter={sideFilter}
-                  onSideFilter={setSideFilter}
-                  animateKey={`${game.id}-q${activeQuarter.period}-${sideFilter}`}
-                />
-
-                {/* Right: horizontal track of quarter panels, scrubbed sideways by scroll (--q-pos) */}
-                <div className="quarters-viewport">
-                  <div
-                    className="quarters-slide-track"
-                    style={{ '--q-active': activeQuarterIdx } as React.CSSProperties}
-                  >
-                    {story.quarters.map((q, idx) => {
-                      const scorer = sideFilter === 'both' ? q.topScorer : q.teams[sideFilter].topScorer
-                      return (
+                      {/* Right: Active quarter panel (single panel rendered — zero 400vw strip) */}
                       <div
-                        key={q.period}
+                        key={activeQuarter.period}
                         className="quarter-story-col quarter-slide"
-                        aria-hidden={idx !== activeQuarterIdx}
-                        inert={idx !== activeQuarterIdx}
                       >
                         <div className="story-eyebrow mono">
-                          {q.ordinal}
-                          {isLive && q.period === currentPeriod ? ' · Live now' : ''}
+                          {activeQuarter.ordinal}
+                          {isLive && activeQuarter.period === currentPeriod ? ' · Live now' : ''}
                         </div>
 
                         <div className="quarter-giant-score">
-                          <span>{q.cumHome}</span>
+                          <span>{activeQuarter.cumHome}</span>
                           <span className="quarter-score-sep">–</span>
-                          <span>{q.cumAway}</span>
+                          <span>{activeQuarter.cumAway}</span>
                         </div>
 
                         <div className="quarter-subline mono">
-                          Score through {q.label} · {q.label} only: {game.home_team.name}{' '}
-                          <strong>{q.homePts}</strong> – <strong>{q.awayPts}</strong> {game.away_team.name}
+                          Score through {activeQuarter.label} · {activeQuarter.label} only: {game.home_team.name}{' '}
+                          <strong>{activeQuarter.homePts}</strong> – <strong>{activeQuarter.awayPts}</strong> {game.away_team.name}
                         </div>
 
-                        <p className="quarter-narrative">{q.narrative}</p>
+                        <p className="quarter-narrative">{activeQuarter.narrative}</p>
 
-                        {scorer && (
+                        {activeQuarterScorer && (
                           <div className="quarter-top-chip mono">
                             <span>Top scorer</span>
                             <strong>
-                              #{scorer.player.jersey_number} {scorer.player.name} · {scorer.pts} pts
+                              #{activeQuarterScorer.player.jersey_number} {activeQuarterScorer.player.name} · {activeQuarterScorer.pts} pts
                             </strong>
                           </div>
                         )}
 
-                        <table className="quarter-splits" aria-label={`${q.label} shooting by team`}>
+                        <table className="quarter-splits" aria-label={`${activeQuarter.label} shooting by team`}>
                           <thead>
                             <tr>
                               <th scope="col"><span className="sr-only">Team</span></th>
@@ -830,7 +706,7 @@ export function GamesPage() {
                               .filter((side) => sideFilter === 'both' || side === sideFilter)
                               .map((side) => {
                                 const team = side === 'home' ? game.home_team : game.away_team
-                                const t = q.teams[side]
+                                const t = activeQuarter.teams[side]
                                 return (
                                   <tr key={side}>
                                     <th scope="row">
@@ -846,425 +722,402 @@ export function GamesPage() {
                           </tbody>
                         </table>
                       </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* ====================================================================
+                    CHAPTER 5: TOP PERFORMERS (FLAT BROADCAST CARDS, ONE-SHOT REVEAL)
+                    ==================================================================== */}
+                <section
+                  data-story-reveal=""
+                  className="story-standouts-track story-reveal"
+                  aria-labelledby="standouts-heading"
+                >
+                  <div className="wrap standouts-stage-wrap">
+                    <header className="story-chapter-head standouts-hero-head">
+                      <h2 id="standouts-heading" className="story-serif-title story-serif-title--xl">
+                        Top performers
+                      </h2>
+                    </header>
+
+                    <div className="standouts-grid">
+                      {story.standouts.map((s, idx) => (
+                        <article
+                          key={s.player.id}
+                          className="standout-card standout-wave"
+                          style={{ '--team-color': s.teamColor, '--stagger-i': idx } as React.CSSProperties}
+                        >
+                          <div className="standout-card-top">
+                            <span className="story-eyebrow mono">{s.roleLabel}</span>
+                            <span className="standout-team mono">{s.teamName}</span>
+                          </div>
+
+                          <div className="standout-hero-row">
+                            <div className="standout-identity">
+                              <JerseyBadge number={s.player.jersey_number} color={s.teamColor} />
+                              <div>
+                                <Link to={`/players/${s.player.id}`} className="standout-name">
+                                  {s.player.name}
+                                </Link>
+                                <div className="standout-fg mono">
+                                  FG {s.line.fgm}-{s.line.fga} ({formatPct(s.line.fg_pct)}) · 3PT {s.line.fg3m}-{s.line.fg3a}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="standout-pts-block">
+                              <span className="standout-pts">{s.line.points}</span>
+                              <span className="standout-pts-lbl mono">pts</span>
+                            </div>
+                          </div>
+
+                          <div className="standout-stats-bar mono">
+                            <div>
+                              <strong>{s.line.reb}</strong>
+                              <span>REB</span>
+                            </div>
+                            <div>
+                              <strong>{s.line.ast}</strong>
+                              <span>AST</span>
+                            </div>
+                            <div>
+                              <strong>{s.line.stl + s.line.blk}</strong>
+                              <span>DEF</span>
+                            </div>
+                            <div>
+                              <strong
+                                style={{
+                                  color:
+                                    s.line.plus_minus > 0
+                                      ? 'var(--sig-good-ink)'
+                                      : s.line.plus_minus < 0
+                                        ? 'var(--sig-live-ink)'
+                                        : undefined,
+                                }}
+                              >
+                                {formatPlusMinus(s.line.plus_minus)}
+                              </strong>
+                              <span>+/-</span>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                {/* ====================================================================
+                    CHAPTER 6: FULL OFFICIAL BOX SCORE & PLAY-BY-PLAY LEDGER
+                    ==================================================================== */}
+                <section className="story-ledger" aria-labelledby="ledger-heading">
+                  <div className="wrap">
+                    <div className="story-ledger-head">
+                      <div>
+                        <h2 id="ledger-heading" className="story-serif-title story-serif-title--md">
+                          Full box score & play-by-play
+                        </h2>
+                      </div>
+
+                      <div className="story-ops-links mono">
+                        {isOrganizer && (
+                          <>
+                            <Link to={`/console/${game.id}`} className="link">
+                              Console
+                            </Link>
+                            <Link to={`/board/${game.id}`} className="link">
+                              Big-screen board
+                            </Link>
+                            <Link to={`/score/${game.id}/home`} className="link">
+                              Home scorer
+                            </Link>
+                            <Link to={`/score/${game.id}/away`} className="link">
+                              Away scorer
+                            </Link>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="box-controls-bar" style={{ marginBottom: 16 }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                        <div className="tabs" role="tablist" aria-label="Game data view">
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={ledgerTab === 'box'}
+                            className={`tab-btn${ledgerTab === 'box' ? ' active' : ''}`}
+                            onClick={() => setLedgerTab('box')}
+                          >
+                            Box score
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={ledgerTab === 'pbp'}
+                            className={`tab-btn${ledgerTab === 'pbp' ? ' active' : ''}`}
+                            onClick={() => setLedgerTab('pbp')}
+                          >
+                            Play-by-play ({activeEventsCount})
+                          </button>
+                        </div>
+
+                        {ledgerTab === 'box' && (
+                          <div className="tabs" role="tablist" aria-label="Filter box score by team">
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={boxTeamView === 'both'}
+                              className={`tab-btn${boxTeamView === 'both' ? ' active' : ''}`}
+                              onClick={() => setBoxTeamView('both')}
+                            >
+                              Both teams
+                            </button>
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={boxTeamView === 'home'}
+                              className={`tab-btn${boxTeamView === 'home' ? ' active' : ''}`}
+                              onClick={() => setBoxTeamView('home')}
+                            >
+                              {game.home_team.name}
+                            </button>
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={boxTeamView === 'away'}
+                              className={`tab-btn${boxTeamView === 'away' ? ' active' : ''}`}
+                              onClick={() => setBoxTeamView('away')}
+                            >
+                              {game.away_team.name}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <span className="section-meta">
+                        <span className="on-court-dot" aria-hidden="true" />
+                        On court listed first · {game.rules.foul_out} fouls and out
+                      </span>
+                    </div>
+
+                    <div className="game-detail-stack">
+                      {ledgerTab === 'box' ? (
+                        <>
+                          {(boxTeamView === 'both' || boxTeamView === 'home') && (
+                            <BoxScoreTable
+                              team={game.home_team}
+                              side="home"
+                              roster={roster}
+                              box={box}
+                              onCourtIds={onCourtHome}
+                              foulOutLimit={game.rules.foul_out}
+                            />
+                          )}
+                          {(boxTeamView === 'both' || boxTeamView === 'away') && (
+                            <BoxScoreTable
+                              team={game.away_team}
+                              side="away"
+                              roster={roster}
+                              box={box}
+                              onCourtIds={onCourtAway}
+                              foulOutLimit={game.rules.foul_out}
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <EventFeed game={game} roster={roster} events={events} />
+                      )}
+                    </div>
+                  </div>
+                </section>
+              </>
+            )}
+
+            {/* ====================================================================
+                CHAPTER 7: PAST GAMES & SCHEDULE ARCHIVE
+                ==================================================================== */}
+            <section ref={archiveSectionRef} className="story-archive" aria-labelledby="archive-heading">
+              <div className="wrap">
+                <div className="section-head">
+                  <div>
+                    <h2 id="archive-heading" className="story-serif-title story-serif-title--md">
+                      Game schedule and results
+                    </h2>
+                  </div>
+                  <span className="section-meta mono">
+                    {filteredArchive.length} of {games.length} games
+                  </span>
+                </div>
+
+                <div className="games-toolbar">
+                  <div className="tabs" role="tablist" aria-label="Filter games by status">
+                    {(['all', 'live', 'final', 'scheduled'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={archiveFilter === tab}
+                        className={`tab-btn${archiveFilter === tab ? ' active' : ''}`}
+                        onClick={() => setArchiveFilter(tab)}
+                      >
+                        {tab === 'all'
+                          ? `All (${games.length})`
+                          : tab === 'final'
+                            ? `Past recaps (${pastGames.length})`
+                            : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="search-field">
+                    <label htmlFor="archive-search">Find team</label>
+                    <input
+                      id="archive-search"
+                      type="search"
+                      className="input"
+                      placeholder="Team name"
+                      value={archiveQuery}
+                      onChange={(e) => setArchiveQuery(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {filteredArchive.length === 0 && (
+                  <EmptyState
+                    title="No games match"
+                    description="Try another team name or choose a different game status."
+                  />
+                )}
+
+                <div className="fixture-ledger">
+                  {filteredArchive.map((g) => {
+                    const isViewing = g.id === game.id
+                    const gHomeLead = g.home_points > g.away_points
+                    const gAwayLead = g.away_points > g.home_points
+                    return (
+                      <article
+                        key={g.id}
+                        className={`fixture-row${isViewing ? ' fixture-row--viewing' : ''}`}
+                      >
+                        <div className="fixture-status-col">
+                          <StatusBadge status={g.status} />
+                          <span className="fixture-time">
+                            {g.status === 'live'
+                              ? `${formatPeriod(g.period, g.rules.periods)} · ${formatGameClock(g.clock_ms)}`
+                              : g.status === 'final'
+                                ? `Final · ${formatPeriod(g.period, g.rules.periods)}`
+                                : formatDateLabel(g.scheduled_at)}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="fixture-matchup fixture-matchup-btn"
+                          onClick={() => selectGame(g.id)}
+                        >
+                          <div className="fixture-team-line">
+                            <TeamBadge team={g.home_team} sideLabel="Home" />
+                          </div>
+                          <div className="fixture-team-line">
+                            <TeamBadge team={g.away_team} sideLabel="Away" />
+                          </div>
+                        </button>
+
+                        <div className="fixture-score-col">
+                          <span className={gAwayLead ? 'trailing' : undefined}>
+                            {g.status === 'scheduled' ? '—' : g.home_points}
+                          </span>
+                          <span className={gHomeLead ? 'trailing' : undefined}>
+                            {g.status === 'scheduled' ? '—' : g.away_points}
+                          </span>
+                        </div>
+
+                        <div className="fixture-actions-col">
+                          {isViewing ? (
+                            <span className="archive-viewing-pill mono">Viewing now</span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              onClick={() => selectGame(g.id)}
+                            >
+                              {g.status === 'live'
+                                ? 'Watch live →'
+                                : g.status === 'final'
+                                  ? 'Read recap →'
+                                  : 'Preview →'}
+                            </button>
+                          )}
+                          <Link to={`/games/${g.id}`} className="link">
+                            Box score
+                          </Link>
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* ====================================================================
+                CLOSING CURTAIN: INTERSECTION-REVEALED LEADERS FINALE
+                ==================================================================== */}
+            {!isScheduled && story.standouts.length > 0 && (
+              <section
+                data-story-reveal=""
+                className="story-finale story-reveal"
+                aria-label="Game leaders"
+              >
+                <div className="wrap story-finale-inner">
+                  <div className="finale-names" role="list">
+                    {story.standouts.map((s, idx) => {
+                      const isActive = activeFinale?.player.id === s.player.id
+                      return (
+                        <span key={s.player.id} className="finale-name-clip" style={{ '--fn-i': idx } as React.CSSProperties}>
+                          <button
+                            type="button"
+                            role="listitem"
+                            className={`finale-name-btn${isActive ? ' active' : ''}`}
+                            onMouseEnter={() => setHoveredFinaleId(s.player.id)}
+                            onFocus={() => setHoveredFinaleId(s.player.id)}
+                            onClick={() => setHoveredFinaleId(s.player.id)}
+                          >
+                            {lastNameOf(s.player.name)}
+                            <span className="finale-dot" style={{ color: s.teamColor }}>
+                              .
+                            </span>
+                          </button>
+                        </span>
                       )
                     })}
                   </div>
-                </div>
-              </div>
 
-              <nav className="quarters-nav mono" aria-label="Jump to quarter">
-                {story.quarters.map((q, idx) => (
-                  <button
-                    key={q.period}
-                    type="button"
-                    aria-current={idx === activeQuarterIdx ? 'step' : undefined}
-                    className={`quarter-nav-btn${idx === activeQuarterIdx ? ' active' : ''}`}
-                    onClick={() => jumpToQuarter(idx)}
-                  >
-                    {q.label}
-                  </button>
-                ))}
-              </nav>
-            </div>
-          </div>
-        </section>
-
-        {/* ====================================================================
-            CHAPTER 5: PINNED SCROLL-CHOREOGRAPHED STANDOUTS STAGE (BAM83 QUOTES)
-            Headline commands screen -> fades back -> 3 cards rise staggered and stay
-            ==================================================================== */}
-        <section
-          ref={standoutsTrackRef}
-          className="story-standouts-track"
-          aria-labelledby="standouts-heading"
-        >
-          <div className="story-standouts-sticky">
-            <div className="wrap standouts-stage-wrap">
-              <header className="story-chapter-head story-chapter-head--center standouts-hero-head">
-                <h2 id="standouts-heading" className="story-serif-title story-serif-title--xl">
-                  Top performers
-                </h2>
-              </header>
-
-              <div className="standouts-grid standouts-parallax-grid">
-                {story.standouts.map((s, idx) => (
-                  <article
-                    key={s.player.id}
-                    className={`standout-card standout-wave standout-wave--${idx}`}
-                    style={{ '--team-color': s.teamColor } as React.CSSProperties}
-                  >
-                    <div className="standout-card-top">
-                      <span className="story-eyebrow mono">{s.roleLabel}</span>
-                      <span className="standout-team mono">{s.teamName}</span>
+                  {activeFinale && (
+                    <div key={activeFinale.player.id} className="finale-stat-readout mono" aria-live="polite">
+                      <strong>
+                        #{activeFinale.player.jersey_number} {activeFinale.player.name}
+                      </strong>
+                      <span>{activeFinale.teamName}</span>
+                      <span>{activeFinale.line.points} PTS</span>
+                      <span>{activeFinale.line.reb} REB</span>
+                      <span>{activeFinale.line.ast} AST</span>
+                      <span>
+                        {activeFinale.line.fgm}-{activeFinale.line.fga} FG
+                      </span>
+                      <span>{formatPlusMinus(activeFinale.line.plus_minus)} +/-</span>
                     </div>
-
-                    <div className="standout-hero-row">
-                      <div className="standout-identity">
-                        <JerseyBadge number={s.player.jersey_number} color={s.teamColor} />
-                        <div>
-                          <Link to={`/players/${s.player.id}`} className="standout-name">
-                            {s.player.name}
-                          </Link>
-                          <div className="standout-fg mono">
-                            FG {s.line.fgm}-{s.line.fga} ({formatPct(s.line.fg_pct)}) · 3PT {s.line.fg3m}-{s.line.fg3a}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="standout-pts-block">
-                        <span className="standout-pts">{s.line.points}</span>
-                        <span className="standout-pts-lbl mono">pts</span>
-                      </div>
-                    </div>
-
-                    <div className="standout-stats-bar mono">
-                      <div>
-                        <strong>{s.line.reb}</strong>
-                        <span>REB</span>
-                      </div>
-                      <div>
-                        <strong>{s.line.ast}</strong>
-                        <span>AST</span>
-                      </div>
-                      <div>
-                        <strong>{s.line.stl + s.line.blk}</strong>
-                        <span>DEF</span>
-                      </div>
-                      <div>
-                        <strong
-                          style={{
-                            color:
-                              s.line.plus_minus > 0
-                                ? 'var(--sig-good-ink)'
-                                : s.line.plus_minus < 0
-                                  ? 'var(--sig-live-ink)'
-                                  : undefined,
-                          }}
-                        >
-                          {formatPlusMinus(s.line.plus_minus)}
-                        </strong>
-                        <span>+/-</span>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ====================================================================
-            CHAPTER 6: FULL OFFICIAL BOX SCORE & PLAY-BY-PLAY LEDGER
-            ==================================================================== */}
-        <section className="story-ledger" aria-labelledby="ledger-heading">
-          <div className="wrap">
-            <div className="story-ledger-head">
-              <div>
-                <h2 id="ledger-heading" className="story-serif-title story-serif-title--md">
-                  Full box score & play-by-play
-                </h2>
-              </div>
-
-              <div className="story-ops-links mono">
-                {isOrganizer && (
-                  <>
-                    <Link to={`/console/${game.id}`} className="link">
-                      Console
-                    </Link>
-                    <Link to={`/board/${game.id}`} className="link">
-                      Big-screen board
-                    </Link>
-                    <Link to={`/score/${game.id}/home`} className="link">
-                      Home scorer
-                    </Link>
-                    <Link to={`/score/${game.id}/away`} className="link">
-                      Away scorer
-                    </Link>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="box-controls-bar" style={{ marginBottom: 16 }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                <div className="tabs" role="tablist" aria-label="Game data view">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={ledgerTab === 'box'}
-                    className={`tab-btn${ledgerTab === 'box' ? ' active' : ''}`}
-                    onClick={() => setLedgerTab('box')}
-                  >
-                    Box score
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={ledgerTab === 'pbp'}
-                    className={`tab-btn${ledgerTab === 'pbp' ? ' active' : ''}`}
-                    onClick={() => setLedgerTab('pbp')}
-                  >
-                    Play-by-play ({events.filter((e) => !e.voided).length})
-                  </button>
-                </div>
-
-                {ledgerTab === 'box' && (
-                  <div className="tabs" role="tablist" aria-label="Filter box score by team">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={boxTeamView === 'both'}
-                      className={`tab-btn${boxTeamView === 'both' ? ' active' : ''}`}
-                      onClick={() => setBoxTeamView('both')}
-                    >
-                      Both teams
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={boxTeamView === 'home'}
-                      className={`tab-btn${boxTeamView === 'home' ? ' active' : ''}`}
-                      onClick={() => setBoxTeamView('home')}
-                    >
-                      {game.home_team.name}
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={boxTeamView === 'away'}
-                      className={`tab-btn${boxTeamView === 'away' ? ' active' : ''}`}
-                      onClick={() => setBoxTeamView('away')}
-                    >
-                      {game.away_team.name}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <span className="section-meta">
-                <span className="on-court-dot" aria-hidden="true" />
-                On court listed first · {game.rules.foul_out} fouls and out
-              </span>
-            </div>
-
-            <div className="game-detail-stack">
-              {ledgerTab === 'box' ? (
-                <>
-                  {(boxTeamView === 'both' || boxTeamView === 'home') && (
-                    <BoxScoreTable
-                      team={game.home_team}
-                      side="home"
-                      roster={roster}
-                      box={box}
-                      onCourtIds={onCourtHome}
-                      foulOutLimit={game.rules.foul_out}
-                    />
                   )}
-                  {(boxTeamView === 'both' || boxTeamView === 'away') && (
-                    <BoxScoreTable
-                      team={game.away_team}
-                      side="away"
-                      roster={roster}
-                      box={box}
-                      onCourtIds={onCourtAway}
-                      foulOutLimit={game.rules.foul_out}
-                    />
-                  )}
-                </>
-              ) : (
-                <EventFeed game={game} roster={roster} events={events} />
-              )}
-            </div>
-          </div>
-        </section>
 
-        </>
-        )}
-
-        {/* ====================================================================
-            CHAPTER 7: PAST GAMES & SCHEDULE ARCHIVE
-            ==================================================================== */}
-        <section ref={archiveSectionRef} className="story-archive" aria-labelledby="archive-heading">
-          <div className="wrap">
-            <div className="section-head">
-              <div>
-                <h2 id="archive-heading" className="story-serif-title story-serif-title--md">
-                  Game schedule and results
-                </h2>
-              </div>
-              <span className="section-meta mono">
-                {filteredArchive.length} of {games.length} games
-              </span>
-            </div>
-
-            <div className="games-toolbar">
-              <div className="tabs" role="tablist" aria-label="Filter games by status">
-                {(['all', 'live', 'final', 'scheduled'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={archiveFilter === tab}
-                    className={`tab-btn${archiveFilter === tab ? ' active' : ''}`}
-                    onClick={() => setArchiveFilter(tab)}
-                  >
-                    {tab === 'all'
-                      ? `All (${games.length})`
-                      : tab === 'final'
-                        ? `Past recaps (${pastGames.length})`
-                        : tab.charAt(0).toUpperCase() + tab.slice(1)}
-                  </button>
-                ))}
-              </div>
-
-              <div className="search-field">
-                <label htmlFor="archive-search">Find team</label>
-                <input
-                  id="archive-search"
-                  type="search"
-                  className="input"
-                  placeholder="Team name"
-                  value={archiveQuery}
-                  onChange={(e) => setArchiveQuery(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {filteredArchive.length === 0 && (
-              <EmptyState
-                title="No games match"
-                description="Try another team name or choose a different game status."
-              />
+                  <p className="finale-hint mono">
+                    Pick a name to see their stats ·{' '}
+                    <Link to="/players" className="link">
+                      All players →
+                    </Link>
+                  </p>
+                </div>
+              </section>
             )}
-
-            <div className="fixture-ledger">
-              {filteredArchive.map((g) => {
-                const isViewing = g.id === game.id
-                const gHomeLead = g.home_points > g.away_points
-                const gAwayLead = g.away_points > g.home_points
-                return (
-                  <article
-                    key={g.id}
-                    className={`fixture-row${isViewing ? ' fixture-row--viewing' : ''}`}
-                  >
-                    <div className="fixture-status-col">
-                      <StatusBadge status={g.status} />
-                      <span className="fixture-time">
-                        {g.status === 'live'
-                          ? `${formatPeriod(g.period, g.rules.periods)} · ${formatGameClock(g.clock_ms)}`
-                          : g.status === 'final'
-                            ? `Final · ${formatPeriod(g.period, g.rules.periods)}`
-                            : formatDateLabel(g.scheduled_at)}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="fixture-matchup fixture-matchup-btn"
-                      onClick={() => selectGame(g.id)}
-                    >
-                      <div className="fixture-team-line">
-                        <TeamBadge team={g.home_team} sideLabel="Home" />
-                      </div>
-                      <div className="fixture-team-line">
-                        <TeamBadge team={g.away_team} sideLabel="Away" />
-                      </div>
-                    </button>
-
-                    <div className="fixture-score-col">
-                      <span className={gAwayLead ? 'trailing' : undefined}>
-                        {g.status === 'scheduled' ? '—' : g.home_points}
-                      </span>
-                      <span className={gHomeLead ? 'trailing' : undefined}>
-                        {g.status === 'scheduled' ? '—' : g.away_points}
-                      </span>
-                    </div>
-
-                    <div className="fixture-actions-col">
-                      {isViewing ? (
-                        <span className="archive-viewing-pill mono">Viewing now</span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => selectGame(g.id)}
-                        >
-                          {g.status === 'live'
-                            ? 'Watch live →'
-                            : g.status === 'final'
-                              ? 'Read recap →'
-                              : 'Preview →'}
-                        </button>
-                      )}
-                      <Link to={`/games/${g.id}`} className="link">
-                        Box score
-                      </Link>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ====================================================================
-            CLOSING CURTAIN: INTERSECTION-REVEALED BAM83 LEADERS FINALE
-            ==================================================================== */}
-        {!isScheduled && story.standouts.length > 0 && (
-          <section
-            ref={finaleRef}
-            className={`story-finale${finaleVisible ? ' is-visible' : ''}`}
-            aria-label="Game leaders"
-          >
-            <div className="wrap story-finale-inner">
-              <div className="finale-names" role="list">
-                {story.standouts.map((s, idx) => {
-                  const isActive = activeFinale?.player.id === s.player.id
-                  return (
-                    <span key={s.player.id} className="finale-name-clip" style={{ '--fn-i': idx } as React.CSSProperties}>
-                      <button
-                        type="button"
-                        role="listitem"
-                        className={`finale-name-btn${isActive ? ' active' : ''}`}
-                        onMouseEnter={() => setHoveredFinaleId(s.player.id)}
-                        onFocus={() => setHoveredFinaleId(s.player.id)}
-                        onClick={() => setHoveredFinaleId(s.player.id)}
-                      >
-                        {lastNameOf(s.player.name)}
-                        <span className="finale-dot" style={{ color: s.teamColor }}>
-                          .
-                        </span>
-                      </button>
-                    </span>
-                  )
-                })}
-              </div>
-
-              {activeFinale && (
-                <div key={activeFinale.player.id} className="finale-stat-readout mono" aria-live="polite">
-                  <strong>
-                    #{activeFinale.player.jersey_number} {activeFinale.player.name}
-                  </strong>
-                  <span>{activeFinale.teamName}</span>
-                  <span>{activeFinale.line.points} PTS</span>
-                  <span>{activeFinale.line.reb} REB</span>
-                  <span>{activeFinale.line.ast} AST</span>
-                  <span>
-                    {activeFinale.line.fgm}-{activeFinale.line.fga} FG
-                  </span>
-                  <span>{formatPlusMinus(activeFinale.line.plus_minus)} +/-</span>
-                </div>
-              )}
-
-              <p className="finale-hint mono">
-                Pick a name to see their stats ·{' '}
-                <Link to="/players" className="link">
-                  All players →
-                </Link>
-              </p>
-            </div>
-          </section>
-        )}
           </div>
         </>
       )}

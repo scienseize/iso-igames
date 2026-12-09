@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import {
   COURT_SVG_H,
   COURT_SVG_W,
@@ -14,31 +14,16 @@ import { shotDistance } from '../lib/court'
 import { FibaCourtLines } from './FibaHalfCourt'
 
 /* ============================================================================
-   1. Scroll hint
+   1. Architectural Backboard, Hoop & Basketball SVG
    ============================================================================ */
-export function ScrollStamp() {
-  return (
-    <div className="scroll-stamp" aria-hidden="true">
-      Keep scrolling ↓
-    </div>
-  )
-}
-
-/* ============================================================================
-   2. Scroll-Scrubbed Architectural Backboard, Hoop & Basketball SVG
-      Driven purely by CSS custom property --hoop-p (0..1) on parent ref!
-   ============================================================================ */
-export function HoopRevealSvg() {
+export const HoopRevealSvg = memo(function HoopRevealSvg() {
   return (
     <div className="hoop-stage">
-      {/* Swish ring triggered via CSS when --swish flips to 1 */}
-      <div className="hoop-swish-flash" aria-hidden="true" />
-
       <svg
         viewBox="0 0 360 340"
         className="hoop-svg"
         role="img"
-        aria-label="Stylized basketball hoop and ball dropping through the net as you scroll"
+        aria-label="Stylized basketball hoop and ball dropping through the net"
       >
         {/* Backboard outer & inner frame */}
         <rect
@@ -126,12 +111,12 @@ export function HoopRevealSvg() {
       </svg>
     </div>
   )
-}
+})
 
 /* ============================================================================
-   3. Scroll-Drawn Cumulative Score Momentum Flow SVG (pathLength="1")
+   2. Cumulative Score Momentum Flow SVG
    ============================================================================ */
-export function MomentumFlowChart({
+export const MomentumFlowChart = memo(function MomentumFlowChart({
   game,
   flowPoints,
   periodsCount,
@@ -152,17 +137,25 @@ export function MomentumFlowChart({
   const maxScore = Math.max(10, game.home_points, game.away_points)
   const yMax = Math.ceil(maxScore / 10) * 10
 
+  const { homePath, awayPath, lastX, lastAwayY, lastHomeY } = useMemo(() => {
+    const xOf = (p: number) => PAD_L + Math.max(0, Math.min(1, p)) * innerW
+    const yOf = (score: number) => PAD_T + innerH - (score / yMax) * innerH
+    const last = flowPoints[flowPoints.length - 1] ?? { progress: 0, home: 0, away: 0 }
+    return {
+      homePath: flowPoints
+        .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xOf(pt.progress).toFixed(1)} ${yOf(pt.home).toFixed(1)}`)
+        .join(' '),
+      awayPath: flowPoints
+        .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xOf(pt.progress).toFixed(1)} ${yOf(pt.away).toFixed(1)}`)
+        .join(' '),
+      lastX: xOf(last.progress),
+      lastAwayY: yOf(last.away),
+      lastHomeY: yOf(last.home),
+    }
+  }, [flowPoints, innerH, innerW, yMax])
+
   const xOf = (p: number) => PAD_L + Math.max(0, Math.min(1, p)) * innerW
   const yOf = (score: number) => PAD_T + innerH - (score / yMax) * innerH
-
-  const homePath = flowPoints
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xOf(pt.progress).toFixed(1)} ${yOf(pt.home).toFixed(1)}`)
-    .join(' ')
-  const awayPath = flowPoints
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xOf(pt.progress).toFixed(1)} ${yOf(pt.away).toFixed(1)}`)
-    .join(' ')
-
-  const last = flowPoints[flowPoints.length - 1] ?? { progress: 0, home: 0, away: 0 }
 
   return (
     <div className="momentum-card">
@@ -233,7 +226,6 @@ export function MomentumFlowChart({
           <>
             <path
               d={awayPath}
-              pathLength={1}
               className="flow-curve flow-curve--away"
               fill="none"
               stroke={game.away_team.color}
@@ -242,7 +234,6 @@ export function MomentumFlowChart({
             />
             <path
               d={homePath}
-              pathLength={1}
               className="flow-curve flow-curve--home"
               fill="none"
               stroke={game.home_team.color}
@@ -251,8 +242,8 @@ export function MomentumFlowChart({
             />
             <circle
               className="flow-end-dot"
-              cx={xOf(last.progress)}
-              cy={yOf(last.away)}
+              cx={lastX}
+              cy={lastAwayY}
               r="4"
               fill={game.away_team.color}
               stroke="#0f1217"
@@ -260,8 +251,8 @@ export function MomentumFlowChart({
             />
             <circle
               className="flow-end-dot"
-              cx={xOf(last.progress)}
-              cy={yOf(last.home)}
+              cx={lastX}
+              cy={lastHomeY}
               r="4.5"
               fill={game.home_team.color}
               stroke="#0f1217"
@@ -272,10 +263,10 @@ export function MomentumFlowChart({
       </svg>
     </div>
   )
-}
+})
 
 /* ============================================================================
-   4. Exact FIBA Half-Court Shot & Free-Throw Map with Staggered dotPop Entrance
+   3. Exact FIBA Half-Court Shot & Free-Throw Map
    ============================================================================ */
 interface PlottedShot {
   event: GameEventRow
@@ -285,7 +276,7 @@ interface PlottedShot {
   kind: 'fg2_made' | 'fg2_miss' | 'fg3_made' | 'fg3_miss' | 'ft_made' | 'ft_miss'
 }
 
-export function QuarterShotCourtSvg({
+export const QuarterShotCourtSvg = memo(function QuarterShotCourtSvg({
   game,
   roster,
   shotEvents,
@@ -306,7 +297,23 @@ export function QuarterShotCourtSvg({
     () => (sideFilter === 'both' ? shotEvents : shotEvents.filter((e) => e.side === sideFilter)),
     [shotEvents, sideFilter],
   )
-  const teamOf = (e: GameEventRow) => (e.side === 'home' ? game.home_team : game.away_team)
+  const rosterById = useMemo(() => new Map(roster.map((p) => [p.id, p])), [roster])
+  const periods = useCallback(() => game.rules.periods, [game.rules.periods])
+  const describe = useCallback(
+    (e: GameEventRow) => {
+      const team = e.side === 'home' ? game.home_team : game.away_team
+      const player = e.player_id ? rosterById.get(e.player_id) : undefined
+      return player ? `#${player.jersey_number} ${player.name} · ${team.name}` : team.name
+    },
+    [game.away_team, game.home_team, rosterById],
+  )
+  const outline = useMemo(
+    () =>
+      sideFilter === 'both'
+        ? (e: GameEventRow) => (e.side === 'home' ? game.home_team.color : game.away_team.color)
+        : undefined,
+    [game.away_team.color, game.home_team.color, sideFilter],
+  )
 
   return (
     <div className="court-stage">
@@ -341,21 +348,18 @@ export function QuarterShotCourtSvg({
 
       <ShotMap
         shots={shots}
-        periods={() => game.rules.periods}
-        describe={(e) => {
-          const player = roster.find((p) => p.id === e.player_id)
-          return player ? `#${player.jersey_number} ${player.name} · ${teamOf(e).name}` : teamOf(e).name
-        }}
-        outline={sideFilter === 'both' ? (e) => teamOf(e).color : undefined}
+        periods={periods}
+        describe={describe}
+        outline={outline}
         emptyText="No shots logged in this period yet"
         animateKey={animateKey ?? sideFilter}
       />
     </div>
   )
-}
+})
 
 /** The court, its shots and the legend. A shot with no recorded location is counted, not drawn. */
-export function ShotMap({
+export const ShotMap = memo(function ShotMap({
   shots,
   periods,
   describe,
@@ -417,23 +421,19 @@ export function ShotMap({
         <svg viewBox={`0 0 ${COURT_SVG_W} ${COURT_SVG_H}`} className="court-svg" role="img" aria-label="FIBA half-court shot chart">
           <FibaCourtLines />
 
-          <g key={animateKey}>
-            {plotted.map((s, idx) => {
+          <g key={animateKey} className="shot-marks-layer">
+            {plotted.map((s) => {
               const isActive = hoveredId === s.event.id
-              const popDelay = `${Math.min(idx, 24) * 34}ms`
 
               if (s.kind === 'ft_made' || s.kind === 'ft_miss') {
                 const stroke = s.kind === 'ft_made' ? '#eef2f6' : 'rgba(226, 234, 244, 0.34)'
                 return (
                   <g
                     key={s.event.id}
-                    className="shot-mark shot-dot-pop"
-                    style={{
-                      transformOrigin: `${s.sx.toFixed(1)}px ${s.sy.toFixed(1)}px`,
-                      animationDelay: popDelay,
-                    }}
+                    className="shot-mark"
                     onMouseEnter={() => setHoveredId(s.event.id)}
                     onMouseLeave={() => setHoveredId(null)}
+                    onClick={() => setHoveredId((prev) => (prev === s.event.id ? null : s.event.id))}
                   >
                     <g transform={`translate(${s.sx.toFixed(1)}, ${s.sy.toFixed(1)})`}>
                       <circle r="9" fill="transparent" />
@@ -456,7 +456,7 @@ export function ShotMap({
               return (
                 <circle
                   key={s.event.id}
-                  className="shot-mark shot-dot-pop"
+                  className="shot-mark"
                   cx={s.sx}
                   cy={s.sy}
                   r={isActive ? 9 : isMade ? 6.8 : 6.3}
@@ -464,12 +464,9 @@ export function ShotMap({
                   stroke={stroke}
                   strokeOpacity={!isMade && isThree ? 0.72 : 1}
                   strokeWidth={isActive ? 2.4 : 1.6}
-                  style={{
-                    transformOrigin: `${s.sx.toFixed(1)}px ${s.sy.toFixed(1)}px`,
-                    animationDelay: popDelay,
-                  }}
                   onMouseEnter={() => setHoveredId(s.event.id)}
                   onMouseLeave={() => setHoveredId(null)}
+                  onClick={() => setHoveredId((prev) => (prev === s.event.id ? null : s.event.id))}
                 />
               )
             })}
@@ -523,4 +520,4 @@ export function ShotMap({
       </div>
     </>
   )
-}
+})
