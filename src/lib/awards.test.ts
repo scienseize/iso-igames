@@ -7,7 +7,7 @@ test('award ranks use appearance-based averages, team eligibility, exact ties an
   const rows = games.flatMap((g, i) => Array.from({ length: 8 }, (_, n): PlayerGameStatsRow => ({
     game_id: g.id, player_id: String(n), side: 'home', played: i < (n === 7 ? 6 : 7),
     points: 6, fga: n === 6 ? 3 : 4, fgm: 2, reb: 2, dreb: 1, stl: 1, blk: 1, ast: 1, tov: 1,
-    fta: 0, ftm: 0, fg_pct: null, ft_pct: null, fg3_pct: null, fg3a: 0, fg3m: 0, oreb: 1, pf: 0, plus_minus: 0,
+    fta: 0, ftm: 0, fg_pct: null, ft_pct: null, fg3_pct: null, fg3a: 0, fg3m: 0, oreb: 1, pf: 0, plus_minus: 0, sec_played: 0,
   })))
   const [scoring, mvp, defense, five, shooting] = seasonAwards(games, rows)
   expect(scoring.rows).toHaveLength(7)

@@ -253,7 +253,7 @@ export class MockGameStore implements GameDataSource {
   private computePlayerGameStats(gameId: string): Map<string, PlayerGameStatsRow> {
     const roster = this.gamePlayers.filter((gp) => gp.game_id === gameId)
     const gameEvents = this.events.filter((e) => e.game_id === gameId)
-    const box = boxScore(gameEvents, roster)
+    const box = boxScore(gameEvents, roster, this.games.find((g) => g.id === gameId))
     const out = new Map<string, PlayerGameStatsRow>()
     for (const [playerId, line] of box) {
       out.set(playerId, {
@@ -280,6 +280,7 @@ export class MockGameStore implements GameDataSource {
         pf: line.pf,
         plus_minus: line.plus_minus,
         played: line.played,
+        sec_played: line.sec_played,
       })
     }
     return out
@@ -304,6 +305,7 @@ export class MockGameStore implements GameDataSource {
         ftm: number
         fta: number
         plus_minus: number
+        sec_played: number
       }
     >()
 
@@ -326,6 +328,7 @@ export class MockGameStore implements GameDataSource {
           ftm: 0,
           fta: 0,
           plus_minus: 0,
+          sec_played: 0,
         }
         cur.games += 1
         cur.points += s.points ?? 0
@@ -341,6 +344,7 @@ export class MockGameStore implements GameDataSource {
         cur.ftm += s.ftm ?? 0
         cur.fta += s.fta ?? 0
         cur.plus_minus += s.plus_minus ?? 0
+        cur.sec_played += s.sec_played ?? 0
         acc.set(playerId, cur)
       }
     }
@@ -369,6 +373,8 @@ export class MockGameStore implements GameDataSource {
         fta: c.fta,
         ft_pct: c.fta > 0 ? round3(c.ftm / c.fta) : null,
         plus_minus: c.plus_minus,
+        sec_played: c.sec_played,
+        mpg: c.games > 0 ? round1(c.sec_played / c.games / 60) : 0,
       })
     }
     return result
@@ -397,6 +403,8 @@ export class MockGameStore implements GameDataSource {
       fta: 0,
       ft_pct: null,
       plus_minus: 0,
+      sec_played: 0,
+      mpg: 0,
     }
   }
 

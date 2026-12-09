@@ -1014,7 +1014,7 @@
 
 .stat-strip {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(9, 1fr);
   border: 1px solid var(--p-line);
   border-radius: var(--r-sm);
   background: var(--p-surface);
@@ -2756,13 +2756,14 @@
     border-top: 1px solid var(--p-line-strong);
     border-bottom: 1px solid var(--p-line-strong);
   }
+  /* Nine tiles: three rows of three. */
   .stat-strip {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
-  .stat-cell:nth-child(4n) {
+  .stat-cell:nth-child(3n) {
     border-right: 0;
   }
-  .stat-cell:nth-child(-n + 4) {
+  .stat-cell:nth-child(-n + 6) {
     border-bottom: 1px solid var(--p-line);
   }
   .fixture-row {
@@ -2818,15 +2819,6 @@
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-  }
-  .stat-strip {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .stat-cell:nth-child(even) {
-    border-right: 0;
-  }
-  .stat-cell {
-    border-bottom: 1px solid var(--p-line);
   }
   .search-field {
     flex: 1 1 100%;

@@ -13,6 +13,7 @@ const pm = (v: number | null) => formatPlusMinus(v ?? 0)
 
 const COLUMNS: { key: SortKey; label: string; title: string; fmt: (v: number | null) => string }[] = [
   { key: 'games', label: 'GP', title: 'Games played', fmt: whole },
+  { key: 'mpg', label: 'MPG', title: 'Minutes per game, estimated from the lineup saved with each stat', fmt: fixed1 },
   { key: 'ppg', label: 'PPG', title: 'Points per game', fmt: fixed1 },
   { key: 'rpg', label: 'RPG', title: 'Rebounds per game', fmt: fixed1 },
   { key: 'apg', label: 'APG', title: 'Assists per game', fmt: fixed1 },
