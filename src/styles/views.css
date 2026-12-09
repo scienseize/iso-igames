@@ -4309,10 +4309,14 @@
   overflow: visible;
 }
 
+/* Backboard, ball and net are stacked <svg> layers so the ball moves as its own GPU layer */
+.hoop-stage > svg {
+  grid-area: 1 / 1;
+}
+
 .hoop-ball-group {
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: translate3d(180px, 230px, 0);
+  transform-origin: 50% 67.65%; /* ball centre, (180, 230) in the 360x340 viewBox */
+  pointer-events: none;
 }
 
 .hoop-net-group {
@@ -4470,6 +4474,191 @@
 
 .finale-stat-readout {
   animation: shotLayerIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Scroll-scrubbed chapters on the compositor. Each track is a view timeline; `contain` runs
+   0% -> 100% while its sticky stage is pinned, the same progress GamesPage computes in JS.
+   Browsers without scroll-driven animations get the JS fallback, which writes these styles inline. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .story-origin-track {
+      view-timeline: --origin block;
+    }
+    .story-quarters-track {
+      view-timeline: --quarters block;
+    }
+    .story-standouts-track {
+      view-timeline: --standouts block;
+    }
+
+    .hoop-ball-group {
+      animation: hoopBallDrop linear both;
+      animation-timeline: --origin;
+      animation-range: contain 0% contain 70%;
+    }
+
+    .story-quarters-track[data-scrub] .quarters-progress-fill {
+      animation: storyScrollProgress linear both;
+      animation-timeline: --quarters;
+      animation-range: contain;
+    }
+    .story-quarters-track[data-scrub] .quarters-slide-track {
+      animation: quartersSlide linear both;
+      animation-timeline: --quarters;
+      animation-range: contain;
+    }
+
+    .standouts-hero-head {
+      animation: standoutsHeadRecede linear both;
+      animation-timeline: --standouts;
+      animation-range: contain 14% contain 38%;
+    }
+    .standout-wave--0 { --deal-tilt: -2deg; --deal-offset: 78px; animation-range: contain 16% contain 42%; }
+    .standout-wave--1 { --deal-tilt: 1.5deg; --deal-offset: 96px; animation-range: contain 28% contain 54%; }
+    .standout-wave--2 { --deal-tilt: -1deg; --deal-offset: 114px; animation-range: contain 40% contain 66%; }
+    .standout-wave--0,
+    .standout-wave--1,
+    .standout-wave--2 {
+      animation-name: standoutDeal;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --standouts;
+    }
+
+    @media (min-width: 961px) {
+      .origin-reveal-left {
+        animation: originRevealLeft linear both;
+        animation-timeline: --origin;
+        animation-range: contain 66% contain 80%;
+      }
+      .origin-reveal-right {
+        animation: originRevealRight linear both;
+        animation-timeline: --origin;
+        animation-range: contain 66% contain 80%;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .origin-hoop-col {
+        animation: fadeOutScrub linear both;
+        animation-timeline: --origin;
+        animation-range: contain 66% contain 80%;
+      }
+      .origin-panel {
+        animation: fadeInScrub linear both;
+        animation-timeline: --origin;
+        animation-range: contain 66% contain 80%;
+      }
+      .standout-wave--0,
+      .standout-wave--1,
+      .standout-wave--2 {
+        animation-name: standoutDealCompact;
+      }
+    }
+  }
+}
+
+@keyframes hoopBallDrop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -220.6%, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); /* ease-in quad, as in the JS fallback */
+  }
+  1% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(360deg);
+  }
+}
+
+@keyframes quartersSlide {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc((1 - var(--q-count, 1)) * 100%), 0, 0);
+  }
+}
+
+@keyframes standoutsHeadRecede {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  83.3% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes standoutDeal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--deal-offset), 0) rotate(var(--deal-tilt)) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes standoutDealCompact {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 70vh, 0) rotate(var(--deal-tilt));
+  }
+  1% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(var(--deal-tilt));
+  }
+}
+
+@keyframes originRevealLeft {
+  from {
+    opacity: 0.2;
+    transform: translate3d(-28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes originRevealRight {
+  from {
+    opacity: 0.25;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fadeInScrub {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOutScrub {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 /* Reduced-Motion Safety */

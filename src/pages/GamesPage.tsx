@@ -69,8 +69,10 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+// Where this holds, views.css scrubs every scroll chapter on the compositor and the JS loop
+// below only tracks discrete state (swish, active quarter, scroll hint).
 function supportsCssScrollTimeline(): boolean {
-  return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()')
+  return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'view()')
 }
 
 function clamp01(v: number): number {
@@ -259,6 +261,7 @@ const QuarterBreakdownStage = memo(function QuarterBreakdownStage({
       ref={trackRef}
       className="story-quarters-track"
       style={{ '--q-count': quarterCount } as React.CSSProperties}
+      data-scrub={quarterCount > 1 || undefined}
       aria-labelledby="quarters-heading"
     >
       <div className="story-quarters-sticky">
@@ -441,7 +444,7 @@ export function GamesPage() {
 
   // Direct leaf DOM refs for zero-reflow, zero-subtree-invalidation 60/120fps scroll choreography
   const pageProgressRef = useRef<HTMLDivElement | null>(null)
-  const hoopBallRef = useRef<SVGGElement | null>(null)
+  const hoopBallRef = useRef<SVGSVGElement | null>(null)
   const hoopNetRef = useRef<SVGGElement | null>(null)
   const originHoopColRef = useRef<HTMLDivElement | null>(null)
   const originPanelRef = useRef<HTMLDivElement | null>(null)
@@ -502,7 +505,7 @@ export function GamesPage() {
     let stampTimer = 0
     const reduceMotion = prefersReducedMotion()
     const pinned = !reduceMotion
-    const nativeProgressBar = supportsCssScrollTimeline()
+    const nativeScrub = supportsCssScrollTimeline()
 
     let metrics: LayoutMetrics | null = null
     let metricsDirty = true
@@ -581,7 +584,7 @@ export function GamesPage() {
       const sy = window.scrollY
 
       // 1. Page scroll progress rail (only via JS when CSS animation-timeline: scroll() isn't supported)
-      if (!nativeProgressBar && pageProgressRef.current) {
+      if (!nativeScrub && pageProgressRef.current) {
         const p = clamp01(sy / m.docScrollable)
         if (Math.abs(p - prevPageP) > 0.0005) {
           prevPageP = p
@@ -602,11 +605,11 @@ export function GamesPage() {
             const swished = p >= 0.7 || (p >= 0.65 && prevSwished === true)
             const revealP = clamp01((p - 0.66) / 0.14)
 
-            if (hoopBallRef.current) {
-              const ballStart = Math.max(520, m.vh * 0.65 - 100)
-              const ballY = 230 - (1 - hoopP) * (230 + ballStart)
+            if (!nativeScrub && hoopBallRef.current) {
+              // Drops 750 viewBox units (220.6% of the 340-unit-tall layer) into the net.
+              const ballY = -(1 - hoopP) * 220.6
               const rot = hoopP * 360
-              hoopBallRef.current.style.transform = `translate3d(180px, ${ballY.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`
+              hoopBallRef.current.style.transform = `translate3d(0, ${ballY.toFixed(1)}%, 0) rotate(${rot.toFixed(1)}deg)`
               hoopBallRef.current.style.opacity = hoopP <= 0 ? '0' : String(Math.min(1, hoopP * 50))
             }
 
@@ -620,7 +623,9 @@ export function GamesPage() {
               }
             }
 
-            if (m.isCompact) {
+            if (nativeScrub) {
+              // views.css scrubs the reveal
+            } else if (m.isCompact) {
               if (originHoopColRef.current) {
                 originHoopColRef.current.style.opacity = (1 - revealP).toFixed(3)
               }
@@ -642,7 +647,7 @@ export function GamesPage() {
           prevSwished = true
           origin.dataset.swished = 'true'
           if (hoopBallRef.current) {
-            hoopBallRef.current.style.transform = 'translate3d(180px, 230px, 0)'
+            hoopBallRef.current.style.transform = 'none'
             hoopBallRef.current.style.opacity = '1'
           }
           if (originLeftRef.current) {
@@ -664,10 +669,10 @@ export function GamesPage() {
           const rawP = clamp01(-rectTop / m.quarters.scrollable)
           if (Math.abs(rawP - prevQuartersP) > 0.0005) {
             prevQuartersP = rawP
-            if (quartersProgressRef.current) {
+            if (!nativeScrub && quartersProgressRef.current) {
               quartersProgressRef.current.style.transform = `scaleX(${rawP.toFixed(4)})`
             }
-            if (quartersSlideTrackRef.current) {
+            if (!nativeScrub && quartersSlideTrackRef.current) {
               quartersSlideTrackRef.current.style.transform = `translate3d(${(-rawP * (quarterCount - 1) * 100).toFixed(3)}%, 0, 0)`
             }
             const idx = Math.round(rawP * (quarterCount - 1))
@@ -688,7 +693,8 @@ export function GamesPage() {
 
       // 4. Pinned Standouts card-deck choreography (leaf transforms only, zero blur shadows)
       if (m.standouts) {
-        if (pinned) {
+        // views.css deals the cards when it can scrub
+        if (pinned && !nativeScrub) {
           const rectTop = m.standouts.top - sy
           const p = clamp01(-rectTop / m.standouts.scrollable)
           if (Math.abs(p - prevStandoutsP) > 0.0005) {
@@ -721,7 +727,7 @@ export function GamesPage() {
               }
             }
           }
-        } else if (prevStandoutsP !== 1) {
+        } else if (!pinned && prevStandoutsP !== 1) {
           prevStandoutsP = 1
           if (standoutsHeadRef.current) {
             standoutsHeadRef.current.style.opacity = '1'

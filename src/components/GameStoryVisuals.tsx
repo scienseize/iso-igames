@@ -26,13 +26,12 @@ export const ScrollStamp = memo(function ScrollStamp() {
 
 /* ============================================================================
    2. Scroll-Scrubbed Architectural Backboard, Hoop & Basketball SVG
-      Driven directly on leaf <g> refs (zero ancestor CSS-var invalidation!)
    ============================================================================ */
 export const HoopRevealSvg = memo(function HoopRevealSvg({
   ballRef,
   netRef,
 }: {
-  ballRef?: RefObject<SVGGElement | null>
+  ballRef?: RefObject<SVGSVGElement | null>
   netRef?: RefObject<SVGGElement | null>
 }) {
   return (
@@ -89,16 +88,21 @@ export const HoopRevealSvg = memo(function HoopRevealSvg({
           stroke="rgba(226, 234, 244, 0.35)"
           strokeWidth="2"
         />
+      </svg>
 
-        {/* Scroll-driven basketball (direct leaf DOM transform — zero subtree recalc) */}
-        <g ref={ballRef} className="hoop-ball-group">
+      {/* Ball and net/front rim are separate <svg> layers: a transform on an <svg> box is
+          GPU-composited, one on an inner <g> repaints the whole drawing every scroll frame. */}
+      <svg ref={ballRef} viewBox="0 0 360 340" className="hoop-svg hoop-ball-group" aria-hidden="true">
+        <g transform="translate(180 230)">
           <circle cx="0" cy="0" r="32" fill="#ece5d8" stroke="#0f1217" strokeWidth="2" />
           <line x1="-32" y1="0" x2="32" y2="0" stroke="#0f1217" strokeWidth="1.6" />
           <line x1="0" y1="-32" x2="0" y2="32" stroke="#0f1217" strokeWidth="1.6" />
           <path d="M -21 -24 Q -6 0 -21 24" fill="none" stroke="#0f1217" strokeWidth="1.5" />
           <path d="M 21 -24 Q 6 0 21 24" fill="none" stroke="#0f1217" strokeWidth="1.5" />
         </g>
+      </svg>
 
+      <svg viewBox="0 0 360 340" className="hoop-svg" aria-hidden="true">
         {/* Net mesh with one-shot swish flare */}
         <g ref={netRef} className="hoop-net-group" stroke="rgba(226, 234, 244, 0.38)" strokeWidth="1.2" fill="none">
           {[-52, -35, -18, 0, 18, 35, 52].map((dx, i) => (
