@@ -26,15 +26,25 @@ export function SeasonAwards({ games, players }: { games: GameWithTeams[]; playe
     {finals.length === 0 && <p className="awards-note">No final games yet</p>}
     {finals.length > 0 && (result?.games !== finals ? <p className="awards-note" role="status">Loading standings…</p> :
       result.error ? <p className="awards-note" role="alert">{result.error} <button type="button" className="btn btn-sm btn-secondary" onClick={() => { setResult(undefined); setRetry(retry + 1) }}>Retry</button></p> :
-      seasonAwards(finals, result.rows).map(award => <section key={award.title} className="awards-block">
-        <h3 className="awards-title">{award.title}</h3><p className="awards-note">{award.rule}</p>
-        {award.rows.length === 0 ? <p className="awards-note">No qualifying players</p> : <div className="table-wrap">
-          {/* Two decimals, so a tie-break by the rule above never looks like two equal scores. */}
-          <table className="data-table" aria-label={award.title}>
-            <thead><tr><th>Rank</th><th className="awards-player">Player</th><th>Games played</th><th>{award.metric}</th></tr></thead>
-            <tbody>{award.rows.map(p => <tr key={p.id}><td className="awards-rank">{p.rank}</td><td className="awards-player">{names.get(p.id) ?? p.id}</td><td>{p.gp}</td><td>{p.score.toFixed(2)}</td></tr>)}</tbody>
-          </table>
-        </div>}
-      </section>))}
+      <div className="awards-grid">{seasonAwards(finals, result.rows).map(award => {
+        // Mythical Five is won by the whole list; every other award by whoever is ranked first.
+        const five = award.title === 'Mythical Five'
+        const winners = five ? award.rows : award.rows.filter(p => p.rank === 1)
+        return <section key={award.title} className="awards-block">
+          <h3 className="awards-title">{award.title}</h3>
+          {winners.length === 0 ? <p className="awards-note">No qualifying players</p> : <p className="awards-leader">
+            <span className="awards-leader-name">{winners.map(p => names.get(p.id) ?? p.id).join(', ')}</span>
+            {!five && <span className="awards-leader-figure">{winners[0].score.toFixed(2)}<small>{award.metric}</small></span>}
+          </p>}
+          {award.rows.length > 0 && <div className="table-wrap">
+            {/* Two decimals, so a tie-break never looks like two equal scores. */}
+            <table className="data-table" aria-label={award.title}>
+              <colgroup><col className="awards-col-rank" /><col /><col className="awards-col-gp" /><col className="awards-col-metric" /></colgroup>
+              <thead><tr><th>Rank</th><th className="awards-player">Player</th><th><abbr title="Games played">GP</abbr></th><th className="awards-metric">{award.metric}</th></tr></thead>
+              <tbody>{award.rows.map(p => <tr key={p.id}><td className="awards-rank">{p.rank}</td><td className="awards-player">{names.get(p.id) ?? p.id}</td><td>{p.gp}</td><td>{p.score.toFixed(2)}</td></tr>)}</tbody>
+            </table>
+          </div>}
+        </section>
+      })}</div>)}
   </section>
 }
