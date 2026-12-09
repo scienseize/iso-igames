@@ -1,7 +1,7 @@
 import type { GameWithTeams, PlayerGameStatsRow } from '../data/types'
 
 type Game = Pick<GameWithTeams, 'id' | 'home_team_id' | 'away_team_id'>
-type Candidate = { id: string; gp: number; teamGames: number; points: number; eff: number; defense: number; stops: number; attempts: number }
+type Candidate = { id: string; gp: number; teamGames: number; points: number; assists: number; rebounds: number; eff: number; defense: number; stops: number; attempts: number }
 
 export function seasonAwards(games: Game[], rows: PlayerGameStatsRow[]) {
   const byId = new Map(games.map(g => [g.id, g]))
@@ -13,16 +13,20 @@ export function seasonAwards(games: Game[], rows: PlayerGameStatsRow[]) {
   for (const row of rows) {
     const game = byId.get(row.game_id ?? '')
     if (!row.played || !row.player_id || !game) continue
-    const p = totals.get(row.player_id) ?? { id: row.player_id, gp: 0, teamGames: 0, points: 0, eff: 0, defense: 0, stops: 0, attempts: 0 }
+    const p = totals.get(row.player_id) ?? { id: row.player_id, gp: 0, teamGames: 0, points: 0, assists: 0, rebounds: 0, eff: 0, defense: 0, stops: 0, attempts: 0 }
     const team = row.side === 'home' ? game.home_team_id : game.away_team_id
     p.teamGames = schedule.get(team)!
     p.gp++
     const points = row.points ?? 0
+    const assists = row.ast ?? 0
+    const rebounds = row.reb ?? 0
     const stops = (row.stl ?? 0) + (row.blk ?? 0)
     p.points += points
+    p.assists += assists
+    p.rebounds += rebounds
     p.stops += stops
     p.defense += 2 * stops + (row.dreb ?? 0)
-    p.eff += points + (row.reb ?? 0) + (row.ast ?? 0) + stops - (row.tov ?? 0)
+    p.eff += points + rebounds + assists + stops - (row.tov ?? 0)
       - ((row.fga ?? 0) - (row.fgm ?? 0)) - ((row.fta ?? 0) - (row.ftm ?? 0))
     // Scale weighted attempts by 25 so the 0.44 free-throw weight stays exact.
     p.attempts += 25 * (row.fga ?? 0) + 11 * (row.fta ?? 0)
@@ -45,5 +49,7 @@ export function seasonAwards(games: Game[], rows: PlayerGameStatsRow[]) {
     { title: 'Defensive Player', metric: 'Defensive score per game', rule: 'Each steal and block counts twice, plus one per defensive rebound. Ties favor more combined steals and blocks.', rows: rank(p => p.defense / p.gp, p => p.stops) },
     { title: 'Mythical Five', metric: 'EFF per game played', rule: 'Top five MVP ranks, including players tied for fifth.', rows: mvp.filter(p => p.rank <= 5) },
     { title: 'Most Efficient', metric: 'True shooting %', rule: 'Points divided by twice the weighted attempts (FGA + 0.44 × FTA). Requires four weighted attempts per appearance. Ties favor more weighted attempts.', rows: rank(p => 1250 * p.points / p.attempts, p => p.attempts, eligible.filter(p => p.attempts >= 100 * p.gp)) },
+    { title: 'Playmaker of the Season', metric: 'Assists per game', rule: 'Ties favor more total assists.', rows: rank(p => p.assists / p.gp, p => p.assists) },
+    { title: 'Rebounding King', metric: 'Rebounds per game', rule: 'Includes offensive and defensive rebounds. Ties favor more total rebounds.', rows: rank(p => p.rebounds / p.gp, p => p.rebounds) },
   ]
 }

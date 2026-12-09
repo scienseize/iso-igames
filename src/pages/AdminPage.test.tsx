@@ -153,11 +153,11 @@ test('a team and a player can be renamed in place', async () => {
   expect(screen.getByRole('button', { name: 'Add player' })).toBeTruthy()
 })
 
-test('organizer sees all five season awards automatically from final games', async () => {
+test('organizer sees all season awards automatically from final games', async () => {
   await renderAdmin()
   fireEvent.click(screen.getByRole('tab', { name: 'Season awards' }))
   await screen.findByRole('table', { name: 'Scoring Champion' })
-  for (const name of ['MVP', 'Defensive Player', 'Mythical Five', 'Most Efficient']) {
+  for (const name of ['MVP', 'Defensive Player', 'Mythical Five', 'Most Efficient', 'Playmaker of the Season', 'Rebounding King']) {
     expect(screen.getByRole('heading', { name })).toBeTruthy()
   }
   expect(screen.queryByRole('checkbox')).toBeNull()
