@@ -21,8 +21,7 @@ export function SeasonAwards({ games, players }: { games: GameWithTeams[]; playe
   }, [ds, finals, retry])
   const names = new Map(players.map(p => [p.id, p.name]))
   return <section className="panel panel-pad awards">
-    <h2 className="panel-title">Season awards</h2>
-    <p className="awards-note">Standings include all final games. Players qualify by appearing in at least 70% of their team’s completed games.</p>
+    <h2 className="sr-only">Season awards</h2>
     {finals.length === 0 && <p className="awards-note">No final games yet</p>}
     {finals.length > 0 && (result?.games !== finals ? <p className="awards-note" role="status">Loading standings…</p> :
       result.error ? <p className="awards-note" role="alert">{result.error} <button type="button" className="btn btn-sm btn-secondary" onClick={() => { setResult(undefined); setRetry(retry + 1) }}>Retry</button></p> :

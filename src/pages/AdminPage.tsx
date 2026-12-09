@@ -320,14 +320,17 @@ export function AdminPage() {
   return (
     <AppShell>
       <div className="page-header stage-enter">
-        <div>
-          <h1 className="page-title">{isOrganizer ? 'Admin' : 'Organizer sign-in'}</h1>
-          <p className="page-subtitle">
-            {isOrganizer
-              ? 'Schedule games, keep teams and rosters current, and check the season awards for the iAcademy intramurals'
-              : 'For ISO organizers who run games. Scores and stats are public on the Games and Players pages.'}
-          </p>
-        </div>
+        {isOrganizer ? (
+          // Organizers know where they are; the heading stays for screen readers only.
+          <h1 className="sr-only">Admin</h1>
+        ) : (
+          <div>
+            <h1 className="page-title">Organizer sign-in</h1>
+            <p className="page-subtitle">
+              For ISO organizers who run games. Scores and stats are public on the Games and Players pages.
+            </p>
+          </div>
+        )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {isOrganizer && user ? (
