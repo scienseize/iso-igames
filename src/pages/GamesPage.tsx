@@ -519,7 +519,7 @@ export function GamesPage() {
                       aria-expanded={drawerOpen}
                       onClick={() => setDrawerOpen((v) => !v)}
                     >
-                      {pastGames.length > 0 ? `Past games (${pastGames.length})` : `All games (${games.length})`}
+                      {pastGames.length > 0 ? `Past games · ${pastGames.length}` : `All games · ${games.length}`}
                       <span aria-hidden="true">{drawerOpen ? ' ↑' : ' ↓'}</span>
                     </button>
 

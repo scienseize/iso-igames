@@ -131,21 +131,22 @@ export function formatPlusMinus(val: number): string {
   return String(val)
 }
 
-export const EVENT_LABELS: Record<EventType, { short: string; verb: string; category: 'score' | 'miss' | 'stat' | 'foul' | 'timeout' }> = {
-  fg2_made: { short: '2PT MAKE', verb: 'made a 2-point field goal', category: 'score' },
-  fg2_miss: { short: '2PT MISS', verb: 'missed a 2-point shot', category: 'miss' },
-  fg3_made: { short: '3PT MAKE', verb: 'drained a 3-pointer', category: 'score' },
-  fg3_miss: { short: '3PT MISS', verb: 'missed a 3-point shot', category: 'miss' },
-  ft_made: { short: 'FT MAKE', verb: 'made a free throw', category: 'score' },
-  ft_miss: { short: 'FT MISS', verb: 'missed a free throw', category: 'miss' },
-  oreb: { short: 'OREB', verb: 'grabbed an offensive rebound', category: 'stat' },
-  dreb: { short: 'DREB', verb: 'secured a defensive rebound', category: 'stat' },
-  ast: { short: 'AST', verb: 'recorded an assist', category: 'stat' },
-  stl: { short: 'STL', verb: 'came up with a steal', category: 'stat' },
-  blk: { short: 'BLK', verb: 'blocked a shot', category: 'stat' },
-  tov: { short: 'TOV', verb: 'committed a turnover', category: 'foul' },
-  foul: { short: 'FOUL', verb: 'committed a personal foul', category: 'foul' },
-  timeout: { short: 'TIMEOUT', verb: 'called a team timeout', category: 'timeout' },
+// short: the uppercase label on scorer buttons; tag: the sentence-case label in play-by-play feeds.
+export const EVENT_LABELS: Record<EventType, { short: string; tag: string; verb: string; category: 'score' | 'miss' | 'stat' | 'foul' | 'timeout' }> = {
+  fg2_made: { short: '2PT MAKE', tag: '2PT make', verb: 'made a 2-point field goal', category: 'score' },
+  fg2_miss: { short: '2PT MISS', tag: '2PT miss', verb: 'missed a 2-point shot', category: 'miss' },
+  fg3_made: { short: '3PT MAKE', tag: '3PT make', verb: 'drained a 3-pointer', category: 'score' },
+  fg3_miss: { short: '3PT MISS', tag: '3PT miss', verb: 'missed a 3-point shot', category: 'miss' },
+  ft_made: { short: 'FT MAKE', tag: 'FT make', verb: 'made a free throw', category: 'score' },
+  ft_miss: { short: 'FT MISS', tag: 'FT miss', verb: 'missed a free throw', category: 'miss' },
+  oreb: { short: 'OREB', tag: 'Off. rebound', verb: 'grabbed an offensive rebound', category: 'stat' },
+  dreb: { short: 'DREB', tag: 'Def. rebound', verb: 'secured a defensive rebound', category: 'stat' },
+  ast: { short: 'AST', tag: 'Assist', verb: 'recorded an assist', category: 'stat' },
+  stl: { short: 'STL', tag: 'Steal', verb: 'came up with a steal', category: 'stat' },
+  blk: { short: 'BLK', tag: 'Block', verb: 'blocked a shot', category: 'stat' },
+  tov: { short: 'TOV', tag: 'Turnover', verb: 'committed a turnover', category: 'foul' },
+  foul: { short: 'FOUL', tag: 'Foul', verb: 'committed a personal foul', category: 'foul' },
+  timeout: { short: 'TIMEOUT', tag: 'Timeout', verb: 'called a team timeout', category: 'timeout' },
 }
 
 export function periodPointsMatrix(events: StatEvent[], maxPeriod: number): { home: Record<number, number>; away: Record<number, number>; periods: number[] } {

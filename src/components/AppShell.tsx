@@ -65,7 +65,7 @@ export function AppShell({ children, bleed = false }: { children: ReactNode; ble
             </button>
           ) : (
             <Link to="/admin" className="nav-account">
-              Sign in <span aria-hidden="true">↗</span>
+              Sign in
             </Link>
           )}
         </div>

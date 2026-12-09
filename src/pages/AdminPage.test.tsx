@@ -155,7 +155,7 @@ test('a team and a player can be renamed in place', async () => {
 
 test('organizer sees all five season awards automatically from final games', async () => {
   await renderAdmin()
-  fireEvent.click(screen.getByRole('tab', { name: 'Season Awards' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Season awards' }))
   await screen.findByRole('table', { name: 'Scoring Champion' })
   for (const name of ['MVP', 'Defensive Player', 'Mythical Five', 'Most Efficient']) {
     expect(screen.getByRole('heading', { name })).toBeTruthy()

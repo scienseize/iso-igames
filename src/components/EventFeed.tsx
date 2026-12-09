@@ -127,7 +127,7 @@ export function EventFeed({
                 </span>
 
                 <div>
-                  <span className={`event-tag ${meta.category}`}>{meta.short}</span>
+                  <span className={`event-tag event-tag--quiet ${meta.category}`}>{meta.tag}</span>
                   <span
                     className="team-swatch"
                     style={{

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { SeasonAwards } from './SeasonAwards'
 import { AppShell } from '../components/AppShell'
 import { StatusBadge } from '../components/StatusBadge'
-import { JerseyBadge, TeamBadge } from '../components/TeamBadge'
+import { TeamBadge } from '../components/TeamBadge'
 import { DEFAULT_FIBA_RULES, RULE_PRESETS } from '../data/rules'
 import type { GameRules, GameUpdate, GameWithTeams, PlayerRow, TeamRow } from '../data/types'
 import { useDataSource, useGames, useOrganizerAuth, usePlayers, useTeams } from '../state/hooks'
@@ -321,15 +321,15 @@ export function AdminPage() {
     <AppShell>
       <div className="page-header stage-enter">
         <div>
-          <h1 className="page-title">{isOrganizer ? 'iGames Administration' : 'Organizer sign-in'}</h1>
+          <h1 className="page-title">{isOrganizer ? 'Admin' : 'Organizer sign-in'}</h1>
           <p className="page-subtitle">
             {isOrganizer
-              ? `iAcademy annual intramurals organized by ISO · ${teams.length} teams, ${players.length} players, and ${games.length} fixtures.`
+              ? 'Schedule games, keep teams and rosters current, and check the season awards for the iAcademy intramurals'
               : 'For ISO organizers who run games. Scores and stats are public on the Games and Players pages.'}
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {isOrganizer && user ? (
             // Sign out lives in the header for organizers.
             <span className="section-meta">
@@ -349,18 +349,18 @@ export function AdminPage() {
       </div>
 
       {!user && (
-        <section className="panel panel-pad" style={{ marginBottom: 24 }}>
-          <p style={{ margin: '0 0 16px', fontSize: 'var(--t-small)', color: 'var(--p-muted)', maxWidth: '60ch' }}>
-            {ds.mode === 'mock'
-              ? 'In mock mode, enter any email to unlock organizer actions.'
-              : 'Sign in with your organizer email and password.'}
-          </p>
+        <section className="panel panel-pad" style={{ marginBottom: 24, maxWidth: 400 }}>
+          {ds.mode === 'mock' && (
+            <p style={{ margin: '0 0 16px', fontSize: 'var(--t-small)', color: 'var(--p-muted)' }}>
+              In mock mode, enter any email to unlock organizer actions
+            </p>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault()
               void handleSignIn(loginPassword)
             }}
-            style={{ display: 'grid', gap: 12, maxWidth: 360 }}
+            style={{ display: 'grid', gap: 16 }}
           >
             <div className="field">
               <label htmlFor="login-email">Organizer email</label>
@@ -441,7 +441,7 @@ export function AdminPage() {
       {isOrganizer && (
         <>
         <div style={{ marginBottom: 24 }}>
-          <div className="tabs" role="tablist" style={{ flexWrap: 'wrap' }}>
+          <div className="tabs" role="tablist" style={{ maxWidth: '100%', overflowX: 'auto' }}>
             <button
               type="button"
               role="tab"
@@ -449,7 +449,7 @@ export function AdminPage() {
               className={`tab-btn${tab === 'games' ? ' active' : ''}`}
               onClick={() => setTab('games')}
             >
-              Games ({games.length})
+              Games · {games.length}
             </button>
             <button
               type="button"
@@ -458,7 +458,7 @@ export function AdminPage() {
               className={`tab-btn${tab === 'teams' ? ' active' : ''}`}
               onClick={() => setTab('teams')}
             >
-              Teams ({teams.length})
+              Teams · {teams.length}
             </button>
             <button
               type="button"
@@ -467,11 +467,11 @@ export function AdminPage() {
               className={`tab-btn${tab === 'players' ? ' active' : ''}`}
               onClick={() => setTab('players')}
             >
-              Players ({players.length})
+              Players · {players.length}
             </button>
             <button type="button" role="tab" aria-selected={tab === 'awards'}
               className={`tab-btn${tab === 'awards' ? ' active' : ''}`} onClick={() => setTab('awards')}>
-              Season Awards
+              Season awards
             </button>
           </div>
         </div>
@@ -672,7 +672,7 @@ export function AdminPage() {
                       {games.map((g) => (
                         <tr key={g.id}>
                           <td>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                               <TeamBadge team={g.home_team} />
                               <span style={{ color: 'var(--p-muted)' }}>vs</span>
                               <TeamBadge team={g.away_team} />
@@ -685,7 +685,7 @@ export function AdminPage() {
                             {g.home_points} – {g.away_points}
                           </td>
                           <td>
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14 }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
                               <Link to={`/console/${g.id}`} className="link">
                                 Console
                               </Link>
@@ -842,7 +842,7 @@ export function AdminPage() {
                       disabled={!isOrganizer}
                     />
                   </div>
-                  <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {TEAM_SWATCHES.map((hex) => (
                       <button
                         key={hex}
@@ -851,9 +851,9 @@ export function AdminPage() {
                         onClick={() => setTeamColor(hex)}
                         disabled={!isOrganizer}
                         style={{
-                          width: 26,
-                          height: 26,
-                          borderRadius: 4,
+                          width: 28,
+                          height: 28,
+                          borderRadius: 2,
                           backgroundColor: hex,
                           border: teamColor === hex ? '2px solid var(--p-ink)' : '1px solid var(--p-line-strong)',
                           cursor: 'pointer',
@@ -1013,8 +1013,10 @@ export function AdminPage() {
                     {players.map((p) => (
                       <tr key={p.id}>
                         <td>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                            <JerseyBadge number={p.jersey_number} color={p.team?.color ?? '#262626'} />
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                            <span className="mono" style={{ minWidth: 32, color: 'var(--p-muted)' }}>
+                              {p.jersey_number !== null ? `#${p.jersey_number}` : '—'}
+                            </span>
                             <Link to={`/players/${p.id}`} style={{ fontWeight: 500 }}>
                               {p.name}
                             </Link>

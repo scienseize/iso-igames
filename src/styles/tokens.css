@@ -1,28 +1,28 @@
 /* ============================================================================
    DESIGN TOKENS — Broadcast Scoreboard System (iGames · iAcademy · ISO)
    Dials: VISUAL_DENSITY 8 (high) | DESIGN_VARIANCE 6 | MOTION_INTENSITY 4
-   Base: Deep charcoal-slate (#0f1217 / #161b22 / #1e2530 — zero pure #000)
+   Base: Warm gym-floor graphite (#151614 / #1c1d1a / #252622 — zero pure #000)
    Borders: Crisp 1px hairlines | Geometry: Razor 2px/3px | Shadows: None
    ============================================================================ */
 :root {
   color-scheme: dark;
 
-  /* Deep Charcoal / Slate Broadcast Base (no pure #000) */
-  --p-well: #0b0e13;
-  --p-bg: #0f1217;
-  --p-surface: #161b22;
-  --p-paper: #161b22;
-  --p-raised: #1e2530;
-  --p-hover: #242c39;
+  /* Warm graphite base, shared with the nav and the home hero (no pure #000) */
+  --p-well: #0f100e;
+  --p-bg: #151614;
+  --p-surface: #1c1d1a;
+  --p-paper: #1c1d1a;
+  --p-raised: #252622;
+  --p-hover: #2e2f2a;
 
   /* High-Contrast Broadcast Ink */
-  --p-ink: #f1f5f9;
-  --p-secondary: #cbd5e1;
-  --p-muted: #8b99ae;
+  --p-ink: #f3eee3;
+  --p-secondary: #d7d3c9;
+  --p-muted: #9d998e;
 
   /* Crisp 1px Hairlines */
-  --p-line: rgba(241, 245, 249, 0.12);
-  --p-line-strong: rgba(241, 245, 249, 0.24);
+  --p-line: rgba(243, 238, 227, 0.12);
+  --p-line-strong: rgba(243, 238, 227, 0.24);
 
   /* Brand Accent — iAcademy Game Changer Broadcast Blue */
   --p-accent: #0b6bcb;
@@ -33,17 +33,17 @@
   --p-action: #0b6bcb;
   --p-action-ink: #f8fafc;
 
-  /* Unified Inverse / Arena Aliases (same charcoal-slate system everywhere) */
-  --p-inv-bg: #0f1217;
-  --p-inv-surface: #161b22;
-  --p-inv-raised: #1e2530;
-  --p-inv-ink: #f1f5f9;
-  --p-inv-secondary: #cbd5e1;
-  --p-inv-muted: #8b99ae;
-  --p-inv-line: rgba(241, 245, 249, 0.12);
-  --p-inv-line-strong: rgba(241, 245, 249, 0.24);
+  /* Unified Inverse / Arena Aliases (same warm graphite system everywhere) */
+  --p-inv-bg: #151614;
+  --p-inv-surface: #1c1d1a;
+  --p-inv-raised: #252622;
+  --p-inv-ink: #f3eee3;
+  --p-inv-secondary: #d7d3c9;
+  --p-inv-muted: #9d998e;
+  --p-inv-line: rgba(243, 238, 227, 0.12);
+  --p-inv-line-strong: rgba(243, 238, 227, 0.24);
 
-  /* Broadcast Telemetry Signals (WCAG AA+ on charcoal-slate) */
+  /* Broadcast Telemetry Signals (WCAG AA+ on warm graphite) */
   --sig-live: #f43f5e;
   --sig-live-ink: #fda4af;
   --sig-live-soft: rgba(244, 63, 94, 0.16);

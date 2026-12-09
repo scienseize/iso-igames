@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { formatPct, formatPlusMinus } from '../data/rules'
 import type { RosterPlayer, Side, TeamRow } from '../data/types'
 import type { Line } from '../lib/stats'
-import { JerseyBadge, TeamBadge } from './TeamBadge'
+import { TeamBadge } from './TeamBadge'
 
 export function BoxScoreTable({
   team,
@@ -69,12 +69,11 @@ export function BoxScoreTable({
               title={isOnCourt ? 'Active on court' : 'On bench'}
               aria-label={isOnCourt ? 'On court' : 'Bench'}
             />
-            <JerseyBadge number={p.jersey_number} color={team.color} />
+            <span className="box-jersey mono">{p.jersey_number !== null ? `#${p.jersey_number}` : '—'}</span>
             <Link to={`/players/${p.id}`} className="box-player-link">
               {p.name}
             </Link>
-            {isOnCourt && <span className="on-court-tag">ON</span>}
-            {fouledOut && <span className="foul-out-badge">FO</span>}
+            {fouledOut && <span className="foul-out-badge">Fouled out</span>}
           </div>
         </td>
         <td className="box-pts-cell">{l?.points ?? 0}</td>
@@ -175,8 +174,8 @@ export function BoxScoreTable({
           <tbody>
             {players.length === 0 ? (
               <tr>
-                <td colSpan={17} style={{ textAlign: 'center', color: 'var(--p-muted)', padding: '20px' }}>
-                  No players assigned to this game roster.
+                <td colSpan={17} style={{ textAlign: 'center', color: 'var(--p-muted)', padding: '24px' }}>
+                  No players on this game's roster
                 </td>
               </tr>
             ) : (
