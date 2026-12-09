@@ -1046,7 +1046,8 @@
 /* Edit focuses the form's first field; keep it and the form title clear of the sticky header. */
 .admin-split .field > * { scroll-margin-top: calc(var(--nav-h) + 100px); }
 
-/* Season awards: each award is a title, its rule in muted text, then the standings. */
+/* Season awards: the winner and figure read first, then the rule, then the standings.
+   Blocks sit two across on wide screens; subgrid lines up their four rows side by side. */
 .awards-note {
   margin: 4px 0 0;
   max-width: 72ch;
@@ -1054,11 +1055,57 @@
   line-height: 1.5;
   color: var(--p-muted);
 }
-.awards-block { margin-top: 32px; }
-.awards-title { margin: 0; font-size: var(--t-h3); font-weight: 500; }
-.awards-block .table-wrap { margin-top: 12px; }
-.awards .data-table .awards-player { text-align: left; font-family: var(--font-text); }
+.awards-grid {
+  display: grid;
+  gap: 40px 32px;
+  margin-top: var(--s-6);
+}
+@media (min-width: 1100px) {
+  .awards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.awards-block {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  align-content: start;
+}
+.awards-title { margin: 0; font-size: var(--t-h3); font-weight: 500; color: var(--p-secondary); }
+.awards-leader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-4);
+  margin: var(--s-2) 0 0;
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--p-line);
+}
+.awards-leader-name { font-size: var(--t-h2); font-weight: 500; line-height: 1.25; color: var(--p-ink); }
+.awards-leader-figure {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-h2);
+  font-variant-numeric: tabular-nums;
+  color: var(--p-accent-text);
+}
+.awards-leader-figure small { font-family: var(--font-text); font-size: var(--t-label); color: var(--p-muted); }
+.awards-block .table-wrap { margin-top: var(--s-3); }
+.awards .data-table { table-layout: fixed; }
+.awards .awards-col-rank { width: 64px; }
+.awards .awards-col-gp { width: 56px; }
+.awards .awards-col-metric { width: 184px; }
+.awards .data-table .awards-player { text-align: left; font-family: var(--font-text); overflow: hidden; text-overflow: ellipsis; }
+.awards .data-table .awards-metric { white-space: normal; }
 .awards .data-table .awards-rank { color: var(--p-muted); }
+.awards .data-table abbr { text-decoration: none; }
+@media (max-width: 480px) {
+  .awards .awards-col-rank { width: 52px; }
+  .awards .awards-col-gp { width: 44px; }
+  .awards .awards-col-metric { width: 104px; }
+}
 
 .form-stack {
   display: flex;
