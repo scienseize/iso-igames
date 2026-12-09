@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { BoxScoreTable } from '../components/BoxScoreTable'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
@@ -9,9 +9,9 @@ import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
 import { isFieldGoalType } from '../data/courtSvg'
 import { formatPeriod, isTeamInBonus, teamFouls, timeoutsAllowance, timeoutsRemaining } from '../data/rules'
-import type { Side } from '../data/types'
+import type { GameWithTeams, Side } from '../data/types'
 import { formatGameClock, formatShotClock } from '../lib/clock'
-import { useBoardClock, useGame, useOrganizerAuth } from '../state/hooks'
+import { useBoardClock, useGame, useGames, useOrganizerAuth } from '../state/hooks'
 
 function FoulMeter({ fouls, bonusAt }: { fouls: number; bonusAt: number }) {
   const slots = Math.max(bonusAt, 4)
@@ -37,9 +37,19 @@ function TimeoutMeter({ remaining, total }: { remaining: number; total: number }
   )
 }
 
+function gameOptionLabel(g: GameWithTeams) {
+  const when = new Date(g.started_at ?? g.scheduled_at ?? g.created_at)
+    .toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const result = g.status === 'scheduled' ? 'vs' : `${g.home_points}–${g.away_points}`
+  const tag = g.status === 'live' ? ' · Live' : g.status === 'scheduled' ? ' · Upcoming' : ''
+  return `${when} · ${g.home_team.name} ${result} ${g.away_team.name}${tag}`
+}
+
 export function GameDetailPage() {
   const { isOrganizer } = useOrganizerAuth()
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const { games } = useGames()
   const { game, roster, events, box, teamTotals, onCourtHome, onCourtAway, loading, error } = useGame(id)
   const clock = useBoardClock(id, game)
   const [activeTab, setActiveTab] = useState<'box' | 'shots' | 'pbp'>('box')
@@ -102,9 +112,24 @@ export function GameDetailPage() {
   return (
     <AppShell>
       <div className="detail-utility-bar">
-        <Link to="/" className="link">
-          ← All games
-        </Link>
+        <div className="detail-game-pick">
+          <Link to="/" className="link">
+            ← All games
+          </Link>
+          {/* Every game, in the games list order, so any box score is one pick away. */}
+          <select
+            className="select"
+            aria-label="Box score for game"
+            value={game.id}
+            onChange={(e) => navigate(`/games/${e.target.value}`)}
+          >
+            {games.map((g) => (
+              <option key={g.id} value={g.id}>
+                {gameOptionLabel(g)}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="detail-ops-links">
           {isOrganizer && (
             <>
