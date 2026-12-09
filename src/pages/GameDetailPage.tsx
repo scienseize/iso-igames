@@ -137,7 +137,13 @@ export function GameDetailPage() {
               <div className="scorebug-team-id">
                 <h1 className="scorebug-team-name">{game.home_team.name}</h1>
                 <span className="scorebug-side-tag">
-                  Home {clock.possession === 'home' && <span className="scorebug-poss-chip">● POSS</span>}
+                  Home
+                  {clock.possession === 'home' && (
+                    <span className="scorebug-poss-chip">
+                      <span className="scorebug-poss-dot" aria-hidden="true" />
+                      Ball
+                    </span>
+                  )}
                 </span>
               </div>
               <div className="scorebug-score mono">{game.home_points}</div>
@@ -148,10 +154,10 @@ export function GameDetailPage() {
                 <span className="scorebug-stat-label">Fouls</span>
                 <span className="scorebug-foul-val mono">{homeFouls}</span>
                 <FoulMeter fouls={homeFouls} bonusAt={game.rules.team_foul_bonus} />
-                {homeBonus && <span className="bonus-tag">BONUS</span>}
+                {homeBonus && <span className="bonus-tag">Bonus</span>}
               </div>
               <div className="scorebug-stat-group">
-                <span className="scorebug-stat-label">TO</span>
+                <span className="scorebug-stat-label">Timeouts</span>
                 <TimeoutMeter remaining={homeToLeft} total={maxTo} />
               </div>
             </div>
@@ -189,18 +195,24 @@ export function GameDetailPage() {
               <div className="scorebug-team-id scorebug-team-id--away">
                 <div className="scorebug-team-name">{game.away_team.name}</div>
                 <span className="scorebug-side-tag">
-                  {clock.possession === 'away' && <span className="scorebug-poss-chip">POSS ●</span>} Away
+                  {clock.possession === 'away' && (
+                    <span className="scorebug-poss-chip">
+                      Ball
+                      <span className="scorebug-poss-dot" aria-hidden="true" />
+                    </span>
+                  )}
+                  Away
                 </span>
               </div>
             </div>
 
             <div className="scorebug-telemetry scorebug-telemetry--away">
               <div className="scorebug-stat-group">
-                <span className="scorebug-stat-label">TO</span>
+                <span className="scorebug-stat-label">Timeouts</span>
                 <TimeoutMeter remaining={awayToLeft} total={maxTo} />
               </div>
               <div className="scorebug-stat-group">
-                {awayBonus && <span className="bonus-tag">BONUS</span>}
+                {awayBonus && <span className="bonus-tag">Bonus</span>}
                 <FoulMeter fouls={awayFouls} bonusAt={game.rules.team_foul_bonus} />
                 <span className="scorebug-foul-val mono">{awayFouls}</span>
                 <span className="scorebug-stat-label">Fouls</span>
@@ -215,7 +227,7 @@ export function GameDetailPage() {
 
       <div className="game-detail-stack">
         <div className="box-controls-bar">
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
             <div className="tabs" role="tablist" aria-label="Game data view">
               <button
                 type="button"
@@ -233,7 +245,7 @@ export function GameDetailPage() {
                 className={`tab-btn${activeTab === 'shots' ? ' active' : ''}`}
                 onClick={() => setActiveTab('shots')}
               >
-                Shot chart ({events.filter((e) => !e.voided && isFieldGoalType(e.type)).length})
+                Shot chart · {events.filter((e) => !e.voided && isFieldGoalType(e.type)).length}
               </button>
               <button
                 type="button"
@@ -242,7 +254,7 @@ export function GameDetailPage() {
                 className={`tab-btn${activeTab === 'pbp' ? ' active' : ''}`}
                 onClick={() => setActiveTab('pbp')}
               >
-                Play-by-play ({events.filter((e) => !e.voided).length})
+                Play-by-play · {events.filter((e) => !e.voided).length}
               </button>
             </div>
 
@@ -279,10 +291,12 @@ export function GameDetailPage() {
             )}
           </div>
 
-          <span className="section-meta">
-            <span className="on-court-dot" aria-hidden="true" />
-            Active five pinned at top · Foul-out at {game.rules.foul_out} PF
-          </span>
+          {activeTab === 'box' && (
+            <span className="section-meta">
+              <span className="on-court-dot" aria-hidden="true" />
+              On court listed first · Foul-out at {game.rules.foul_out} PF
+            </span>
+          )}
         </div>
 
         {activeTab === 'box' ? (
