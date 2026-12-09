@@ -36,15 +36,14 @@ export function SeasonAwards({ games, players }: { games: GameWithTeams[]; playe
             <span className="awards-leader-name">{winners.map(p => names.get(p.id) ?? p.id).join(', ')}</span>
             {!five && <span className="awards-leader-figure">{winners[0].score.toFixed(2)}<small>{award.metric}</small></span>}
           </p>}
-          <p className="awards-note">{award.rule}</p>
-          {award.rows.length > 0 ? <div className="table-wrap">
-            {/* Two decimals, so a tie-break by the rule above never looks like two equal scores. */}
+          {award.rows.length > 0 && <div className="table-wrap">
+            {/* Two decimals, so a tie-break never looks like two equal scores. */}
             <table className="data-table" aria-label={award.title}>
               <colgroup><col className="awards-col-rank" /><col /><col className="awards-col-gp" /><col className="awards-col-metric" /></colgroup>
               <thead><tr><th>Rank</th><th className="awards-player">Player</th><th><abbr title="Games played">GP</abbr></th><th className="awards-metric">{award.metric}</th></tr></thead>
               <tbody>{award.rows.map(p => <tr key={p.id}><td className="awards-rank">{p.rank}</td><td className="awards-player">{names.get(p.id) ?? p.id}</td><td>{p.gp}</td><td>{p.score.toFixed(2)}</td></tr>)}</tbody>
             </table>
-          </div> : <div />}
+          </div>}
         </section>
       })}</div>)}
   </section>
