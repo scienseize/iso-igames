@@ -788,8 +788,14 @@ a,
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 440px) {
   .top-nav-inner { width: calc(100% - 20px); gap: 4px; }
   .brand-crest { display: none; }
   .nav-link, .nav-account { padding-inline: 8px; }
+}
+
+/* Three guest links and Sign in only fit beside the crest, not the wordmark. */
+@media (max-width: 359px) {
+  .brand-crest { display: block; }
+  .brand-wordmark { display: none; }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   COURT_SVG_H,
   COURT_SVG_W,
@@ -6,113 +6,12 @@ import {
   FIBA_FT_LINE_Y,
   isFieldGoalType,
 } from '../data/courtSvg'
-import type { FlowPoint, QuarterSummary } from '../data/gameStory'
+import type { FlowPoint } from '../data/gameStory'
 import { EVENT_LABELS, formatPeriod } from '../data/rules'
 import type { GameEventRow, GameWithTeams, RosterPlayer, Side } from '../data/types'
 import { formatGameClock } from '../lib/clock'
 import { shotDistance } from '../lib/court'
 import { FibaCourtLines } from './FibaHalfCourt'
-
-/* ============================================================================
-   0. Frame-0 Quarter-Progression Intro Curtain (mounts immediately, skippable)
-   ============================================================================ */
-export function StoryIntroCurtain({
-  ready,
-  quarters,
-  isLive,
-  isFinal,
-  homeName,
-  awayName,
-  onRevealStart,
-  onDone,
-}: {
-  ready: boolean
-  quarters: QuarterSummary[]
-  isLive: boolean
-  isFinal: boolean
-  homeName: string
-  awayName: string
-  onRevealStart?: () => void
-  onDone: () => void
-}) {
-  const steps = useMemo(() => {
-    if (!ready) {
-      return [{ label: 'iACADEMY · Organized by ISO', score: 'iGames' }]
-    }
-    const list = quarters.map((q, idx) => {
-      const isLast = idx === quarters.length - 1
-      const label =
-        isLast && isFinal
-          ? 'Final'
-          : isLast && isLive
-            ? `${q.label} · Live now`
-            : q.ordinal
-      const score = `${q.cumHome}–${q.cumAway}`
-      return { label, score }
-    })
-    return list.length > 0 ? list : [{ label: 'iGames', score: 'Tip-off' }]
-  }, [ready, quarters, isLive, isFinal])
-
-  const [stepIdx, setStepIdx] = useState(0)
-  const [exiting, setExiting] = useState(false)
-
-  useEffect(() => {
-    if (!ready) return
-    const stepMs = Math.max(240, Math.min(340, Math.round(1020 / Math.max(1, steps.length))))
-    const timers: number[] = []
-
-    for (let i = 1; i < steps.length; i++) {
-      timers.push(window.setTimeout(() => setStepIdx(i), i * stepMs))
-    }
-    const exitAt = steps.length * stepMs + 240
-    timers.push(
-      window.setTimeout(() => {
-        setExiting(true)
-        onRevealStart?.()
-      }, exitAt),
-    )
-    timers.push(window.setTimeout(() => onDone(), exitAt + 480))
-
-    return () => {
-      timers.forEach((id) => window.clearTimeout(id))
-    }
-  }, [ready, steps.length, onDone, onRevealStart])
-
-  const current = steps[Math.min(stepIdx, steps.length - 1)]
-
-  return (
-    <div
-      className={`story-curtain${exiting ? ' exiting' : ''}`}
-      role="status"
-      aria-label="Opening game progression"
-      onClick={() => {
-        onRevealStart?.()
-        onDone()
-      }}
-    >
-      <div className="story-curtain-meta mono">
-        {ready && homeName && awayName
-          ? `${homeName} vs ${awayName}`
-          : 'Intramural basketball'}
-      </div>
-      <div key={`${ready ? 'r' : 'w'}-${stepIdx}`} className="story-curtain-step">
-        <span className="story-curtain-label mono">{current.label}</span>
-        <span className="story-curtain-num">{current.score}</span>
-      </div>
-      <button
-        type="button"
-        className="story-curtain-skip mono"
-        onClick={(e) => {
-          e.stopPropagation()
-          onRevealStart?.()
-          onDone()
-        }}
-      >
-        Skip intro
-      </button>
-    </div>
-  )
-}
 
 /* ============================================================================
    1. Scroll hint

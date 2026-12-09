@@ -55,7 +55,6 @@ async function renderPhone(gameId: string, reducedMotion = false) {
   )
   await act(async () => {})
   const nav = screen.getByRole('navigation', { name: 'Jump to quarter' })
-  if (!reducedMotion) fireEvent.click(screen.getByRole('button', { name: 'Skip intro' }))
 
   return {
     ...view,

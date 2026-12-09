@@ -11,7 +11,6 @@ import {
   MomentumFlowChart,
   QuarterShotCourtSvg,
   ScrollStamp,
-  StoryIntroCurtain,
 } from '../components/GameStoryVisuals'
 import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
@@ -91,11 +90,6 @@ export function GamesPage() {
   const clock = useBoardClock(activeGameId, game)
 
   // Discrete UI state (never continuous scroll values)
-  const [dismissedCurtainForId, setDismissedCurtainForId] = useState<string | null>(() =>
-    prefersReducedMotion() ? '__all__' : null,
-  )
-  const [curtainCycle, setCurtainCycle] = useState(0)
-  const [heroEntered, setHeroEntered] = useState(() => prefersReducedMotion())
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -132,20 +126,6 @@ export function GamesPage() {
   )
 
   const isInitialLoading = gamesLoading || (Boolean(activeGameId) && bundleLoading && !game)
-  const hasContent = Boolean(game && story && !gamesError && !bundleError)
-  const showCurtain =
-    dismissedCurtainForId !== '__all__' &&
-    (isInitialLoading || (hasContent && dismissedCurtainForId !== game?.id))
-
-  const handleCurtainRevealStart = useCallback(() => {
-    setHeroEntered(true)
-  }, [])
-
-  const handleCurtainDone = useCallback(() => {
-    setHeroEntered(true)
-    setDismissedCurtainForId(game?.id ?? '__all__')
-  }, [game])
-
   const selectGame = useCallback(
     (nextId: string) => {
       if (defaultGame && nextId === defaultGame.id) {
@@ -160,24 +140,19 @@ export function GamesPage() {
       lastScrollQRef.current = null
       setSideFilter('both')
       setHoveredFinaleId(null)
-      if (!prefersReducedMotion()) {
-        setCurtainCycle((c) => c + 1)
-        setHeroEntered(false)
-        setDismissedCurtainForId(null)
-      }
       window.scrollTo({ top: 0, behavior: 'auto' })
     },
     [defaultGame, setSearchParams],
   )
 
   useGSAP(() => {
-    if (!heroEntered || !heroRef.current || !window.matchMedia) return
+    if (!heroRef.current || !window.matchMedia) return
     const media = gsap.matchMedia(heroRef)
     media.add('(prefers-reduced-motion: no-preference)', () => {
       gsap.from('.matchup-team', { y: 24, opacity: 0, stagger: 0.1, duration: 0.65, ease: 'power3.out' })
     })
     return () => media.revert()
-  }, { scope: heroRef, dependencies: [heroEntered, game?.id], revertOnUpdate: true })
+  }, { scope: heroRef, dependencies: [game?.id], revertOnUpdate: true })
 
   const jumpToQuarter = useCallback(
     (idx: number) => {
@@ -427,27 +402,11 @@ export function GamesPage() {
 
   return (
     <AppShell bleed>
-      {showCurtain && (
-        <StoryIntroCurtain
-          key={curtainCycle}
-          ready={hasContent}
-          quarters={story?.quarters ?? []}
-          isLive={Boolean(isLive)}
-          isFinal={Boolean(isFinal)}
-          homeName={game?.home_team.name ?? ''}
-          awayName={game?.away_team.name ?? ''}
-          onRevealStart={handleCurtainRevealStart}
-          onDone={handleCurtainDone}
-        />
-      )}
-
       {isInitialLoading || !game || !story || !activeQuarter ? (
         <div className="story-loading-canvas" aria-busy="true" aria-label="Loading live game">
-          {!showCurtain && (
-            <div className="wrap" style={{ paddingBlock: 32 }}>
-              <LoadingBlocks rows={5} />
-            </div>
-          )}
+          <div className="wrap" style={{ paddingBlock: 32 }}>
+            <LoadingBlocks rows={5} />
+          </div>
         </div>
       ) : (
         <>
