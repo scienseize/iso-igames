@@ -1,0 +1,8 @@
+{
+  "defaultThreadEnvMode": "worktree",
+  "scripts": [
+    { "name": "Setup", "command": "bash scripts/setup.sh", "runOnWorktreeCreate": true, "async": false },
+    { "name": "Dev", "command": "npm run dev", "previewUrl": "http://localhost:3000", "autoOpenPreview": true, "stopOnSettle": true },
+    { "name": "Check", "command": "npm run check" }
+  ]
+}

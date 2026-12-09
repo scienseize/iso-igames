@@ -69,7 +69,7 @@ npm run test:game     # plays whole games in Chrome: console, board and phones (
 Put the values that `db:start` prints into `.env.local`, using `.env.example` as the template. `.env.local` is gitignored.
 
 **Verification gate:** run `npm run typecheck && npm run lint && npm test`. If you changed the schema, also run `npm run db:reset`.
-
+Fresh worktree: run scripts/setup.sh first. Edit only AGENTS.md
 ## Invariants
 
 - **Stats are an event log.** Each stat is one row in `game_events`, and an undo sets `voided = true`. Never store totals.

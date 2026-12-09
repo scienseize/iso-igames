@@ -13,7 +13,6 @@ function renderPicker(disabled = false) {
   render(
     <ShotLocationPicker
       armedPoint={null}
-      pendingType={null}
       recentShots={[]}
       disabled={disabled}
       onPickPoint={onPickPoint}
