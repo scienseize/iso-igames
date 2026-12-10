@@ -351,7 +351,6 @@ No coverage tool is installed, so this is based on what the tests import and do.
 ### Docs that are out of date
 
 - `AGENTS.md:24` calls the pages stubs. They are fully built pages now, and its folder list omits `pages`, `components`, `state`, `data` and `styles`.
-- `AGENTS.md:37` describes one seeded game with two teams. `supabase/seed.sql` now has two games and four teams.
 - `AGENTS.md:80`, `README.md:11` and `PRODUCT.md:43` say phones write through two RPCs. They also use `set_lineup` (`src/data/supabaseSource.ts:412`).
 - A comment in `supabase/migrations/20261129000000_init.sql:13` says sign-up is open. Local config turns it off (`supabase/config.jsonc:206`).
 

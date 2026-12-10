@@ -7338,3 +7338,107 @@
     flex: none;
   }
 }
+
+/* Player cutouts (src/lib/photos.ts). Each photo ends at the waist, so the whole cutout stands on a
+   card's top border as if behind it. The space above the cards is there whether or not anyone has one. */
+:root {
+  --peek-h: 150px;
+}
+
+.standout-card,
+.players-cat {
+  position: relative;
+  --peek-edge: 1px; /* the card's top border: the figure stands on it, not over it */
+}
+
+.standout-card {
+  --peek-edge: 3px;
+}
+
+.player-peek {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% + var(--peek-edge));
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  width: var(--peek-h);
+  height: var(--peek-h);
+  pointer-events: none;
+}
+
+.player-peek img,
+.player-hero-figure {
+  display: block;
+  height: 100%;
+  width: auto;
+  opacity: 0.85;
+  filter: grayscale(1) brightness(1.25) contrast(1.1);
+}
+
+/* Top performer cards change width a lot, so the figure is sized from the card: a square 44% of
+   its width, figure at the bottom right. The grid reserves the same height. */
+.standout-card .player-peek {
+  right: 6%;
+  width: 44%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.standouts-grid {
+  padding-top: calc((100% - 32px) / 3 * 0.44); /* three cards, two 16px gaps */
+}
+
+@media (max-width: 960px) {
+  .standouts-grid {
+    padding-top: 44%; /* one card wide */
+  }
+}
+
+.players-leaders-grid {
+  margin-top: var(--peek-h);
+  row-gap: calc(var(--peek-h) + 12px); /* stacked columns: room for the next one's cutout */
+}
+
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) {
+  .standouts-grid {
+    gap: 42vw; /* cards stack in a column here, not a deck */
+  }
+}
+
+/* Profile: the figure stands on the header's bottom rule, between the name and the splits. */
+.player-hero-figure {
+  height: 200px;
+  margin-left: auto;
+  margin-bottom: calc(-1 * var(--s-4)); /* through the header's bottom padding, onto its rule */
+}
+
+@media (max-width: 640px) {
+  .player-hero-figure {
+    height: 150px;
+  }
+}
+
+/* Phone deck: a covered card's cutout would stand over the card on top, so it fades while the next
+   card lands. The JS fallback sets --peek-op; scroll-driven browsers fade it on the deal's own ranges. */
+.player-peek {
+  opacity: var(--peek-op, 1);
+}
+
+@supports (animation-timeline: view()) {
+  @media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+    .standout-wave--0 .player-peek,
+    .standout-wave--1 .player-peek {
+      animation: peekCovered linear both;
+      animation-timeline: --standouts;
+    }
+    .standout-wave--0 .player-peek { animation-range: contain 28% contain 54%; }
+    .standout-wave--1 .player-peek { animation-range: contain 40% contain 66%; }
+  }
+}
+
+@keyframes peekCovered {
+  to {
+    opacity: 0;
+  }
+}

@@ -25,6 +25,7 @@ import { PeriodScoreTable } from '../components/PeriodScoreTable'
 import { StatusBadge } from '../components/StatusBadge'
 import { JerseyBadge, TeamBadge } from '../components/TeamBadge'
 import { computeGameStory, type QuarterSummary } from '../data/gameStory'
+import { playerPhoto } from '../lib/photos'
 import {
   formatPct,
   formatPeriod,
@@ -720,10 +721,13 @@ export function GamesPage() {
               if (m.isCompact) {
                 card.style.opacity = c > 0.005 ? '1' : '0'
                 card.style.transform = `translate3d(0, ${((1 - c) * mobileRise).toFixed(1)}px, 0) rotate(${tilt}deg)`
+                // A covered card's cutout would stand over the card on top: fade it as the next one lands.
+                card.style.setProperty('--peek-op', (1 - (cardProgress[i + 1] ?? 0)).toFixed(3))
               } else {
                 const offset = STANDOUT_OFFSETS[i] ?? 96
                 card.style.opacity = c.toFixed(3)
                 card.style.transform = `translate3d(0, ${((1 - c) * offset).toFixed(1)}px, 0) rotate(${(tilt * (1 - c)).toFixed(2)}deg) scale(${(0.9 + c * 0.1).toFixed(4)})`
+                card.style.setProperty('--peek-op', '1')
               }
             }
           }
@@ -737,6 +741,7 @@ export function GamesPage() {
             if (!card) continue
             card.style.opacity = '1'
             card.style.transform = 'none'
+            card.style.setProperty('--peek-op', '1')
           }
         }
       }
@@ -1180,7 +1185,9 @@ export function GamesPage() {
                       </header>
 
                       <div className="standouts-grid standouts-parallax-grid">
-                        {story.standouts.map((s, idx) => (
+                        {story.standouts.map((s, idx) => {
+                          const photo = playerPhoto(s.player.name)
+                          return (
                           <article
                             key={s.player.id}
                             ref={(el) => {
@@ -1189,6 +1196,7 @@ export function GamesPage() {
                             className={`standout-card standout-wave standout-wave--${idx}`}
                             style={{ '--team-color': s.teamColor } as React.CSSProperties}
                           >
+                            {photo && <span className="player-peek" aria-hidden="true"><img src={photo} alt="" /></span>}
                             <div className="standout-card-top">
                               <span className="story-eyebrow mono">{s.roleLabel}</span>
                               <span className="standout-team mono">{s.teamName}</span>
@@ -1243,7 +1251,8 @@ export function GamesPage() {
                               </div>
                             </div>
                           </article>
-                        ))}
+                          )
+                        })}
                       </div>
                     </div>
                   </div>

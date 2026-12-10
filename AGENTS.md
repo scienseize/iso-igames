@@ -35,7 +35,7 @@ src/
 supabase/
   config.jsonc         local stack config (auth site_url is http://127.0.0.1:3000)
   migrations/          SQL migrations: schema, RLS, RPCs, views
-  seed.sql             local dev data: 2 teams with 8 players each, plus 1 game with rosters
+  seed.sql             local dev data: the 2 real Pythons vs Stallions games of 2026-12-09, copied from the hosted project
 ```
 
 **Routes:**

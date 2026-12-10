@@ -4,7 +4,8 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(28);
 
-\set g '\'00000000-0000-0000-0000-000000000001\''
+-- The first seeded Pythons–Stallions game (final; reopened here, and its events cleared, until the rollback).
+\set g '\'c5bd49ca-f8df-4a19-8c4c-ae7c34aecc2c\''
 
 -- Arrange as postgres: known PIN for home, game live. Clear what local use has added (rolled back below).
 delete from game_events where game_id = :g;
