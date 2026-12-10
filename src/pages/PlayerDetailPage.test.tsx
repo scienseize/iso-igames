@@ -60,7 +60,9 @@ test('renders team-specific jersey banners for Pythons, Stallions, and default f
   expect(stHero.querySelector('.player-banner-bignum')?.textContent).toBe('7')
   expect(stHero.querySelector('.player-banner-wordmark')).toBeNull()
   expect(stHero.querySelector('.player-banner-kicker')).toBeNull()
-  expect(stHero.querySelector('.player-banner-trim-top')).toBeTruthy()
+  expect(stHero.querySelector('.player-banner-trim-top')).toBeNull()
+  expect(stHero.querySelector('.player-banner-rail')).toBeNull()
+  expect(stHero.querySelector('.player-banner-hem-bar')).toBeNull()
   cleanup()
 
   await renderPlayer(store, defaultPlayer.id)

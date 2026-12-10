@@ -72,94 +72,80 @@ export function PlayerDetailPage() {
           <div className="player-banner-scrim" />
 
           {bannerTheme === 'pythons' && (
-            <>
-              <svg className="player-banner-svg" viewBox="0 0 960 200" preserveAspectRatio="xMidYMid slice">
-                <line x1="486" y1="0" x2="416" y2="200" stroke="rgba(216, 192, 255, 0.18)" strokeWidth="1" />
-                {jerseyWatermark && (
-                  <text
-                    x={photo ? 690 : 620}
-                    y="176"
-                    textAnchor="middle"
-                    className="player-banner-bignum"
-                  >
-                    {jerseyWatermark}
-                  </text>
-                )}
-              </svg>
-              <div className="player-banner-trim-top" />
-              <div className="player-banner-rail" />
-            </>
+            <svg className="player-banner-svg" viewBox="0 0 960 200" preserveAspectRatio="xMidYMid slice">
+              <line x1="486" y1="0" x2="416" y2="200" stroke="rgba(216, 192, 255, 0.18)" strokeWidth="1" />
+              {jerseyWatermark && (
+                <text
+                  x={photo ? 690 : 620}
+                  y="176"
+                  textAnchor="middle"
+                  className="player-banner-bignum"
+                >
+                  {jerseyWatermark}
+                </text>
+              )}
+            </svg>
           )}
 
           {bannerTheme === 'stallions' && (
-            <>
-              <svg className="player-banner-svg" viewBox="0 0 960 200" preserveAspectRatio="xMidYMid slice">
-                <defs>
-                  <linearGradient id="stallion-streak-fade" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#e2e8f0" stopOpacity="0" />
-                    <stop offset="28%" stopColor="#e2e8f0" stopOpacity="0.2" />
-                    <stop offset="76%" stopColor="#e2e8f0" stopOpacity="0.12" />
-                    <stop offset="100%" stopColor="#e2e8f0" stopOpacity="0" />
-                  </linearGradient>
-                  <pattern id="stallion-speed-grain" width="120" height="8" patternUnits="userSpaceOnUse">
-                    <rect width="120" height="1.5" y="0" fill="rgba(226, 232, 240, 0.16)" />
-                    <rect width="84" height="1" y="4.5" x="18" fill="rgba(226, 232, 240, 0.09)" />
-                  </pattern>
-                  <linearGradient id="stallion-grain-mask-grad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#000" stopOpacity="0" />
-                    <stop offset="32%" stopColor="#fff" stopOpacity="0.24" />
-                    <stop offset="100%" stopColor="#fff" stopOpacity="1" />
-                  </linearGradient>
-                  <mask id="stallion-grain-mask">
-                    <rect width="960" height="200" fill="url(#stallion-grain-mask-grad)" />
-                  </mask>
-                </defs>
-                {/* Bottom-up horizontal speed-line sublimation texture mirroring Pythons' bottom-up scale fade */}
-                <rect width="960" height="200" fill="url(#stallion-speed-grain)" mask="url(#stallion-grain-mask)" />
-                <g fill="url(#stallion-streak-fade)">
-                  <rect x="110" y="64" width="700" height="1.4" />
-                  <rect x="180" y="96" width="660" height="2" />
-                  <rect x="90" y="128" width="760" height="1.6" />
-                  <rect x="150" y="156" width="710" height="2.4" />
-                  <rect x="120" y="178" width="730" height="1.4" />
-                </g>
-                <line x1="486" y1="0" x2="416" y2="200" stroke="rgba(226, 232, 240, 0.18)" strokeWidth="1" />
-                {jerseyWatermark && (
-                  <text
-                    x={photo ? 690 : 620}
-                    y="176"
-                    textAnchor="middle"
-                    className="player-banner-bignum"
-                  >
-                    {jerseyWatermark}
-                  </text>
-                )}
-                <polygon points="0,196 0,166 20,196" fill="rgba(226, 232, 240, 0.34)" />
-                <polygon points="960,196 960,166 940,196" fill="rgba(226, 232, 240, 0.34)" />
-              </svg>
-              <div className="player-banner-trim-top" />
-              <div className="player-banner-hem-bar" />
-              <div className="player-banner-rail" />
-            </>
+            <svg className="player-banner-svg" viewBox="0 0 960 200" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="stallion-streak-fade" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#e2e8f0" stopOpacity="0" />
+                  <stop offset="28%" stopColor="#e2e8f0" stopOpacity="0.2" />
+                  <stop offset="76%" stopColor="#e2e8f0" stopOpacity="0.12" />
+                  <stop offset="100%" stopColor="#e2e8f0" stopOpacity="0" />
+                </linearGradient>
+                <pattern id="stallion-speed-grain" width="120" height="8" patternUnits="userSpaceOnUse">
+                  <rect width="120" height="1.5" y="0" fill="rgba(226, 232, 240, 0.16)" />
+                  <rect width="84" height="1" y="4.5" x="18" fill="rgba(226, 232, 240, 0.09)" />
+                </pattern>
+                <linearGradient id="stallion-grain-mask-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#000" stopOpacity="0" />
+                  <stop offset="32%" stopColor="#fff" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#fff" stopOpacity="1" />
+                </linearGradient>
+                <mask id="stallion-grain-mask">
+                  <rect width="960" height="200" fill="url(#stallion-grain-mask-grad)" />
+                </mask>
+              </defs>
+              {/* Bottom-up horizontal speed-line sublimation texture mirroring Pythons' bottom-up scale fade */}
+              <rect width="960" height="200" fill="url(#stallion-speed-grain)" mask="url(#stallion-grain-mask)" />
+              <g fill="url(#stallion-streak-fade)">
+                <rect x="110" y="64" width="700" height="1.4" />
+                <rect x="180" y="96" width="660" height="2" />
+                <rect x="90" y="128" width="760" height="1.6" />
+                <rect x="150" y="156" width="710" height="2.4" />
+                <rect x="120" y="178" width="730" height="1.4" />
+              </g>
+              <line x1="486" y1="0" x2="416" y2="200" stroke="rgba(226, 232, 240, 0.18)" strokeWidth="1" />
+              {jerseyWatermark && (
+                <text
+                  x={photo ? 690 : 620}
+                  y="176"
+                  textAnchor="middle"
+                  className="player-banner-bignum"
+                >
+                  {jerseyWatermark}
+                </text>
+              )}
+            </svg>
           )}
 
           {bannerTheme === 'default' && (
-            <>
-              <svg className="player-banner-svg" viewBox="0 0 960 200" preserveAspectRatio="xMidYMid slice">
-                <line x1="486" y1="0" x2="416" y2="200" stroke="rgba(226, 234, 244, 0.12)" strokeWidth="1" />
-                {jerseyWatermark && (
-                  <text
-                    x={photo ? 690 : 620}
-                    y="176"
-                    textAnchor="middle"
-                    className="player-banner-bignum"
-                  >
-                    {jerseyWatermark}
-                  </text>
-                )}
-              </svg>
-              <div className="player-banner-rail" />
-            </>
+            <svg className="player-banner-svg" viewBox="0 0 960 200" preserveAspectRatio="xMidYMid slice">
+              <line x1="486" y1="0" x2="416" y2="200" stroke="rgba(226, 234, 244, 0.12)" strokeWidth="1" />
+              {jerseyWatermark && (
+                <text
+                  x={photo ? 690 : 620}
+                  y="176"
+                  textAnchor="middle"
+                  className="player-banner-bignum"
+                >
+                  {jerseyWatermark}
+                </text>
+              )}
+            </svg>
           )}
         </div>
 
