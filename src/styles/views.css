@@ -7373,7 +7373,10 @@
   height: 100%;
   width: auto;
   opacity: 0.85;
-  filter: grayscale(1) brightness(1.25) contrast(1.1);
+  /* The outline comes after grayscale so it keeps its color. Four 2px shadows trace the silhouette. */
+  filter: grayscale(1) brightness(1.25) contrast(1.1)
+    drop-shadow(2px 0 0 var(--p-accent-text)) drop-shadow(-2px 0 0 var(--p-accent-text))
+    drop-shadow(0 2px 0 var(--p-accent-text)) drop-shadow(0 -2px 0 var(--p-accent-text));
 }
 
 /* Top performer cards change width a lot, so the figure is sized from the card: a square 44% of
