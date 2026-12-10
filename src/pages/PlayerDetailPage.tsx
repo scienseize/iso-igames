@@ -5,6 +5,7 @@ import { ShotMap } from '../components/GameStoryVisuals'
 import { StatusBadge } from '../components/StatusBadge'
 import { TeamBadge } from '../components/TeamBadge'
 import { contrastInkForColor } from '../lib/color'
+import { playerPhoto } from '../lib/photos'
 import { formatMinutes, formatPct, formatPlusMinus } from '../data/rules'
 import { usePlayerDetail } from '../state/hooks'
 
@@ -38,6 +39,7 @@ export function PlayerDetailPage() {
 
   const c = player.career
   const entryOf = (gameId: string) => gameLog.find((entry) => entry.game.id === gameId)
+  const photo = playerPhoto(player.name)
 
   return (
     <AppShell>
@@ -73,6 +75,8 @@ export function PlayerDetailPage() {
             </div>
           </div>
         </div>
+
+        {photo && <img src={photo} alt="" aria-hidden="true" className="player-hero-figure" />}
 
         <div className="player-splits mono">
           <div className="player-split-item">

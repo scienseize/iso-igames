@@ -4,6 +4,7 @@ import { AppShell } from '../components/AppShell'
 import { EmptyState, LoadingBlocks } from '../components/EmptyState'
 import { formatPct, formatPlusMinus } from '../data/rules'
 import type { PlayerWithCareer } from '../data/types'
+import { playerPhoto } from '../lib/photos'
 import { byStat, rankPlayers, type SortKey } from '../lib/ranks'
 import { usePlayers, useTeams } from '../state/hooks'
 
@@ -77,8 +78,11 @@ export function PlayersPage() {
                 League leaders
               </h2>
               <div className="players-leaders-grid">
-                {leaders.map(({ key, title, unit, fmt, top: [first, ...rest] }) => (
+                {leaders.map(({ key, title, unit, fmt, top: [first, ...rest] }) => {
+                  const photo = playerPhoto(first.name)
+                  return (
                   <article key={key} className="players-cat">
+                    {photo && <span className="player-peek" aria-hidden="true"><img src={photo} alt="" /></span>}
                     <h3 className="players-cat-title">
                       {title} <span>{unit}</span>
                     </h3>
@@ -111,7 +115,8 @@ export function PlayersPage() {
                       </ol>
                     )}
                   </article>
-                ))}
+                  )
+                })}
               </div>
             </section>
           )}
