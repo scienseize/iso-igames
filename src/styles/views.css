@@ -1089,11 +1089,9 @@
   gap: var(--s-4);
 }
 
-/* Pythons banner: obsidian-to-royal-violet snakeskin + double collar piping */
+/* Pythons banner: obsidian-to-royal-violet snakeskin */
 .player-banner--pythons .player-banner-bg {
   background: #0d0816;
-  border: 1px solid rgba(182, 146, 255, 0.3);
-  box-shadow: inset 0 -1px 0 rgba(206, 180, 255, 0.24);
 }
 
 .player-banner-art--pythons {
@@ -1111,32 +1109,6 @@
     radial-gradient(60% 100% at 68% 78%, rgba(138, 74, 240, 0.28) 0%, transparent 72%),
     linear-gradient(90deg, rgba(11, 6, 20, 0.72) 0%, rgba(11, 6, 20, 0.32) 40%, rgba(11, 6, 20, 0.08) 70%, rgba(11, 6, 20, 0.42) 100%),
     linear-gradient(180deg, rgba(11, 6, 20, 0.45) 0%, transparent 44%);
-}
-
-.player-banner-trim-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 6px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.94) 0px,
-    rgba(255, 255, 255, 0.94) 1.5px,
-    #462b7c 1.5px,
-    #462b7c 4.5px,
-    rgba(255, 255, 255, 0.74) 4.5px,
-    rgba(255, 255, 255, 0.74) 6px
-  );
-}
-
-.player-banner--pythons .player-banner-rail {
-  position: absolute;
-  top: 6px;
-  bottom: 0;
-  left: 0;
-  width: 4px;
-  background: linear-gradient(180deg, #8b5cf6 0%, #d4beff 100%);
 }
 
 .player-banner--pythons .player-banner-bignum {
@@ -1177,11 +1149,9 @@
   color: #f8f5ff;
 }
 
-/* Stallions banner: obsidian-to-storm-silver speed-line sublimation + piping + hem notches (matches Pythons system) */
+/* Stallions banner: obsidian-to-storm-silver speed-line sublimation (matches Pythons system) */
 .player-banner--stallions .player-banner-bg {
   background: linear-gradient(180deg, #101319 0%, #191e27 38%, #2a313d 76%, #3f4754 100%);
-  border: 1px solid rgba(226, 232, 240, 0.28);
-  box-shadow: inset 0 -1px 0 rgba(241, 245, 249, 0.24);
 }
 
 .player-banner--stallions .player-banner-scrim {
@@ -1189,37 +1159,6 @@
     radial-gradient(60% 100% at 68% 78%, rgba(226, 232, 240, 0.22) 0%, transparent 72%),
     linear-gradient(90deg, rgba(16, 19, 25, 0.72) 0%, rgba(16, 19, 25, 0.3) 40%, rgba(16, 19, 25, 0.08) 70%, rgba(16, 19, 25, 0.42) 100%),
     linear-gradient(180deg, rgba(16, 19, 25, 0.45) 0%, transparent 44%);
-}
-
-.player-banner--stallions .player-banner-trim-top {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.94) 0px,
-    rgba(255, 255, 255, 0.94) 1.5px,
-    #4a4f58 1.5px,
-    #4a4f58 4.5px,
-    rgba(226, 232, 240, 0.72) 4.5px,
-    rgba(226, 232, 240, 0.72) 6px
-  );
-}
-
-.player-banner-hem-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #e2e8f0 0%, #94a3b8 50%, #e2e8f0 100%);
-  opacity: 0.72;
-}
-
-.player-banner--stallions .player-banner-rail {
-  position: absolute;
-  top: 6px;
-  bottom: 4px;
-  left: 0;
-  width: 4px;
-  background: linear-gradient(180deg, #94a3b8 0%, #f8fafc 100%);
 }
 
 .player-banner--stallions .player-banner-bignum {
@@ -1265,16 +1204,6 @@
   background:
     radial-gradient(90% 130% at 78% 100%, color-mix(in srgb, var(--team-color, #0b6bcb) 34%, transparent) 0%, transparent 72%),
     linear-gradient(135deg, var(--p-well) 0%, var(--p-surface) 60%, var(--p-raised) 100%);
-  border: 1px solid var(--p-line-strong);
-}
-
-.player-banner--default .player-banner-rail {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 5px;
-  background: var(--team-color, var(--p-accent));
 }
 
 .player-banner--default .player-banner-bignum {
