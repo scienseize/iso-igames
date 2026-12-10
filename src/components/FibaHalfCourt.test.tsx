@@ -8,13 +8,14 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderPicker(disabled = false) {
+function renderPicker(disabled = false, flipped = false) {
   const onPickPoint = vi.fn()
   render(
     <ShotLocationPicker
       armedPoint={null}
       recentShots={[]}
       disabled={disabled}
+      flipped={flipped}
       onPickPoint={onPickPoint}
       onClearPoint={vi.fn()}
       onCommitOutcome={vi.fn()}
@@ -59,6 +60,16 @@ test('falls back to bounds and clamps a tap in the court padding', () => {
   fireEvent.click(court, { clientX: 10, clientY: 20 })
 
   expect(onPickPoint).toHaveBeenCalledExactlyOnceWith({ x: -7.5, y: 14 })
+})
+
+test('a flipped court is turned, not mirrored: its top-left corner is the bottom-right one', () => {
+  const { court, onPickPoint } = renderPicker(false, true)
+  Object.defineProperty(court, 'getScreenCTM', { value: () => null })
+  vi.spyOn(court, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 240, 225))
+
+  fireEvent.click(court, { clientX: 10, clientY: 20 })
+
+  expect(onPickPoint).toHaveBeenCalledExactlyOnceWith({ x: 7.5, y: 0 })
 })
 
 test.each([
