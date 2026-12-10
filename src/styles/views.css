@@ -977,28 +977,102 @@
 }
 
 /* ============================================================================
-   PLAYER PROFILE (/players/:id) — Ruled High-Density Stat Strip
+   PLAYER PROFILE (/players/:id) — Jersey Banner + Ruled High-Density Stat Strip
    ============================================================================ */
 .player-profile-hero {
-  padding-bottom: var(--s-4);
+  position: relative;
+  min-height: 196px;
+  border-radius: var(--r-lg);
+  padding: 20px 22px 20px 24px;
+  margin-top: 14px;
   margin-bottom: var(--s-4);
-  border-bottom: 1px solid var(--p-line-strong);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: var(--s-4);
+  isolation: isolate;
+}
+
+.player-profile-hero.has-photo {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.player-banner-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  z-index: -1;
+}
+
+.player-banner-art {
+  position: absolute;
+  pointer-events: none;
+}
+
+.player-banner-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.player-banner-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.player-banner-bignum {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 168px;
+  letter-spacing: -0.04em;
+}
+
+.player-banner-left {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: var(--s-6);
+  min-width: 0;
+}
+
+.player-banner-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.player-banner-kicker-dot {
+  opacity: 0.45;
 }
 
 .player-identity {
   display: flex;
   align-items: center;
   gap: var(--s-4);
+  min-width: 0;
+}
+
+.player-identity-text {
+  min-width: 0;
 }
 
 .player-jersey-lg {
-  width: 58px;
+  min-width: 58px;
   height: 58px;
+  padding: 0 8px;
   border-radius: var(--r-sm);
   display: flex;
   align-items: center;
@@ -1010,6 +1084,260 @@
   font-weight: 700;
   color: #f8fafc;
   flex-shrink: 0;
+}
+
+.player-banner-figure-slot {
+  position: relative;
+  z-index: 3;
+  align-self: end;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: -20px;
+  margin-top: -34px;
+  pointer-events: none;
+}
+
+.player-banner .player-splits {
+  position: relative;
+  z-index: 4;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  gap: var(--s-4);
+}
+
+/* Pythons banner: obsidian-to-royal-violet snakeskin + double collar piping */
+.player-banner--pythons .player-banner-bg {
+  background: #0d0816;
+  border: 1px solid rgba(182, 146, 255, 0.3);
+  box-shadow: inset 0 -1px 0 rgba(206, 180, 255, 0.24);
+}
+
+.player-banner-art--pythons {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 84%;
+  opacity: 0.88;
+  filter: saturate(1.08) contrast(1.04);
+}
+
+.player-banner--pythons .player-banner-scrim {
+  background:
+    radial-gradient(60% 100% at 68% 78%, rgba(138, 74, 240, 0.28) 0%, transparent 72%),
+    linear-gradient(90deg, rgba(11, 6, 20, 0.72) 0%, rgba(11, 6, 20, 0.32) 40%, rgba(11, 6, 20, 0.08) 70%, rgba(11, 6, 20, 0.42) 100%),
+    linear-gradient(180deg, rgba(11, 6, 20, 0.45) 0%, transparent 44%);
+}
+
+.player-banner-trim-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0px,
+    rgba(255, 255, 255, 0.94) 1.5px,
+    #462b7c 1.5px,
+    #462b7c 4.5px,
+    rgba(255, 255, 255, 0.74) 4.5px,
+    rgba(255, 255, 255, 0.74) 6px
+  );
+}
+
+.player-banner--pythons .player-banner-rail {
+  position: absolute;
+  top: 6px;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: linear-gradient(180deg, #8b5cf6 0%, #d4beff 100%);
+}
+
+.player-banner--pythons .player-banner-bignum {
+  fill: rgba(196, 161, 255, 0.08);
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 1.5;
+}
+
+.player-banner--pythons .player-banner-kicker {
+  color: #d6c2ff;
+}
+
+.player-banner--pythons .player-jersey-lg {
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: inset 0 0 0 2px #462b7c;
+}
+
+.player-banner--pythons .page-title {
+  color: #f8f5ff;
+  text-shadow: 0 2px 14px rgba(10, 5, 18, 0.88);
+}
+
+.player-banner--pythons .team-chip {
+  color: #e2d7fa;
+}
+
+.player-banner--pythons .team-swatch {
+  background-color: #c4a1ff !important;
+}
+
+.player-banner--pythons .player-splits {
+  background: rgba(11, 6, 20, 0.78);
+  border: 1px solid rgba(196, 161, 255, 0.28);
+  backdrop-filter: blur(6px);
+}
+
+.player-banner--pythons .player-splits .stat-cell-label {
+  color: #b8a4db;
+}
+
+.player-banner--pythons .player-splits strong {
+  color: #f8f5ff;
+}
+
+/* Stallions banner: obsidian-to-storm-silver speed-line sublimation + piping + hem notches (matches Pythons system) */
+.player-banner--stallions .player-banner-bg {
+  background: linear-gradient(180deg, #101319 0%, #191e27 38%, #2a313d 76%, #3f4754 100%);
+  border: 1px solid rgba(226, 232, 240, 0.28);
+  box-shadow: inset 0 -1px 0 rgba(241, 245, 249, 0.24);
+}
+
+.player-banner--stallions .player-banner-scrim {
+  background:
+    radial-gradient(60% 100% at 68% 78%, rgba(226, 232, 240, 0.22) 0%, transparent 72%),
+    linear-gradient(90deg, rgba(16, 19, 25, 0.72) 0%, rgba(16, 19, 25, 0.3) 40%, rgba(16, 19, 25, 0.08) 70%, rgba(16, 19, 25, 0.42) 100%),
+    linear-gradient(180deg, rgba(16, 19, 25, 0.45) 0%, transparent 44%);
+}
+
+.player-banner--stallions .player-banner-trim-top {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0px,
+    rgba(255, 255, 255, 0.94) 1.5px,
+    #4a4f58 1.5px,
+    #4a4f58 4.5px,
+    rgba(226, 232, 240, 0.72) 4.5px,
+    rgba(226, 232, 240, 0.72) 6px
+  );
+}
+
+.player-banner-hem-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #e2e8f0 0%, #94a3b8 50%, #e2e8f0 100%);
+  opacity: 0.72;
+}
+
+.player-banner--stallions .player-banner-rail {
+  position: absolute;
+  top: 6px;
+  bottom: 4px;
+  left: 0;
+  width: 4px;
+  background: linear-gradient(180deg, #94a3b8 0%, #f8fafc 100%);
+}
+
+.player-banner--stallions .player-banner-bignum {
+  fill: rgba(226, 232, 240, 0.07);
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 1.5;
+}
+
+.player-banner--stallions .player-banner-kicker {
+  color: #dbe3ee;
+}
+
+.player-banner--stallions .player-jersey-lg {
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 0 0 2px #4a4f58;
+}
+
+.player-banner--stallions .page-title {
+  color: #f8fafc;
+  text-shadow: 0 2px 14px rgba(10, 13, 18, 0.85);
+}
+
+.player-banner--stallions .team-chip {
+  color: #dbe3ee;
+}
+
+.player-banner--stallions .team-swatch {
+  background-color: #ffffff !important;
+}
+
+.player-banner--stallions .player-splits {
+  background: rgba(13, 17, 24, 0.78);
+  border: 1px solid rgba(226, 232, 240, 0.28);
+  backdrop-filter: blur(6px);
+}
+
+.player-banner--stallions .player-splits .stat-cell-label {
+  color: #9aa7b8;
+}
+
+.player-banner--stallions .player-splits strong {
+  color: #f8fafc;
+}
+
+/* Default banner for any other team: dark broadcast surface tinted with team color */
+.player-banner--default .player-banner-bg {
+  background:
+    radial-gradient(90% 130% at 78% 100%, color-mix(in srgb, var(--team-color, #0b6bcb) 34%, transparent) 0%, transparent 72%),
+    linear-gradient(135deg, var(--p-well) 0%, var(--p-surface) 60%, var(--p-raised) 100%);
+  border: 1px solid var(--p-line-strong);
+}
+
+.player-banner--default .player-banner-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  background: var(--team-color, var(--p-accent));
+}
+
+.player-banner--default .player-banner-bignum {
+  fill: rgba(226, 234, 244, 0.04);
+  stroke: rgba(226, 234, 244, 0.14);
+  stroke-width: 1.5;
+}
+
+.player-banner--default .player-banner-kicker {
+  color: var(--p-muted);
+}
+
+.player-banner--default .player-splits {
+  background: rgba(13, 17, 24, 0.72);
+  border: 1px solid var(--p-line-strong);
+}
+
+@media (max-width: 720px) {
+  .player-profile-hero,
+  .player-profile-hero.has-photo {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 164px;
+    padding: 16px;
+  }
+
+  .player-banner-left {
+    gap: var(--s-4);
+  }
+
+  .player-banner .player-splits {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .player-banner-figure-slot {
+    margin-bottom: -16px;
+    margin-top: -26px;
+  }
 }
 
 .stat-strip {
@@ -7409,16 +7737,29 @@
   }
 }
 
-/* Profile: the figure stands on the header's bottom rule, between the name and the splits. */
+/* Profile: the figure stands on the banner's bottom edge and breaks slightly above the top rail. */
 .player-hero-figure {
-  height: 200px;
-  margin-left: auto;
-  margin-bottom: calc(-1 * var(--s-4)); /* through the header's bottom padding, onto its rule */
+  height: 214px;
+  opacity: 0.96;
 }
 
-@media (max-width: 640px) {
+.player-banner--pythons .player-hero-figure {
+  filter: grayscale(1) brightness(1.22) contrast(1.1)
+    drop-shadow(2px 0 0 #c4a1ff) drop-shadow(-2px 0 0 #c4a1ff)
+    drop-shadow(0 2px 0 #c4a1ff) drop-shadow(0 -2px 0 #c4a1ff)
+    drop-shadow(0 6px 14px rgba(10, 4, 22, 0.72));
+}
+
+.player-banner--stallions .player-hero-figure {
+  filter: grayscale(1) brightness(1.22) contrast(1.1)
+    drop-shadow(2px 0 0 #e2e8f0) drop-shadow(-2px 0 0 #e2e8f0)
+    drop-shadow(0 2px 0 #e2e8f0) drop-shadow(0 -2px 0 #e2e8f0)
+    drop-shadow(0 6px 14px rgba(10, 13, 18, 0.72));
+}
+
+@media (max-width: 720px) {
   .player-hero-figure {
-    height: 150px;
+    height: 152px;
   }
 }
 
