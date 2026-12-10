@@ -50,14 +50,16 @@ test('renders team-specific jersey banners for Pythons, Stallions, and default f
   expect(pyHero.querySelector('.player-banner-art')?.getAttribute('src')).toBe('/banners/python-scales.webp')
   expect(pyHero.querySelector('.player-banner-bignum')?.textContent).toBe('1')
   expect(pyHero.querySelector('.player-banner-wordmark')).toBeNull()
+  expect(pyHero.querySelector('.player-banner-kicker')).toBeNull()
   cleanup()
 
   await renderPlayer(store, stallionPlayer.id)
   const stHero = document.querySelector('.player-profile-hero')!
   expect(stHero.getAttribute('data-banner-theme')).toBe('stallions')
   expect(stHero.querySelector('.player-banner-art')).toBeNull()
-  expect(stHero.querySelector('.player-banner-bignum')?.textContent).toBe('07')
+  expect(stHero.querySelector('.player-banner-bignum')?.textContent).toBe('7')
   expect(stHero.querySelector('.player-banner-wordmark')).toBeNull()
+  expect(stHero.querySelector('.player-banner-kicker')).toBeNull()
   expect(stHero.querySelector('.player-banner-trim-top')).toBeTruthy()
   cleanup()
 
