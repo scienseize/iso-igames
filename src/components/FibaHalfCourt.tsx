@@ -188,20 +188,23 @@ export function ShotLocationPicker({
 
   const highlightZone: '2pt' | '3pt' | null = armedPoint ? (armedIsThree ? '3pt' : '2pt') : null
 
+  // Flipped turns the court 180° (basket at top), so left and right swap too: a mirror would
+  // record every shot on the wrong side of the court.
+  const pick = (sx: number, sy: number) =>
+    onPickPoint(flipped ? svgToCourt(COURT_SVG_W - sx, COURT_SVG_H - sy) : svgToCourt(sx, sy))
+
   const handleSvgClick = (e: MouseEvent<SVGSVGElement>) => {
     if (disabled) return
     const svg = e.currentTarget
     const ctm = typeof svg.getScreenCTM === 'function' ? svg.getScreenCTM() : null
     if (ctm && typeof DOMPoint !== 'undefined') {
       const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
-      onPickPoint(svgToCourt(pt.x, flipped ? COURT_SVG_H - pt.y : pt.y))
+      pick(pt.x, pt.y)
       return
     }
     const rect = svg.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) return
-    const sx = ((e.clientX - rect.left) / rect.width) * COURT_SVG_W
-    const rawSy = ((e.clientY - rect.top) / rect.height) * COURT_SVG_H
-    onPickPoint(svgToCourt(sx, flipped ? COURT_SVG_H - rawSy : rawSy))
+    pick(((e.clientX - rect.left) / rect.width) * COURT_SVG_W, ((e.clientY - rect.top) / rect.height) * COURT_SVG_H)
   }
 
   return (
@@ -240,7 +243,7 @@ export function ShotLocationPicker({
           aria-label="Interactive FIBA half-court shot location picker"
           onClick={handleSvgClick}
         >
-          <g transform={flipped ? `translate(0 ${COURT_SVG_H}) scale(1 -1)` : undefined}>
+          <g transform={flipped ? `rotate(180 ${COURT_SVG_W / 2} ${COURT_SVG_H / 2})` : undefined}>
             <FibaCourtLines highlightZone={highlightZone} />
 
             {/* Recent team field goals with recorded locations for spatial context */}
