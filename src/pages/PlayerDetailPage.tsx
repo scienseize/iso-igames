@@ -45,12 +45,7 @@ export function PlayerDetailPage() {
   const teamColor = player.team?.color ?? '#0b6bcb'
   const bannerTheme = teamBannerTheme(player.team?.name)
   const bannerAsset = teamBannerAsset(bannerTheme)
-  const jerseyWatermark =
-    player.jersey_number !== null
-      ? bannerTheme === 'stallions'
-        ? String(player.jersey_number).padStart(2, '0')
-        : String(player.jersey_number)
-      : ''
+  const jerseyWatermark = player.jersey_number !== null ? String(player.jersey_number) : ''
 
   return (
     <AppShell>
@@ -169,20 +164,6 @@ export function PlayerDetailPage() {
         </div>
 
         <div className="player-banner-left">
-          <div className="player-banner-kicker">
-            <span className="player-banner-kicker-team">
-              {bannerTheme === 'stallions'
-                ? '✳ STALLIONS ✳'
-                : (player.team?.name ?? 'Unassigned')}
-            </span>
-            {player.team && (
-              <>
-                <span className="player-banner-kicker-dot" aria-hidden="true">·</span>
-                <span>iGames</span>
-              </>
-            )}
-          </div>
-
           <div className="player-identity">
             <div
               className="player-jersey-lg"

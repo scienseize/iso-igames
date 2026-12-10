@@ -1036,26 +1036,9 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-self: stretch;
-  gap: var(--s-6);
   min-width: 0;
-}
-
-.player-banner-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-text);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.player-banner-kicker-dot {
-  opacity: 0.45;
 }
 
 .player-identity {
@@ -1162,10 +1145,6 @@
   stroke-width: 1.5;
 }
 
-.player-banner--pythons .player-banner-kicker {
-  color: #d6c2ff;
-}
-
 .player-banner--pythons .player-jersey-lg {
   border: 1.5px solid rgba(255, 255, 255, 0.88);
   box-shadow: inset 0 0 0 2px #462b7c;
@@ -1249,10 +1228,6 @@
   stroke-width: 1.5;
 }
 
-.player-banner--stallions .player-banner-kicker {
-  color: #dbe3ee;
-}
-
 .player-banner--stallions .player-jersey-lg {
   border: 1.5px solid rgba(255, 255, 255, 0.92);
   box-shadow: inset 0 0 0 2px #4a4f58;
@@ -1308,10 +1283,6 @@
   stroke-width: 1.5;
 }
 
-.player-banner--default .player-banner-kicker {
-  color: var(--p-muted);
-}
-
 .player-banner--default .player-splits {
   background: rgba(13, 17, 24, 0.72);
   border: 1px solid var(--p-line-strong);
@@ -1323,10 +1294,6 @@
     grid-template-columns: minmax(0, 1fr) auto;
     min-height: 164px;
     padding: 16px;
-  }
-
-  .player-banner-left {
-    gap: var(--s-4);
   }
 
   .player-banner .player-splits {
